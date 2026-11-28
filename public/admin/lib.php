@@ -14,7 +14,7 @@ const FTC_TEAM_PATTERN = '/^\d{1,6}$/';
 const FTC_KINDS = ['logo', 'robot'];
 const FTC_MAX_UPLOAD = 8 * 1024 * 1024;
 /** Logos draw at 26 CSS px and robots at ~190, so these boxes cover 4× density without waste. */
-const FTC_MAX_BOX = ['logo' => 128, 'robot' => 480];
+const FTC_MAX_BOX = ['logo' => 128, 'robot' => 1024];
 
 function ftc_root(): string
 {

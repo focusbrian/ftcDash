@@ -507,36 +507,40 @@ deploying are unchanged.
 5. **On a phone** each card also shows a **Camera** button, which opens the camera instead of the file
    picker (`capture="environment"`; desktop browsers hide it, since they have nothing to launch).
    Either way the picture is framed before it uploads: drag it to move it, pinch or use the zoom slider
-   to scale, then **Use photo** crops the square you see and sends that. The square is 128 px for a
-   logo and 480 px for a robot photo — the sizes the server keeps anyway, so nothing is resized twice.
-   **Cancel** (or Escape) drops the picture and leaves the team as it was.
+   to scale, then **Use photo** crops what you see and sends that. The frame is square for a logo
+   (128 px) and **3:2 for a robot** (up to 1024 px) — the shape the dashboard draws it in, and the
+   sizes the server keeps anyway, so nothing is resized twice. **Cancel** (or Escape) drops the
+   picture and leaves the team as it was.
 6. **Cut out** (next to **Keep** under the frame) removes the background before the upload, for the
    cut-out robot photos the dashboard likes. It runs U²-Net **in the browser** through
    onnxruntime-web: the photo never leaves the device, and the runtime (`vendor/ort/`, ~11 MB of wasm)
-   downloads once and is then cached for a year. Press **Cut out** to see the transparent result
-   against a checkerboard, **Keep** to go back to the original, and **Use photo** to upload whichever
-   is showing; a cut-out is always sent as a PNG, and lib.php keeps the alpha when it re-encodes.
+   downloads once and is then cached for a year. It only ever looks at **what is inside the frame** —
+   handing a 2500 px photo to a 1024 px model is what loses cables and thin parts, while the framed
+   region keeps them. Press **Cut out** to see the transparent result against a checkerboard, **Keep**
+   to go back to the original, and **Use photo** to upload whichever is showing; a cut-out is always
+   sent as a PNG, and lib.php keeps the alpha when it re-encodes. Moving or zooming the frame
+   afterwards throws the mask away and says so, since it no longer describes what is in the frame.
    **Model** picks which weights do the work:
 
    | Model | Weights | Licence | Time here |
    |---|---|---|---|
-   | **Fast** (default) | `u2netp` — 4.6 MB, `public/models/u2netp.onnx` | Apache-2.0 | ~1.0 s |
-   | **Detailed** | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~7.5 s |
+   | **Fast** (default) | `u2netp` — 4.6 MB, `public/models/u2netp.onnx` | Apache-2.0 | ~1 s |
+   | **Detailed** | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~8 s |
 
    The detailed one is looked for at `models/isnet-general-use-fp16.onnx` first and, if it is not
    there, fetched once from Hugging Face (`chillenow/isnet-general-use-onnx`) and cached by the browser
    — it is the model IMG.LY's `@imgly/background-removal` wraps, used here directly so the page stays
    out of that package's AGPL licence. Copy the file into `public_html/models/` (or `public/models/` in
-   the repo) to serve it yourself; the zip leaves it out because 90 MB is a lot to upload. On the two
-   synthetic test photos the two models gave the same mask — the difference is 20× the download and
-   7× the time, so try **Detailed** on a real pit photo before deciding to keep it.
+   the repo) to serve it yourself; the zip leaves it out because 90 MB is a lot to upload. On a real
+   pit photo the gap is stark — `u2netp` erases the metal rail, the motors and the wheels of a busy
+   robot, while `isnet` keeps them — so **Detailed** is the one to use for robot photos.
 7. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
 
 How it behaves:
 
 - Uploads are decoded and re-encoded through GD (which strips anything hidden in the file), scaled to
-  fit 128 px for logos and 480 px for robots, then written as `media/<team>-<kind>[-<season>]-<random>.png`
+  fit 128 px for logos and 1024 px for robots, then written as `media/<team>-<kind>[-<season>]-<random>.png`
   or `.jpg`. PNG/JPEG/WebP/GIF are accepted; SVG is refused (it can carry script).
 - The JSON keeps only the path (`media/10136-logo-c13f864b.png`), so the manifest stays tiny and the
   browser caches each image forever — replacing an image writes a new file and deletes the old one.

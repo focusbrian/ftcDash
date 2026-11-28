@@ -175,6 +175,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     letter-spacing:.02em; text-transform:uppercase; }
   .crop__stage { position:relative; width:100%; aspect-ratio:1; overflow:hidden; border-radius:10px;
     border:1px solid var(--line-strong); background:#050706; touch-action:none; cursor:grab; }
+  /* A robot photo is stored 3:2, the shape the dashboard shows it in, so the whole robot fits. */
+  .crop__stage[data-kind="robot"] { aspect-ratio:3 / 2; }
   .crop__stage:active { cursor:grabbing; }
   .crop__image { position:absolute; left:0; top:0; transform-origin:0 0; max-width:none;
     user-select:none; -webkit-user-drag:none; }
@@ -381,7 +383,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
         <h2>Team</h2>
         <p class="config__hint">
           Search a team by number or name, then upload, replace or remove its images. Everything is
-          re-encoded and scaled on the server — logos to fit 128 px, robot photos to fit 480 px.
+          re-encoded and scaled on the server — logos to fit 128 px, robot photos to fit 1024 px.
         </p>
 
         <div class="search">
@@ -796,11 +798,12 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   const cutButton = overlay?.querySelector('[data-crop-cutout]');
   const status = overlay?.querySelector('[data-crop-status]');
   const cancels = [...(overlay?.querySelectorAll('[data-crop-cancel]') ?? [])];
-  // The sizes lib.php keeps anyway, so nothing is resized twice on the way in.
-  const TARGET = { logo: 128, robot: 480 };
+  // The sizes lib.php keeps anyway, so nothing is resized twice on the way in. The robot's shape is
+  // the 3:2 the dashboard draws it in, so the whole machine fits with no letterboxing.
+  const TARGET = { logo: { w: 128, h: 128 }, robot: { w: 1024, h: 683 } };
   const ALPHA = /^image\/(png|webp|gif|svg\+xml)$/;
-  // u2netp's own input, and the longest side the composited copy keeps (the crop is 480 px at most).
-  const CUT_MAX = 1600;
+  // Highest resolution the cut-out copy keeps; the robot target is 1024 wide, so this is plenty.
+  const CUT_MAX = 1400;
   // Absolute, because onnxruntime resolves wasmPaths against its own script URL.
   const ORT_BASE = new URL('../vendor/ort/', document.baseURI).href;
   /**
@@ -857,18 +860,32 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     if (!job || !stage) return;
     const source = active();
     if (!source || !source.el) return;
-    const side = stage.clientWidth || 1;
+    const frameW = stage.clientWidth || 1;
+    const frameH = stage.clientHeight || 1;
     const unit = job.base * job.zoom;
     // The composite holds the same photo area at a smaller scale, so it lines up exactly.
     const width = (source.width / source.ratio) * unit;
     const height = (source.height / source.ratio) * unit;
-    job.tx = Math.min(0, Math.max(side - width, job.tx));
-    job.ty = Math.min(0, Math.max(side - height, job.ty));
+    job.tx = Math.min(0, Math.max(frameW - width, job.tx));
+    job.ty = Math.min(0, Math.max(frameH - height, job.ty));
     if (picture) picture.hidden = source.el !== picture;
     if (cutCanvas) cutCanvas.hidden = source.el !== cutCanvas;
     source.el.style.width = `${width}px`;
     source.el.style.height = `${height}px`;
     source.el.style.transform = `translate(${job.tx}px, ${job.ty}px)`;
+  };
+
+  /** The part of the photo inside the frame, in source pixels. */
+  const frameRect = () => {
+    if (!job || !stage) return null;
+    const unit = job.base * job.zoom;
+    return {
+      x: -job.tx / unit,
+      y: -job.ty / unit,
+      w: (stage.clientWidth || 1) / unit,
+      h: (stage.clientHeight || 1) / unit,
+      unit,
+    };
   };
 
   const close = () => {
@@ -933,15 +950,36 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     return sessions.get(key);
   };
 
-  /** rembg's preprocessing per model: stretched to its input, normalised with its own stats. */
-  const inputTensor = (ort, source, width, height, config) => {
+  /**
+   * Runs the model over **the part of the photo inside the frame**, letterboxed into the model's
+   * square input, and returns the photo with everything outside the subject knocked out inside that
+   * frame. Feeding the model the frame rather than the whole photo is what keeps cables and thin
+   * parts: a 2500 px photo squeezed into 1024 px loses them, a 1200 px frame does not.
+   */
+  const cutOut = async (current, key, config) => {
+    const started = performance.now();
+    const rect = frameRect();
+    if (!rect) throw new Error('The frame is not ready yet.');
+    const session = await loadSession(key, config);
+    const ort = window.ort;
+    const scale = Math.min(1, CUT_MAX / Math.max(current.width, current.height));
     const size = config.size;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(source, 0, 0, width, height, 0, 0, size, size);
-    const { data } = context.getImageData(0, 0, size, size);
+
+    // Letterbox the frame into the model's square input, so nothing is stretched.
+    const fit = Math.min(size / rect.w, size / rect.h);
+    const drawnW = Math.max(1, Math.round(rect.w * fit));
+    const drawnH = Math.max(1, Math.round(rect.h * fit));
+    const dx = Math.round((size - drawnW) / 2);
+    const dy = Math.round((size - drawnH) / 2);
+
+    const input = document.createElement('canvas');
+    input.width = size;
+    input.height = size;
+    const inputContext = input.getContext('2d', { willReadFrequently: true });
+    inputContext.fillStyle = '#808080';
+    inputContext.fillRect(0, 0, size, size);
+    inputContext.drawImage(picture, rect.x, rect.y, rect.w, rect.h, dx, dy, drawnW, drawnH);
+    const { data } = inputContext.getImageData(0, 0, size, size);
     const count = size * size;
     const flats = new Float32Array(count * 3);
     for (let pixel = 0; pixel < count; pixel += 1) {
@@ -951,29 +989,13 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
           (data[at + channel] / 255 - config.mean[channel]) / config.spread[channel];
       }
     }
-    return new ort.Tensor('float32', flats, [1, 3, size, size]);
-  };
-
-  /** Runs the model over the whole photo and returns it with the background knocked out. */
-  const cutOut = async (current, key, config) => {
-    const started = performance.now();
-    const session = await loadSession(key, config);
-    const ort = window.ort;
-    const scale = Math.min(1, CUT_MAX / Math.max(current.width, current.height));
-
-    const base = document.createElement('canvas');
-    base.width = Math.max(1, Math.round(current.width * scale));
-    base.height = Math.max(1, Math.round(current.height * scale));
-    base.getContext('2d').drawImage(picture, 0, 0, base.width, base.height);
 
     const startedRun = performance.now();
     const results = await session.run({
-      [session.inputNames[0]]: inputTensor(ort, base, base.width, base.height, config),
+      [session.inputNames[0]]: new ort.Tensor('float32', flats, [1, 3, size, size]),
     });
     const ran = performance.now() - startedRun;
-    const output = results[session.outputNames[0]];
-    const scores = output.data;
-    const size = config.size;
+    const scores = results[session.outputNames[0]].data;
 
     let low = Infinity;
     let high = -Infinity;
@@ -991,7 +1013,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     const maskImage = maskContext.createImageData(size, size);
     for (let i = 0; i < size * size; i += 1) {
       const value = (scores[i] - low) / span;
-      const alpha = Math.min(1, Math.max(0, (value - 0.12) / 0.66));
+      const alpha = Math.min(1, Math.max(0, (value - 0.35) / 0.35));
       maskImage.data[i * 4] = 255;
       maskImage.data[i * 4 + 1] = 255;
       maskImage.data[i * 4 + 2] = 255;
@@ -999,19 +1021,49 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     }
     maskContext.putImageData(maskImage, 0, 0);
 
+    const base = document.createElement('canvas');
+    base.width = Math.max(1, Math.round(current.width * scale));
+    base.height = Math.max(1, Math.round(current.height * scale));
+    base.getContext('2d').drawImage(picture, 0, 0, base.width, base.height);
+
+    // The mask, back onto the photo: only the frame's rectangle carries it, the rest stays clear.
     const composite = document.createElement('canvas');
     composite.width = base.width;
     composite.height = base.height;
     const canvasContext = composite.getContext('2d');
     canvasContext.drawImage(base, 0, 0);
     canvasContext.globalCompositeOperation = 'destination-in';
-    canvasContext.drawImage(mask, 0, 0, base.width, base.height);
+    canvasContext.drawImage(
+      mask,
+      dx,
+      dy,
+      drawnW,
+      drawnH,
+      rect.x * scale,
+      rect.y * scale,
+      rect.w * scale,
+      rect.h * scale,
+    );
     return {
       canvas: composite,
       scale,
+      frame: { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) },
       took: performance.now() - started,
       ran,
+      model: key,
     };
+  };
+
+  const sameFrame = (cut) => {
+    const rect = frameRect();
+    if (!cut || !rect) return false;
+    const frame = cut.frame;
+    return (
+      Math.abs(frame.x - rect.x) < 1 &&
+      Math.abs(frame.y - rect.y) < 1 &&
+      Math.abs(frame.w - rect.w) < 1 &&
+      Math.abs(frame.h - rect.h) < 1
+    );
   };
 
   const hasCrop = Boolean(overlay && stage && picture && zoomInput && useButton);
@@ -1053,6 +1105,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       picture.hidden = false;
       if (cutCanvas) cutCanvas.hidden = true;
       zoomInput.value = '1';
+      const kind = form.querySelector('input[name=kind]')?.value === 'logo' ? 'logo' : 'robot';
+      if (stage) stage.dataset.kind = kind;
       keepButton?.setAttribute('aria-pressed', 'true');
       cutButton?.setAttribute('aria-pressed', 'false');
       if (cutButton) cutButton.disabled = false;
@@ -1061,10 +1115,11 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       // The stage has to be on screen before the cover scale can be measured.
       requestAnimationFrame(() => {
         if (!job || !stage) return;
-        const side = stage.clientWidth || 1;
-        job.base = Math.max(side / job.width, side / job.height);
-        job.tx = (side - job.width * job.base) / 2;
-        job.ty = (side - job.height * job.base) / 2;
+        const frameW = stage.clientWidth || 1;
+        const frameH = stage.clientHeight || 1;
+        job.base = Math.max(frameW / job.width, frameH / job.height);
+        job.tx = (frameW - job.width * job.base) / 2;
+        job.ty = (frameH - job.height * job.base) / 2;
         layout();
       });
     };
@@ -1086,43 +1141,46 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     layout();
   });
 
-  cutButton?.addEventListener('click', async () => {
-    if (!job || job.busy) return;
-    const current = job;
+  /** Runs the model for the frame as it stands now and shows it in the stage. */
+  const showCut = async (current) => {
     const { key, config } = chosenModel();
-    job.busy = true;
-    cutButton.disabled = true;
     const fresh = !sessions.has(key);
     setStatus(
       fresh
         ? config.fallback
           ? 'Preparing the detailed model — 90 MB, once per browser…'
           : 'Preparing the cut-out model — 4.6 MB, once per browser…'
-        : 'Cutting out the background…',
+        : 'Cutting out the frame…',
     );
+    current.cut = await cutOut(current, key, config);
+    if (job !== current) return;
+    if (cutCanvas) {
+      // The stage draws from this element, so it needs the composite's dimensions and pixels.
+      const composite = current.cut.canvas;
+      if (cutCanvas.width !== composite.width) cutCanvas.width = composite.width;
+      if (cutCanvas.height !== composite.height) cutCanvas.height = composite.height;
+      const context = cutCanvas.getContext('2d');
+      context.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
+      context.drawImage(composite, 0, 0);
+    }
+    current.showCut = true;
+    stage?.classList.add('crop__stage--cut');
+    cutButton?.setAttribute('aria-pressed', 'true');
+    keepButton?.setAttribute('aria-pressed', 'false');
+    layout();
+    const seconds = (current.cut.ran / 1000).toFixed(1);
+    setStatus(
+      `Showing the cut-out (${config.size} px model, ${seconds} s) — press Keep for the original, or Use photo to keep it.`,
+    );
+  };
+
+  cutButton?.addEventListener('click', async () => {
+    if (!job || job.busy) return;
+    const current = job;
+    job.busy = true;
+    cutButton.disabled = true;
     try {
-      if (!current.cut || current.cut.model !== key) {
-        current.cut = { ...(await cutOut(current, key, config)), model: key };
-      }
-      if (job !== current) return;
-      if (cutCanvas) {
-        // The stage draws from this element, so it needs the composite's dimensions and pixels.
-        const composite = current.cut.canvas;
-        if (cutCanvas.width !== composite.width) cutCanvas.width = composite.width;
-        if (cutCanvas.height !== composite.height) cutCanvas.height = composite.height;
-        const context = cutCanvas.getContext('2d');
-        context.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
-        context.drawImage(composite, 0, 0);
-      }
-      current.showCut = true;
-      stage?.classList.add('crop__stage--cut');
-      cutButton.setAttribute('aria-pressed', 'true');
-      keepButton?.setAttribute('aria-pressed', 'false');
-      layout();
-      const seconds = (current.cut.ran / 1000).toFixed(1);
-      setStatus(
-        `Showing the cut-out (${config.size} px model, ${seconds} s) — press Keep for the original, or Use photo to keep it.`,
-      );
+      await showCut(current);
     } catch (error) {
       if (job === current) {
         setStatus(error instanceof Error ? error.message : 'The cut-out could not be made.');
@@ -1163,42 +1221,61 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   ['pointerup', 'pointercancel'].forEach((type) =>
     stage?.addEventListener(type, () => {
       drag = null;
+      if (job && job.cut && !sameFrame(job.cut)) dropCut();
     }),
   );
 
   zoomInput?.addEventListener('input', () => {
     if (!job || !stage) return;
-    const side = stage.clientWidth || 1;
-    const centre = side / 2;
+    const frameW = stage.clientWidth || 1;
+    const frameH = stage.clientHeight || 1;
+    const centreX = frameW / 2;
+    const centreY = frameH / 2;
     // Keep whatever sits in the middle of the frame in the middle while the zoom changes.
     const before = job.base * job.zoom;
-    const sourceX = (centre - job.tx) / before;
-    const sourceY = (centre - job.ty) / before;
+    const sourceX = (centreX - job.tx) / before;
+    const sourceY = (centreY - job.ty) / before;
     job.zoom = Number(zoomInput.value) || 1;
     const after = job.base * job.zoom;
-    job.tx = centre - sourceX * after;
-    job.ty = centre - sourceY * after;
+    job.tx = centreX - sourceX * after;
+    job.ty = centreY - sourceY * after;
+    if (job.cut && !sameFrame(job.cut)) dropCut();
     layout();
   });
 
-  useButton?.addEventListener('click', () => {
+  /** The frame moved, so the mask no longer describes what is inside it. */
+  const dropCut = () => {
+    if (!job) return;
+    job.cut = null;
+    job.showCut = false;
+    stage?.classList.remove('crop__stage--cut');
+    keepButton?.setAttribute('aria-pressed', 'true');
+    cutButton?.setAttribute('aria-pressed', 'false');
+    setStatus('The frame moved — press Cut out again to cut the new one.');
+    layout();
+  };
+
+  useButton?.addEventListener('click', async () => {
     if (!job || !stage) return;
+    if (job.showCut && job.cut && !sameFrame(job.cut)) dropCut();
     const source = active();
     if (!source || !source.el) return;
     const form = job.form;
     const file = job.file;
-    const side = stage.clientWidth || 1;
+    const frameW = stage.clientWidth || 1;
+    const frameH = stage.clientHeight || 1;
     const unit = job.base * job.zoom;
     const ratio = source.ratio;
-    const region = (side / unit) * ratio;
+    const regionW = (frameW / unit) * ratio;
+    const regionH = (frameH / unit) * ratio;
     const kind = form.querySelector('input[name=kind]')?.value ?? 'robot';
     const target = TARGET[kind] ?? TARGET.robot;
     // A cut-out is only worth having if it stays transparent, so it is always a PNG.
     const type = source.ratio === 1 && !ALPHA.test(file.type) ? 'image/jpeg' : 'image/png';
 
     const canvas = document.createElement('canvas');
-    canvas.width = target;
-    canvas.height = target;
+    canvas.width = target.w;
+    canvas.height = target.h;
     const context = canvas.getContext('2d');
     if (!context) {
       close();
@@ -1208,18 +1285,18 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     if (type === 'image/jpeg') {
       // JPEG has no alpha channel, so a cropped photo gets the app's backing colour.
       context.fillStyle = '#1e2023';
-      context.fillRect(0, 0, target, target);
+      context.fillRect(0, 0, target.w, target.h);
     }
     context.drawImage(
       source.el,
       (-job.tx / unit) * ratio,
       (-job.ty / unit) * ratio,
-      region,
-      region,
+      regionW,
+      regionH,
       0,
       0,
-      target,
-      target,
+      target.w,
+      target.h,
     );
 
     canvas.toBlob(
