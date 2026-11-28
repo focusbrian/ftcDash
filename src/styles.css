@@ -2985,33 +2985,6 @@ select {
   flex-wrap: wrap;
 }
 
-.scout__field {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  flex: 1 1 260px;
-}
-
-.scout__field > span {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.scout__field select {
-  height: 34px;
-  width: 100%;
-  max-width: 100%;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--bg-raised);
-  color: var(--text);
-  font-size: 13px;
-}
-
 .scout__modes {
   display: inline-flex;
   gap: 4px;
@@ -3181,10 +3154,6 @@ select {
 @media (max-width: 620px) {
   .scout__count {
     margin-left: 0;
-  }
-
-  .scout__field {
-    min-width: 0;
   }
 }
 

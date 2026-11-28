@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { accuracy, favouriteStart, type ScoutSummary } from '../api/scouting';
+import { EventPicker } from './EventPicker';
 import { useEventData } from '../hooks/useEventData';
+import { useEventList } from '../hooks/useEventList';
 import { useScoutReports } from '../hooks/useScoutReports';
 import { pickDefaultEvent } from '../lib/events';
-import type { EventSummary, TeamStrength } from '../types';
+import { defaultSeason, EARLIEST_SEASON } from '../lib/route';
+import type { TeamStrength } from '../types';
 
 interface Props {
+  /** The season the app is showing; the view keeps its own copy so it can be changed here. */
   season: number;
-  /** The season's events, already loaded for the header's picker. */
-  events: EventSummary[];
   onBack: () => void;
   backLabel?: string;
 }
@@ -54,10 +56,19 @@ function orderTeams(teams: Map<number, TeamStrength>): TeamStrength[] {
   });
 }
 
-export function ScoutDashboardView({ season, events, onBack, backLabel = 'Back to dashboard' }: Props) {
-  const [code, setCode] = useState<string>(() => pickDefaultEvent(events)?.code ?? '');
+export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashboard' }: Props) {
+  const [seasonState, setSeasonState] = useState(season);
+  const [code, setCode] = useState('');
   const [mode, setMode] = useState<Mode>('auton');
   const [openTeam, setOpenTeam] = useState<number | null>(null);
+
+  const { events, loading: eventsLoading, error: eventsError } = useEventList(seasonState);
+  const seasons = useMemo(() => {
+    const latest = Math.max(defaultSeason(), seasonState);
+    const list: number[] = [];
+    for (let value = latest; value >= EARLIEST_SEASON; value -= 1) list.push(value);
+    return list;
+  }, [seasonState]);
 
   // The event list arrives after the first render, so the default is chosen again once it is here.
   useEffect(() => {
@@ -66,7 +77,7 @@ export function ScoutDashboardView({ season, events, onBack, backLabel = 'Back t
     if (picked) setCode(picked.code);
   }, [code, events]);
 
-  const { data: event, loading: eventLoading, error: eventError } = useEventData(season, code || null);
+  const { data: event, loading: eventLoading, error: eventError } = useEventData(seasonState, code || null);
   const { reports, summaries, loading: reportLoading, error: reportError, reload } = useScoutReports(
     code || null,
   );
@@ -108,23 +119,23 @@ export function ScoutDashboardView({ season, events, onBack, backLabel = 'Back t
         </header>
 
         <section className="config__panel scout__controls">
-          <label className="scout__field">
-            <span>Event</span>
-            <select
-              value={code}
-              onChange={(change) => {
-                setCode(change.target.value);
-                setOpenTeam(null);
-              }}
-            >
-              {events.length === 0 ? <option value="">No events this season</option> : null}
-              {events.map((summary) => (
-                <option key={summary.code} value={summary.code}>
-                  {summary.code} · {summary.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <EventPicker
+            season={seasonState}
+            seasons={seasons}
+            onSeasonChange={(next) => {
+              setSeasonState(next);
+              setCode('');
+              setOpenTeam(null);
+            }}
+            events={events}
+            loading={eventsLoading}
+            error={eventsError}
+            selectedCode={code || null}
+            onSelect={(next) => {
+              setCode(next);
+              setOpenTeam(null);
+            }}
+          />
           <div className="scout__modes" role="group" aria-label="Which phase to show">
             {(['auton', 'teleop'] as Mode[]).map((value) => (
               <button

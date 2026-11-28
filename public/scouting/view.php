@@ -53,8 +53,8 @@ $eventFromQuery = isset($_GET['event'])
   .banner { padding:10px 12px; border-radius:var(--radius-sm); font-size:12px; line-height:1.45;
     border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--text); }
   .banner--error { border-color:rgba(223,95,107,.55); background:rgba(223,95,107,.14); }
+  .banner--ok { border-color:var(--make-line); background:rgba(47,125,79,.22); }
   .banner[hidden] { display:none; }
-
   /* ---------- pickers ---------- */
   .pickers { display:grid; gap:10px; }
   .field { display:grid; gap:5px; }
@@ -64,6 +64,53 @@ $eventFromQuery = isset($_GET['event'])
     border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text);
     font-size:15px; outline:none; width:100%; }
   .field select:focus-visible { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .field input { height:44px; padding:0 10px; border-radius:var(--radius-sm);
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text);
+    font-size:15px; outline:none; width:100%; }
+  .field input:focus-visible { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+  /* ---------- event search ---------- */
+  /* The list floats over the match picker, so opening it never shifts the robots around. */
+  .field--search { position:relative; }  .suggest { position:absolute; z-index:8; left:0; right:0; top:calc(100% + 4px); margin:0; padding:4px;
+    list-style:none; display:grid; gap:2px; max-height:min(54vh,360px); overflow-y:auto;
+    border:1px solid var(--line-strong); border-radius:10px; background:var(--bg-raised);
+    box-shadow:0 18px 40px rgba(0,0,0,.5); }
+  .suggest[hidden] { display:none; }
+  .suggest button { display:grid; gap:1px; width:100%; padding:9px 10px; min-height:44px;
+    text-align:left; cursor:pointer; border:0; border-radius:8px; background:transparent;
+    color:var(--text); }
+  .suggest button:hover, .suggest button:focus-visible { background:var(--bg-raised-2); }
+  .suggest__code { font-family:var(--mono); font-size:12px; font-weight:700; }
+  .suggest__name { font-size:12px; color:var(--text-dim); }
+  .suggest__meta { font-size:10px; color:var(--text-faint); }
+  .suggest__empty { padding:10px; font-size:12px; color:var(--text-faint); }
+
+  /* ---------- match stepper ---------- */
+  .stepperrow { display:flex; align-items:center; gap:6px; }
+  .stepperrow select { flex:1 1 auto; min-width:0; }
+
+  /* ---------- start position map ---------- */
+  .startmap { display:grid; gap:6px; }
+  .startmap__head { display:flex; align-items:center; gap:8px; }
+  .startmap__value { font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .startmap__toggle { margin-left:auto; height:26px; padding:0 9px; border-radius:7px;
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text-dim);
+    font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .startmap__body { display:none; gap:5px; }
+  .startmap:not(.startmap--shut) .startmap__body { display:grid; }
+  .startmap__wall { font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--text-faint); text-align:center; }
+  .startmap__field { position:relative; display:grid; grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr 1fr; gap:5px; padding:7px; width:100%; justify-self:center;
+    aspect-ratio:12/11; max-height:260px;
+    border-radius:10px; border:1px solid var(--line-strong);
+    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.16)); }
+  .startmap__zone { display:grid; place-items:center; gap:1px; padding:4px; border-radius:8px;
+    border:1px dashed var(--line-strong); background:rgba(255,255,255,.02); color:var(--text-dim);
+    font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+  .startmap__zone b { font-family:var(--mono); font-size:13px; letter-spacing:0; }
+  .startmap__zone[aria-pressed="true"] { border:1px solid var(--accent); background:var(--accent-soft);
+    color:var(--text); }
 
   /* ---------- robot grid ---------- */
   .robots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
@@ -121,14 +168,6 @@ $eventFromQuery = isset($_GET['event'])
     background:var(--bg-panel); color:var(--text-dim); font-size:13px; font-weight:700;
     letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
   .toggle[aria-pressed="true"] { border-color:var(--make-line); background:rgba(47,125,79,.28);
-    color:var(--text); }
-
-  .starts { display:grid; gap:6px; }
-  .starts__grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
-  .starts__grid button { min-height:46px; padding:4px; border-radius:9px; border:1px solid var(--line-strong);
-    background:var(--bg-panel); color:var(--text-dim); font-size:9px; font-weight:700; line-height:1.2;
-    letter-spacing:.04em; text-transform:uppercase; cursor:pointer; }
-  .starts__grid button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft);
     color:var(--text); }
 
   .group-label { font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
@@ -193,13 +232,20 @@ $eventFromQuery = isset($_GET['event'])
   <p class="banner" id="banner" hidden></p>
 
   <section class="pickers">
-    <label class="field">
+    <div class="field field--search">
       <span>Event</span>
-      <select id="event-select"><option>Loading events…</option></select>
-    </label>
+      <input id="event-search" type="search" autocomplete="off" spellcheck="false" role="combobox"
+             aria-expanded="false" aria-controls="event-results" aria-autocomplete="list"
+             aria-label="Event — search by name or code" placeholder="Loading events…">
+      <ul class="suggest" id="event-results" role="listbox" aria-label="Matching events" hidden></ul>
+    </div>
     <label class="field">
       <span>Match</span>
-      <select id="match-select" disabled><option>Pick an event first</option></select>
+      <div class="stepperrow">
+        <button type="button" class="stepper" id="match-prev" aria-label="Previous match" disabled>&minus;</button>
+        <select id="match-select" disabled><option>Pick an event first</option></select>
+        <button type="button" class="stepper" id="match-next" aria-label="Next match" disabled>+</button>
+      </div>
     </label>
   </section>
 
@@ -222,8 +268,12 @@ const STORE_KEY = 'ftcdash.scout.v1';
 (() => {
   const banner = document.getElementById('banner');
   const savedCount = document.getElementById('saved-count');
-  const eventSelect = document.getElementById('event-select');
+  const eventSearch = document.getElementById('event-search');
+  const eventResults = document.getElementById('event-results');
+  const searchField = eventSearch.closest('.field--search');
   const matchSelect = document.getElementById('match-select');
+  const matchPrev = document.getElementById('match-prev');
+  const matchNext = document.getElementById('match-next');
   const robotsBox = document.getElementById('robots');
   const sheet = document.getElementById('sheet');
 
@@ -261,9 +311,11 @@ const STORE_KEY = 'ftcdash.scout.v1';
   const state = {
     teams: new Map(),
     matches: [],
+    events: [],
     assets: {},
     scouted: new Set(),
     event: '',
+    eventName: '',
     match: null,
     level: 'Quals',
     team: null,
@@ -323,53 +375,133 @@ const STORE_KEY = 'ftcdash.scout.v1';
         `query SeasonEvents($season: Int!, $limit: Int!) {
            eventsSearch(season: $season, limit: $limit) { code name start end hasMatches }
          }`,
-        { season: SEASON, limit: 500 },
+        { season: SEASON, limit: 2000 },
       );
-      const events = (data.eventsSearch ?? [])
-        .filter((event) => event.code)
-        .sort((a, b) => String(b.start).localeCompare(String(a.start)));
-      eventSelect.innerHTML = '';
-      if (events.length === 0) {
-        eventSelect.innerHTML = '<option value="">No events for this season</option>';
+      state.events = (data.eventsSearch ?? []).filter((event) => event.code);
+      if (state.events.length === 0) {
+        eventSearch.placeholder = 'No events for this season';
         return;
       }
-      for (const event of events) {
-        const option = document.createElement('option');
-        option.value = event.code;
-        option.textContent = `${event.code} · ${event.name}`;
-        eventSelect.append(option);
-      }
+      eventSearch.placeholder = 'Search events — name or code';
       // A linked event may fall outside the season list (older, or past the API's limit), so it is
-      // added by hand rather than silently replaced by the default.
+      // still loaded by code rather than silently replaced by the default.
       const asked = EVENT_FROM_QUERY || store.event || '';
-      let wanted = '';
-      if (asked && !events.some((event) => event.code === asked)) {
-        const option = document.createElement('option');
-        option.value = asked;
-        option.textContent = `${asked} · linked event`;
-        eventSelect.prepend(option);
-        wanted = asked;
-      } else {
-        wanted = asked && events.some((event) => event.code === asked) ? asked : defaultEvent(events);
-      }
-      eventSelect.value = wanted;
-      await loadEvent(wanted);
+      const known = state.events.some((event) => event.code === asked);
+      const wanted = asked && !known ? asked : known ? asked : defaultEvent(state.events);
+      if (wanted) await loadEvent(wanted);
     } catch (error) {
-      eventSelect.innerHTML = '<option value="">Events could not be loaded</option>';
+      eventSearch.placeholder = 'Events could not be loaded';
       say(`The event list could not be loaded: ${error.message}`, 'error');
     }
   }
 
+  // ---------- the event search ----------
+  /** Shown in the field: the code, then the name once it is known. */
+  const eventLabel = (code, name) => (name ? `${code} · ${name}` : code);
+
+  const dayLabel = (value) => {
+    const date = new Date(`${String(value).slice(0, 10)}T12:00:00`);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+
+  /** Nearest to today first, so an empty search offers the events worth scouting. */
+  const byProximity = (a, b) => {
+    const today = Date.now();
+    const gap = (event) => Math.abs(new Date(`${String(event.start).slice(0, 10)}T12:00:00`).getTime() - today);
+    return gap(a) - gap(b);
+  };
+
+  function renderEventResults(query) {
+    const text = query.trim().toLowerCase();
+    const matches =
+      text === ''
+        ? state.events.slice().sort(byProximity)
+        : state.events.filter(
+            (event) =>
+              event.code.toLowerCase().includes(text) || String(event.name).toLowerCase().includes(text),
+          );
+    const visible = matches.slice(0, 30);
+    eventResults.innerHTML = '';
+    if (visible.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'suggest__empty';
+      empty.textContent = 'No event matches that.';
+      eventResults.append(empty);
+    }
+    for (const event of visible) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'option');
+      button.innerHTML = `<span class="suggest__code">${escapeHtml(event.code)}</span>
+        <span class="suggest__name">${escapeHtml(String(event.name ?? ''))}</span>
+        <span class="suggest__meta">${dayLabel(event.start)}${event.hasMatches ? '' : ' · no results yet'}</span>`;
+      button.addEventListener('click', () => {
+        hideEventResults();
+        loadEvent(event.code).catch(() => {});
+      });
+      item.append(button);
+      eventResults.append(item);
+    }
+    eventResults.hidden = false;
+    eventSearch.setAttribute('aria-expanded', 'true');
+  }
+
+  function hideEventResults() {
+    eventResults.hidden = true;
+    eventSearch.setAttribute('aria-expanded', 'false');
+  }
+
+  eventSearch.addEventListener('focus', () => {
+    // Select the current event so typing replaces it instead of appending to it.
+    eventSearch.select();
+    renderEventResults('');
+  });
+  eventSearch.addEventListener('input', () => renderEventResults(eventSearch.value));
+  eventSearch.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideEventResults();
+      eventSearch.blur();
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      eventResults.querySelector('button')?.focus();
+    }
+  });
+  eventResults.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideEventResults();
+      eventSearch.focus();
+    }
+  });
+  eventSearch.addEventListener('blur', () => {
+    // A tap on a result blurs the field first, so the list closes a moment later.
+    window.setTimeout(() => {
+      if (!searchField.contains(document.activeElement)) {
+        hideEventResults();
+        eventSearch.value = eventLabel(state.event, state.eventName);
+      }
+    }, 140);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!searchField.contains(event.target)) hideEventResults();
+  });
+
   async function loadEvent(code) {
     state.event = code;
+    state.eventName = state.events.find((event) => event.code === code)?.name || '';
     store.event = code;
     remember();
     state.match = null;
     state.team = null;
     sheet.hidden = true;
+    eventSearch.value = eventLabel(code, state.eventName);
     robotsBox.innerHTML = '<p class="robots__empty">Loading the teams…</p>';
     matchSelect.innerHTML = '<option>Loading matches…</option>';
     matchSelect.disabled = true;
+    syncMatchStepper();
     try {
       const data = await gql(
         `query EventRoster($season: Int!, $code: String!) {
@@ -383,9 +515,9 @@ const STORE_KEY = 'ftcdash.scout.v1';
       );
       const event = data.eventByCode;
       if (!event) throw new Error('That event has no data yet.');
-      // A hand-added link gets the real name now that the event is loaded.
-      const chosen = [...eventSelect.options].find((option) => option.value === code);
-      if (chosen && event.name) chosen.textContent = `${code} · ${event.name}`;
+      // An event reached by link may not be in the season list, so its name comes from here.
+      state.eventName = event.name || state.eventName;
+      eventSearch.value = eventLabel(code, state.eventName);
       state.teams = new Map();
       for (const entry of event.teams ?? []) {
         state.teams.set(String(entry.teamNumber), {
@@ -457,6 +589,23 @@ const STORE_KEY = 'ftcdash.scout.v1';
     selectMatch(Number(wanted));
   }
 
+  /** The stepper's ends decide whether its arrows do anything. */
+  function syncMatchStepper() {
+    const index = matchSelect.selectedIndex;
+    const last = matchSelect.options.length - 1;
+    matchPrev.disabled = matchSelect.disabled || index <= 0;
+    matchNext.disabled = matchSelect.disabled || index < 0 || index >= last;
+  }
+
+  /** Walks the schedule one match at a time, which is how a scout moves down a field. */
+  function stepMatch(delta) {
+    const index = matchSelect.selectedIndex;
+    const next = matchSelect.options[index + delta];
+    if (!next || !next.value) return;
+    matchSelect.value = next.value;
+    selectMatch(Number(next.value));
+  }
+
   function selectMatch(matchNum) {
     const match = state.matches.find((entry) => entry.matchNum === matchNum);
     state.match = match ? match.matchNum : null;
@@ -468,7 +617,16 @@ const STORE_KEY = 'ftcdash.scout.v1';
     state.team = null;
     sheet.hidden = true;
     drawRobots();
+    syncMatchStepper();
+    // The same corner of the field is the same job in the next match, so the scout keeps it.
+    const same = state.station
+      ? match?.teams?.find((entry) => stationKey(entry) === state.station && entry.teamNumber)
+      : null;
+    if (same) selectRobot(same, { scroll: false });
   }
+
+  /** `Red:2` — the station a robot occupies, which survives a change of match. */
+  const stationKey = (entry) => `${entry.alliance ?? ''}:${entry.station ?? ''}`;
 
   function drawRobots() {
     robotsBox.innerHTML = '';
@@ -500,7 +658,7 @@ const STORE_KEY = 'ftcdash.scout.v1';
         <span class="robot__num">${number}</span>
         <span class="robot__name">${escapeHtml(teamName(number))}</span>
         ${done ? '<span class="robot__done" title="Already scouted">&#10003;</span>' : ''}`;
-      button.addEventListener('click', () => selectRobot(number, entry.alliance ?? ''));
+      button.addEventListener('click', () => selectRobot(entry));
       robotsBox.append(button);
     }
   }
@@ -511,9 +669,11 @@ const STORE_KEY = 'ftcdash.scout.v1';
     })[character]);
 
   // ---------- the form ----------
-  function selectRobot(number, alliance) {
-    state.team = number;
-    state.alliance = alliance;
+  function selectRobot(entry, options = {}) {
+    state.team = entry.teamNumber;
+    state.alliance = entry.alliance ?? '';
+    // Remembered past this match: the next one puts the scout back on the same station.
+    state.station = stationKey(entry);
     state.auton = blank('auton');
     state.teleop = blank('teleop');
     state.touched = { auton: false, teleop: false };
@@ -521,9 +681,9 @@ const STORE_KEY = 'ftcdash.scout.v1';
     state.mode = 'auton';
     drawSheet();
     sheet.hidden = false;
-    sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (options.scroll !== false) sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
     for (const button of robotsBox.children) button.classList.remove('robot--on');
-    const index = [...robotsBox.children].findIndex((child) => child.querySelector('.robot__num')?.textContent === String(number));
+    const index = [...robotsBox.children].findIndex((child) => child.querySelector('.robot__num')?.textContent === String(state.team));
     if (index >= 0) robotsBox.children[index].classList.add('robot--on');
   }
 
@@ -565,6 +725,18 @@ const STORE_KEY = 'ftcdash.scout.v1';
     return `${prefix[state.level] ?? ''}${state.match ?? '?'}`;
   };
 
+  /**
+   * The four zones in map order — backstage across the top, audience along the bottom, west on the
+   * left — rather than the order the schema lists them in.
+   */
+  const mapStarts = () => {
+    const order = ['bw', 'be', 'aw', 'ae'];
+    const known = new Map(SCHEMA.starts.map((start) => [start.key, start]));
+    const ordered = order.map((key) => known.get(key)).filter(Boolean);
+    const extra = SCHEMA.starts.filter((start) => !order.includes(start.key));
+    return [...ordered, ...extra];
+  };
+
   function panelHtml(phase) {
     const spec = SCHEMA[phase];
     const toggles = spec.toggles
@@ -574,15 +746,24 @@ const STORE_KEY = 'ftcdash.scout.v1';
       )
       .join('');
     const starts = spec.start
-      ? `<div class="starts">
-           <span class="group-label">Start position</span>
-           <div class="starts__grid">
-             ${SCHEMA.starts
-               .map(
-                 (start) => `<button type="button" data-start="${phase}:${start.key}"
-                   aria-pressed="false">${start.label}</button>`,
-               )
-               .join('')}
+      ? `<div class="startmap${store.mapShut ? ' startmap--shut' : ''}" data-startmap>
+           <div class="startmap__head">
+             <span class="group-label">Start position</span>
+             <span class="startmap__value" data-start-value="${phase}">—</span>
+             <button type="button" class="startmap__toggle" data-startmap-toggle
+               aria-expanded="${store.mapShut ? 'false' : 'true'}">${store.mapShut ? 'Show map' : 'Hide map'}</button>
+           </div>
+           <div class="startmap__body">
+             <span class="startmap__wall">Backstage</span>
+             <div class="startmap__field">
+               ${mapStarts()
+                 .map(
+                   (start) => `<button type="button" class="startmap__zone" data-start="${phase}:${start.key}"
+                     aria-pressed="false"><b>${start.key.toUpperCase()}</b>${start.label}</button>`,
+                 )
+                 .join('')}
+             </div>
+             <span class="startmap__wall">Audience</span>
            </div>
          </div>`
       : '';
@@ -710,6 +891,17 @@ const STORE_KEY = 'ftcdash.scout.v1';
       });
     }
     sheet.querySelector('[data-save]').addEventListener('click', save);
+    for (const toggle of sheet.querySelectorAll('[data-startmap-toggle]')) {
+      toggle.addEventListener('click', () => {
+        const map = toggle.closest('[data-startmap]');
+        if (!map) return;
+        const shut = map.classList.toggle('startmap--shut');
+        toggle.textContent = shut ? 'Show map' : 'Hide map';
+        toggle.setAttribute('aria-expanded', String(!shut));
+        store.mapShut = shut;
+        remember();
+      });
+    }
   }
 
   /** Pushes the state back into one panel: counts, pressed states, the undo button. */
@@ -730,6 +922,10 @@ const STORE_KEY = 'ftcdash.scout.v1';
         const button = sheet.querySelector(`[data-start="${phase}:${start.key}"]`);
         if (button) button.setAttribute('aria-pressed', String(state[phase].start === start.key));
       }
+      // The head keeps the choice visible while the map is collapsed.
+      const chosen = SCHEMA.starts.find((start) => start.key === state[phase].start);
+      const value = sheet.querySelector(`[data-start-value="${phase}"]`);
+      if (value) value.textContent = chosen ? chosen.label : '—';
     }
     if (spec.rating) {
       for (const button of sheet.querySelectorAll(`[data-rating^="${phase}:${spec.rating.key}:"]`)) {
@@ -792,8 +988,8 @@ const STORE_KEY = 'ftcdash.scout.v1';
       const counts = Number(savedCount.textContent.split(' ')[0] || 0) + 1;
       savedCount.textContent = `${counts} saved`;
       drawRobots();
-      status.className = 'status status--ok';
-      status.textContent = `Saved ${matchLabel()} · ${saved.team}.`;
+      // The form is about to be redrawn for the next robot, so the confirmation goes in the banner.
+      say(`Saved ${matchLabel()} · ${saved.team}.`, 'ok');
       advance();
     } catch (error) {
       status.className = 'status status--bad';
@@ -811,7 +1007,7 @@ const STORE_KEY = 'ftcdash.scout.v1';
       (entry) => entry.teamNumber && !state.scouted.has(`${state.match}:${entry.teamNumber}`),
     );
     if (next) {
-      selectRobot(next.teamNumber, next.alliance ?? '');
+      selectRobot(next);
     } else {
       sheet.hidden = true;
       say(`${matchLabel()} is fully scouted. Pick the next match.`);
@@ -819,12 +1015,11 @@ const STORE_KEY = 'ftcdash.scout.v1';
   }
 
   // ---------- wiring ----------
-  eventSelect.addEventListener('change', () => {
-    if (eventSelect.value) loadEvent(eventSelect.value).catch(() => {});
-  });
   matchSelect.addEventListener('change', () => {
     if (matchSelect.value) selectMatch(Number(matchSelect.value));
   });
+  matchPrev.addEventListener('click', () => stepMatch(-1));
+  matchNext.addEventListener('click', () => stepMatch(1));
 
   (async () => {
     try {

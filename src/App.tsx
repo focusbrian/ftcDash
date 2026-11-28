@@ -471,11 +471,7 @@ export default function App() {
           backLabel={code ? 'Back to dashboard' : 'Back to events'}
         />
       ) : view === 'scouting' ? (
-        <ScoutDashboardView
-          season={season}
-          events={events}
-          onBack={() => setView('home')}
-        />
+        <ScoutDashboardView season={season} onBack={() => setView('home')} />
       ) : view === 'home' ? (
         <HomePage
           season={season}
