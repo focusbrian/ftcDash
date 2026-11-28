@@ -200,6 +200,14 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   .crop__seg { display:inline-flex; gap:6px; }
   .crop__seg button[aria-pressed="true"] { border-color:var(--accent-line);
     background:var(--accent-soft); color:var(--text); }
+  .crop__model { display:flex; align-items:center; gap:6px; margin-left:auto;
+    font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .crop__model select { height:28px; padding:0 6px; border-radius:var(--radius-sm);
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text);
+    font-size:11px; letter-spacing:normal; text-transform:none; outline:none; }
+  .crop__model select:focus-visible { border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft); }
   .crop__status { margin:0; min-height:1.2em; font-size:11px; line-height:1.4;
     color:var(--text-faint); }
   .crop__status:empty { display:none; }
@@ -580,6 +588,13 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
         <button type="button" class="button button--small button--ghost" data-crop-cutout
                 aria-pressed="false">Cut out</button>
       </span>
+      <label class="crop__model">
+        Model
+        <select data-crop-model>
+          <option value="fast">Fast · 4.6 MB</option>
+          <option value="detailed">Detailed · 90 MB</option>
+        </select>
+      </label>
     </div>
     <label class="crop__zoom">
       Zoom
@@ -785,17 +800,43 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   const TARGET = { logo: 128, robot: 480 };
   const ALPHA = /^image\/(png|webp|gif|svg\+xml)$/;
   // u2netp's own input, and the longest side the composited copy keeps (the crop is 480 px at most).
-  const CUT_SIZE = 320;
   const CUT_MAX = 1600;
   // Absolute, because onnxruntime resolves wasmPaths against its own script URL.
   const ORT_BASE = new URL('../vendor/ort/', document.baseURI).href;
-  const MODEL_URL = new URL('../models/u2netp.onnx', document.baseURI).href;
+  /**
+   * Two models, because they trade size against edge quality: `u2netp` is tiny and quick, while
+   * `isnet-general-use` (the model IMG.LY's package wraps) is 90 MB and noticeably tidier around
+   * thin parts. Both are Apache-2.0. The detailed one is looked for on this host first, so it can be
+   * dropped into public/models/ instead of being fetched from the internet.
+   */
+  const MODELS = {
+    fast: {
+      file: new URL('../models/u2netp.onnx', document.baseURI).href,
+      size: 320,
+      mean: [0.485, 0.456, 0.406],
+      spread: [0.229, 0.224, 0.225],
+    },
+    detailed: {
+      file: new URL('../models/isnet-general-use-fp16.onnx', document.baseURI).href,
+      fallback:
+        'https://huggingface.co/chillenow/isnet-general-use-onnx/resolve/main/isnet-general-use-fp16.onnx',
+      size: 1024,
+      mean: [0.5, 0.5, 0.5],
+      spread: [1, 1, 1],
+    },
+  };
 
   let job = null;
-  let sessionPromise = null;
+  /** One session per model, kept for the life of the page. */
+  const sessions = new Map();
 
   const setStatus = (text) => {
     if (status) status.textContent = text;
+  };
+
+  const chosenModel = () => {
+    const key = overlay?.querySelector('[data-crop-model]')?.value ?? 'fast';
+    return { key, config: MODELS[key] ?? MODELS.fast };
   };
 
   /** What 'Use photo' crops from, and what the stage shows: the photo, or its cut-out copy. */
@@ -856,48 +897,67 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       document.head.appendChild(script);
     });
 
-  const loadSession = async () => {
+  const loadSession = async (key, config) => {
     const ort = await loadRuntime();
-    if (!sessionPromise) {
+    if (!sessions.has(key)) {
       ort.env.wasm.wasmPaths = ORT_BASE;
       // The host sends no COOP/COEP headers, so the threaded build would refuse to start.
       ort.env.wasm.numThreads = 1;
       ort.env.logLevel = 'error';
-      sessionPromise = ort.InferenceSession.create(MODEL_URL, {
-        executionProviders: ['wasm'],
-        graphOptimizationLevel: 'all',
-      }).catch((error) => {
-        sessionPromise = null;
+      const promise = (async () => {
+        // Self-hosted first, so a copied-in model never needs the internet.
+        let url = config.file;
+        if (config.fallback) {
+          try {
+            const head = await fetch(url, { method: 'HEAD' });
+            if (!head.ok) url = config.fallback;
+          } catch {
+            url = config.fallback;
+          }
+        }
+        setStatus(
+          url === config.fallback
+            ? 'Downloading the detailed model — 90 MB, once per browser…'
+            : 'Loading the model…',
+        );
+        return ort.InferenceSession.create(url, {
+          executionProviders: ['wasm'],
+          graphOptimizationLevel: 'all',
+        });
+      })().catch((error) => {
+        sessions.delete(key);
         throw error;
       });
+      sessions.set(key, promise);
     }
-    return sessionPromise;
+    return sessions.get(key);
   };
 
-  /** rembg's u2net preprocessing: stretched to 320 x 320 and normalised with ImageNet stats. */
-  const inputTensor = (ort, source, width, height) => {
+  /** rembg's preprocessing per model: stretched to its input, normalised with its own stats. */
+  const inputTensor = (ort, source, width, height, config) => {
+    const size = config.size;
     const canvas = document.createElement('canvas');
-    canvas.width = CUT_SIZE;
-    canvas.height = CUT_SIZE;
+    canvas.width = size;
+    canvas.height = size;
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(source, 0, 0, width, height, 0, 0, CUT_SIZE, CUT_SIZE);
-    const { data } = context.getImageData(0, 0, CUT_SIZE, CUT_SIZE);
-    const size = CUT_SIZE * CUT_SIZE;
-    const flats = new Float32Array(size * 3);
-    const mean = [0.485, 0.456, 0.406];
-    const spread = [0.229, 0.224, 0.225];
-    for (let pixel = 0; pixel < size; pixel += 1) {
+    context.drawImage(source, 0, 0, width, height, 0, 0, size, size);
+    const { data } = context.getImageData(0, 0, size, size);
+    const count = size * size;
+    const flats = new Float32Array(count * 3);
+    for (let pixel = 0; pixel < count; pixel += 1) {
       const at = pixel * 4;
       for (let channel = 0; channel < 3; channel += 1) {
-        flats[channel * size + pixel] = (data[at + channel] / 255 - mean[channel]) / spread[channel];
+        flats[channel * count + pixel] =
+          (data[at + channel] / 255 - config.mean[channel]) / config.spread[channel];
       }
     }
-    return new ort.Tensor('float32', flats, [1, 3, CUT_SIZE, CUT_SIZE]);
+    return new ort.Tensor('float32', flats, [1, 3, size, size]);
   };
 
   /** Runs the model over the whole photo and returns it with the background knocked out. */
-  const cutOut = async (current) => {
-    const session = await loadSession();
+  const cutOut = async (current, key, config) => {
+    const started = performance.now();
+    const session = await loadSession(key, config);
     const ort = window.ort;
     const scale = Math.min(1, CUT_MAX / Math.max(current.width, current.height));
 
@@ -906,11 +966,14 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     base.height = Math.max(1, Math.round(current.height * scale));
     base.getContext('2d').drawImage(picture, 0, 0, base.width, base.height);
 
+    const startedRun = performance.now();
     const results = await session.run({
-      [session.inputNames[0]]: inputTensor(ort, base, base.width, base.height),
+      [session.inputNames[0]]: inputTensor(ort, base, base.width, base.height, config),
     });
+    const ran = performance.now() - startedRun;
     const output = results[session.outputNames[0]];
     const scores = output.data;
+    const size = config.size;
 
     let low = Infinity;
     let high = -Infinity;
@@ -922,11 +985,11 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
     // The mask at the model's resolution, softened so the edge is not a hard staircase.
     const mask = document.createElement('canvas');
-    mask.width = CUT_SIZE;
-    mask.height = CUT_SIZE;
+    mask.width = size;
+    mask.height = size;
     const maskContext = mask.getContext('2d');
-    const maskImage = maskContext.createImageData(CUT_SIZE, CUT_SIZE);
-    for (let i = 0; i < scores.length; i += 1) {
+    const maskImage = maskContext.createImageData(size, size);
+    for (let i = 0; i < size * size; i += 1) {
       const value = (scores[i] - low) / span;
       const alpha = Math.min(1, Math.max(0, (value - 0.12) / 0.66));
       maskImage.data[i * 4] = 255;
@@ -943,7 +1006,12 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     canvasContext.drawImage(base, 0, 0);
     canvasContext.globalCompositeOperation = 'destination-in';
     canvasContext.drawImage(mask, 0, 0, base.width, base.height);
-    return { canvas: composite, scale };
+    return {
+      canvas: composite,
+      scale,
+      took: performance.now() - started,
+      ran,
+    };
   };
 
   const hasCrop = Boolean(overlay && stage && picture && zoomInput && useButton);
@@ -1021,16 +1089,21 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   cutButton?.addEventListener('click', async () => {
     if (!job || job.busy) return;
     const current = job;
+    const { key, config } = chosenModel();
     job.busy = true;
     cutButton.disabled = true;
-    const first = !sessionPromise;
+    const fresh = !sessions.has(key);
     setStatus(
-      first
-        ? 'Downloading the cut-out model — about 16 MB, once per browser…'
+      fresh
+        ? config.fallback
+          ? 'Preparing the detailed model — 90 MB, once per browser…'
+          : 'Preparing the cut-out model — 4.6 MB, once per browser…'
         : 'Cutting out the background…',
     );
     try {
-      if (!current.cut) current.cut = await cutOut(current);
+      if (!current.cut || current.cut.model !== key) {
+        current.cut = { ...(await cutOut(current, key, config)), model: key };
+      }
       if (job !== current) return;
       if (cutCanvas) {
         // The stage draws from this element, so it needs the composite's dimensions and pixels.
@@ -1046,7 +1119,10 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       cutButton.setAttribute('aria-pressed', 'true');
       keepButton?.setAttribute('aria-pressed', 'false');
       layout();
-      setStatus('Showing the cut-out — press Keep for the original, or Use photo to keep it.');
+      const seconds = (current.cut.ran / 1000).toFixed(1);
+      setStatus(
+        `Showing the cut-out (${config.size} px model, ${seconds} s) — press Keep for the original, or Use photo to keep it.`,
+      );
     } catch (error) {
       if (job === current) {
         setStatus(error instanceof Error ? error.message : 'The cut-out could not be made.');
@@ -1057,6 +1133,18 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
         cutButton.disabled = false;
       }
     }
+  });
+
+  // Picking another model throws the old mask away, so the next Cut out runs the new one.
+  overlay?.querySelector('[data-crop-model]')?.addEventListener('change', () => {
+    if (!job) return;
+    job.cut = null;
+    job.showCut = false;
+    stage?.classList.remove('crop__stage--cut');
+    keepButton?.setAttribute('aria-pressed', 'true');
+    cutButton?.setAttribute('aria-pressed', 'false');
+    setStatus('Model changed — press Cut out to try it.');
+    layout();
   });
 
   // Dragging moves the photo under the frame; the pointer capture keeps the drag with the stage.

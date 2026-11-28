@@ -511,12 +511,25 @@ deploying are unchanged.
    logo and 480 px for a robot photo — the sizes the server keeps anyway, so nothing is resized twice.
    **Cancel** (or Escape) drops the picture and leaves the team as it was.
 6. **Cut out** (next to **Keep** under the frame) removes the background before the upload, for the
-   cut-out robot photos the dashboard likes. It runs U²-Net — the small `u2netp` weights,
-   Apache-2.0 — **in the browser** through onnxruntime-web: the photo never leaves the device, and the
-   model (`models/u2netp.onnx`, 4.6 MB) plus the runtime (`vendor/ort/`, ~11 MB of wasm) download once
-   and are then cached for a year. Press **Cut out** to see the transparent result against a
-   checkerboard, **Keep** to go back to the original, and **Use photo** to upload whichever is showing;
-   a cut-out is always sent as a PNG, and lib.php keeps the alpha when it re-encodes.
+   cut-out robot photos the dashboard likes. It runs U²-Net **in the browser** through
+   onnxruntime-web: the photo never leaves the device, and the runtime (`vendor/ort/`, ~11 MB of wasm)
+   downloads once and is then cached for a year. Press **Cut out** to see the transparent result
+   against a checkerboard, **Keep** to go back to the original, and **Use photo** to upload whichever
+   is showing; a cut-out is always sent as a PNG, and lib.php keeps the alpha when it re-encodes.
+   **Model** picks which weights do the work:
+
+   | Model | Weights | Licence | Time here |
+   |---|---|---|---|
+   | **Fast** (default) | `u2netp` — 4.6 MB, `public/models/u2netp.onnx` | Apache-2.0 | ~1.0 s |
+   | **Detailed** | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~7.5 s |
+
+   The detailed one is looked for at `models/isnet-general-use-fp16.onnx` first and, if it is not
+   there, fetched once from Hugging Face (`chillenow/isnet-general-use-onnx`) and cached by the browser
+   — it is the model IMG.LY's `@imgly/background-removal` wraps, used here directly so the page stays
+   out of that package's AGPL licence. Copy the file into `public_html/models/` (or `public/models/` in
+   the repo) to serve it yourself; the zip leaves it out because 90 MB is a lot to upload. On the two
+   synthetic test photos the two models gave the same mask — the difference is 20× the download and
+   7× the time, so try **Detailed** on a real pit photo before deciding to keep it.
 7. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
 
@@ -605,7 +618,9 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
   admin/       index.php + lib.php — the PHP asset library (uploads, key gate); data/ holds the
                password hash and the library's own copy of the manifest at runtime, denied to the web
   models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
-               browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner
+               browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner.
+               The optional 90 MB isnet-general-use model is not shipped; drop it here (or in
+               public_html/models/) and the admin page uses that copy instead of the Hugging Face one
   vendor/ort/  onnxruntime-web's wasm build (ort.wasm.min.js + the simd-threaded wasm), copied from
                node_modules by hand — refresh it from `node_modules/onnxruntime-web/dist` after a
                version bump; nothing in src/ imports it
