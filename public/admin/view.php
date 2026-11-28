@@ -13,6 +13,12 @@ $seasonRobot = is_string($editEntry['robots'][(string) $editSeason] ?? null)
 $allSeasonRobot = is_string($editEntry['robot'] ?? null) ? $editEntry['robot'] : null;
 $robotPath = $seasonRobot ?? $allSeasonRobot;
 $imageUrl = static fn (string $path): string => str_starts_with($path, 'media/') ? '../' . $path : $path;
+// Downloads land as `<team>-logo.png` / `<team>-robot-2026.png` rather than the hashed file on disk.
+$downloadName = static function (string $path, string $team, string $kind, ?int $season): string {
+    $extension = strtolower((string) pathinfo($path, PATHINFO_EXTENSION)) ?: 'png';
+    $suffix = $kind === 'logo' || $season === null ? $kind : $kind . '-' . $season;
+    return $team . '-' . $suffix . '.' . $extension;
+};
 $editorUrl = static fn (string $team, ?int $season = null): string =>
     '?team=' . rawurlencode($team) . ($season === null ? '' : '&season=' . $season);
 $seasonChoicesForEditor = $seasonChoices;
@@ -377,6 +383,13 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
             <?= $duplicates === 1 ? 'it is' : 'they are' ?> dead.
           </p>
         <?php endif; ?>
+        <?php if ($imageCount > 0): ?>
+          <p class="config__hint">
+            <a class="button button--small button--ghost" href="?download=all">
+              Download all <?= $imageCount ?> image<?= $imageCount === 1 ? '' : 's' ?> (.zip)
+            </a>
+          </p>
+        <?php endif; ?>
       </section>
 
       <section class="config__panel">
@@ -441,6 +454,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                   <label class="button button--small button--ghost" for="logo-camera">Camera</label>
                 </form>
                 <?php if ($logoPath !== null): ?>
+                  <a class="button button--small button--ghost" href="<?= h($imageUrl($logoPath)) ?>"
+                     download="<?= h($downloadName($logoPath, (string) $editTeam, 'logo', null)) ?>">Download</a>
                   <form class="asset__form" method="post">
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                     <input type="hidden" name="action" value="delete">
@@ -499,6 +514,13 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                   <label class="button button--small button--ghost" for="robot-camera">Camera</label>
                 </form>
                 <?php if ($robotPath !== null): ?>
+                  <a class="button button--small button--ghost" href="<?= h($imageUrl($robotPath)) ?>"
+                     download="<?= h($downloadName(
+                         $robotPath,
+                         (string) $editTeam,
+                         'robot',
+                         $seasonRobot !== null ? $editSeason : null,
+                     )) ?>">Download</a>
                   <form class="asset__form" method="post">
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                     <input type="hidden" name="action" value="delete">
@@ -602,9 +624,10 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       Zoom
       <input type="range" min="1" max="4" step="0.01" value="1" data-crop-zoom aria-label="Zoom">
     </label>
-    <p class="crop__hint">Drag the photo to move it, and pinch or use the slider to zoom. The square is
-      what gets uploaded. <strong>Cut out</strong> removes the background with a small model that
-      downloads once, and keeps the transparency in the PNG.</p>
+    <p class="crop__hint">Drag the photo to move it, and pinch or use the slider to zoom. The frame is
+      what gets uploaded. <strong>Cut out</strong> removes the background in the browser and keeps the
+      transparency in the PNG — robot photos default to the detailed 90 MB model because it holds on to
+      motors and wheels, and each model downloads once.</p>
     <p class="crop__status" data-crop-status role="status"></p>
     <div class="crop__actions">
       <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
@@ -1068,6 +1091,10 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
   const hasCrop = Boolean(overlay && stage && picture && zoomInput && useButton);
 
+  // Robot photos need the 90 MB model to keep motors and wheels; logos are fine with the small one.
+  // Remember an explicit pick per kind so it does not snap back on the next photo.
+  const modelPicks = { logo: 'fast', robot: 'detailed' };
+
   const open = (form, file) => {
     if (!hasCrop || overlay === null || stage === null || picture === null || zoomInput === null) {
       send(form, file);
@@ -1107,6 +1134,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       zoomInput.value = '1';
       const kind = form.querySelector('input[name=kind]')?.value === 'logo' ? 'logo' : 'robot';
       if (stage) stage.dataset.kind = kind;
+      const modelSelect = overlay?.querySelector('[data-crop-model]');
+      if (modelSelect) modelSelect.value = modelPicks[kind];
       keepButton?.setAttribute('aria-pressed', 'true');
       cutButton?.setAttribute('aria-pressed', 'false');
       if (cutButton) cutButton.disabled = false;
@@ -1195,6 +1224,9 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
   // Picking another model throws the old mask away, so the next Cut out runs the new one.
   overlay?.querySelector('[data-crop-model]')?.addEventListener('change', () => {
+    const kind = stage?.dataset.kind;
+    const select = overlay?.querySelector('[data-crop-model]');
+    if (select && (kind === 'logo' || kind === 'robot')) modelPicks[kind] = select.value;
     if (!job) return;
     job.cut = null;
     job.showCut = false;

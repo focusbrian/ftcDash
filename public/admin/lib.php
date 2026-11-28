@@ -464,3 +464,78 @@ function ftc_count_images(array $teams): array
     }
     return [$count, $bytes];
 }
+
+/**
+ * Streams the stored images as a zip, named the way a human expects: `<team>/logo.png`,
+ * `<team>/robot-<season>.png`, and anything in media/ that the library does not reference under
+ * `unlisted/`. Ends the request, so nothing else is sent.
+ */
+function ftc_send_library_zip(array $teams): void
+{
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('This host has no zip extension, so the images cannot be bundled.');
+    }
+
+    $zipPath = (string) tempnam(sys_get_temp_dir(), 'ftcdash');
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        @unlink($zipPath);
+        throw new RuntimeException('Could not build the zip file.');
+    }
+
+    $added = 0;
+    $used = [];
+    foreach ($teams as $team => $entry) {
+        if (!is_array($entry)) {
+            continue;
+        }
+        foreach (ftc_team_images($entry) as $image) {
+            $path = (string) $image['path'];
+            if (!str_starts_with($path, 'media/')) {
+                continue;
+            }
+            $file = ftc_root() . '/' . $path;
+            if (!is_file($file)) {
+                continue;
+            }
+            $used[$path] = true;
+            $extension = strtolower((string) pathinfo($file, PATHINFO_EXTENSION));
+            $name = $image['kind'] === 'logo'
+                ? 'logo.' . $extension
+                : ($image['season'] === ''
+                    ? 'robot.' . $extension
+                    : 'robot-' . $image['season'] . '.' . $extension);
+            $zip->addFile($file, $team . '/' . $name);
+            $added++;
+        }
+    }
+
+    // Anything in media/ the manifest has forgotten still belongs to somebody, so it travels too.
+    foreach ((array) glob(ftc_media_dir() . '/*') as $file) {
+        $name = basename((string) $file);
+        if (!is_file((string) $file) || isset($used['media/' . $name])) {
+            continue;
+        }
+        if (!preg_match('/\.(png|jpe?g|webp|gif)$/i', $name)) {
+            continue;
+        }
+        $zip->addFile((string) $file, 'unlisted/' . $name);
+        $added++;
+    }
+
+    $zip->close();
+
+    if ($added === 0) {
+        @unlink($zipPath);
+        throw new RuntimeException('There are no images to download yet.');
+    }
+
+    $filename = 'ftcdash-images-' . gmdate('Y-m-d') . '.zip';
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Content-Length: ' . (string) filesize($zipPath));
+    header('Cache-Control: no-store');
+    readfile($zipPath);
+    @unlink($zipPath);
+    exit;
+}

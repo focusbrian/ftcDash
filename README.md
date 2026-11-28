@@ -520,12 +520,12 @@ deploying are unchanged.
    to go back to the original, and **Use photo** to upload whichever is showing; a cut-out is always
    sent as a PNG, and lib.php keeps the alpha when it re-encodes. Moving or zooming the frame
    afterwards throws the mask away and says so, since it no longer describes what is in the frame.
-   **Model** picks which weights do the work:
+   **Model** picks which weights do the work — robot photos start on **Detailed**, logos on **Fast**:
 
    | Model | Weights | Licence | Time here |
    |---|---|---|---|
-   | **Fast** (default) | `u2netp` — 4.6 MB, `public/models/u2netp.onnx` | Apache-2.0 | ~1 s |
-   | **Detailed** | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~8 s |
+   | **Fast** (default for logos) | `u2netp` — 4.6 MB, `public/models/u2netp.onnx` | Apache-2.0 | ~1 s |
+   | **Detailed** (default for robots) | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~8 s |
 
    The detailed one is looked for at `models/isnet-general-use-fp16.onnx` first and, if it is not
    there, fetched once from Hugging Face (`chillenow/isnet-general-use-onnx`) and cached by the browser
@@ -533,8 +533,14 @@ deploying are unchanged.
    out of that package's AGPL licence. Copy the file into `public_html/models/` (or `public/models/` in
    the repo) to serve it yourself; the zip leaves it out because 90 MB is a lot to upload. On a real
    pit photo the gap is stark — `u2netp` erases the metal rail, the motors and the wheels of a busy
-   robot, while `isnet` keeps them — so **Detailed** is the one to use for robot photos.
-7. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
+   robot, while `isnet` keeps them — which is why the robot card preselects **Detailed** (a one-off
+   90 MB download the first time, cached afterwards; picking **Fast** sticks for the rest of the visit).
+7. **Download** sits next to **Replace** on every card that has a picture and saves it as
+   `<team>-logo.png` or `<team>-robot-2026.png` instead of the hashed name on disk. **Download all …
+   (.zip)** in the Library panel bundles the lot as `<team>/logo.png` and `<team>/robot-<season>.png`,
+   with a folder plan a human can read; anything in `media/` the manifest has forgotten travels too,
+   under `unlisted/`.
+8. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
 
 How it behaves:
@@ -574,6 +580,8 @@ How it behaves:
   `admin/data/.htaccess` denies to the web; sessions are `HttpOnly`/`SameSite=Strict`, every form carries
   a CSRF token, five bad passwords lock sign-in for 30 seconds, and `media/.htaccess` turns off script
   execution so an upload can never run. Delete `admin/data/config.php` to re-run the password setup.
+  The `?download=all` bundle is behind the same gate — signed out it just returns the sign-in page —
+  and it reads `media/` without touching it.
 - **If uploads fail,** the page names the folders it cannot write. In cPanel → File Manager →
   Permissions, set `public_html/media` (and `public_html/admin/data`) to 755, or 775 on locked-down
   plans. Uploads are also capped at 8 MB by the page and by `upload_max_filesize`.
