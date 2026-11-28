@@ -504,7 +504,13 @@ deploying are unchanged.
    away; dropping an image on a card does the same. The season picker is labelled with the game
    (`2026–27`, `2025–26 · Decode`, …) and reloads the page for that season, since each season has its
    own robot photo.
-5. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
+5. **On a phone** each card also shows a **Camera** button, which opens the camera instead of the file
+   picker (`capture="environment"`; desktop browsers hide it, since they have nothing to launch).
+   Either way the picture is framed before it uploads: drag it to move it, pinch or use the zoom slider
+   to scale, then **Use photo** crops the square you see and sends that. The square is 128 px for a
+   logo and 480 px for a robot photo — the sizes the server keeps anyway, so nothing is resized twice.
+   **Cancel** (or Escape) drops the picture and leaves the team as it was.
+6. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
 
 How it behaves:

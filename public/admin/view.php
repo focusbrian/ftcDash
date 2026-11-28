@@ -160,6 +160,39 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   .asset__form { margin:0; }
   .asset__input { display:none; }
   .asset__note { margin:0; font-size:11px; color:var(--warn); }
+  /* The camera button only means something where there is a camera to open. */
+  .asset__camera { display:none; }
+  @media (pointer:coarse) { .asset__camera { display:block; } }
+
+  /* ---------- cropping a photo ---------- */
+  .crop { position:fixed; inset:0; z-index:130; display:grid; place-items:center; padding:16px;
+    background:rgba(4,7,5,.74); }
+  .crop[hidden] { display:none; }
+  .crop__panel { width:min(430px,100%); display:grid; gap:12px; padding:14px; border-radius:14px;
+    border:1px solid var(--line-strong); background:var(--bg-raised); box-shadow:0 24px 60px #0007; }
+  .crop__head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .crop__title { margin:2px 0 0; font-family:var(--display); font-size:18px; font-weight:600;
+    letter-spacing:.02em; text-transform:uppercase; }
+  .crop__stage { position:relative; width:100%; aspect-ratio:1; overflow:hidden; border-radius:10px;
+    border:1px solid var(--line-strong); background:#050706; touch-action:none; cursor:grab; }
+  .crop__stage:active { cursor:grabbing; }
+  .crop__image { position:absolute; left:0; top:0; transform-origin:0 0; max-width:none;
+    user-select:none; -webkit-user-drag:none; }
+  .crop__grid { position:absolute; inset:0; pointer-events:none; opacity:.85;
+    background-image:
+      linear-gradient(to right, transparent 33.3%, rgba(255,255,255,.16) 33.3%,
+        rgba(255,255,255,.16) calc(33.3% + 1px), transparent calc(33.3% + 1px),
+        transparent 66.6%, rgba(255,255,255,.16) 66.6%, rgba(255,255,255,.16) calc(66.6% + 1px),
+        transparent calc(66.6% + 1px)),
+      linear-gradient(to bottom, transparent 33.3%, rgba(255,255,255,.16) 33.3%,
+        rgba(255,255,255,.16) calc(33.3% + 1px), transparent calc(33.3% + 1px),
+        transparent 66.6%, rgba(255,255,255,.16) 66.6%, rgba(255,255,255,.16) calc(66.6% + 1px),
+        transparent calc(66.6% + 1px)); }
+  .crop__zoom { display:flex; align-items:center; gap:10px; font-size:10px; font-weight:700;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--text-faint); }
+  .crop__zoom input { flex:1; accent-color:var(--accent); }
+  .crop__hint { margin:0; font-size:11px; line-height:1.5; color:var(--text-faint); }
+  .crop__actions { display:flex; justify-content:flex-end; gap:8px; }
 
   /* ---------- library ---------- */
   .library-card { display:flex; gap:10px; align-items:center; padding:10px;
@@ -375,6 +408,16 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                     <?= $logoPath !== null ? 'Replace' : 'Upload' ?>
                   </label>
                 </form>
+                <!-- Phones get a second button that opens the camera; desktop browsers ignore capture. -->
+                <form class="asset__form asset__camera" method="post" enctype="multipart/form-data" data-upload>
+                  <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                  <input type="hidden" name="action" value="upload">
+                  <input type="hidden" name="team" value="<?= h($editTeam) ?>">
+                  <input type="hidden" name="kind" value="logo">
+                  <input class="asset__input" id="logo-camera" type="file" name="logo"
+                         accept="image/*" capture="environment">
+                  <label class="button button--small button--ghost" for="logo-camera">Camera</label>
+                </form>
                 <?php if ($logoPath !== null): ?>
                   <form class="asset__form" method="post">
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
@@ -422,6 +465,16 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                   <label class="button button--small" for="robot-file">
                     <?= $robotPath !== null ? 'Replace' : 'Upload' ?>
                   </label>
+                </form>
+                <form class="asset__form asset__camera" method="post" enctype="multipart/form-data" data-upload>
+                  <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                  <input type="hidden" name="action" value="upload">
+                  <input type="hidden" name="team" value="<?= h($editTeam) ?>">
+                  <input type="hidden" name="kind" value="robot">
+                  <input type="hidden" name="season" value="<?= h((string) $editSeason) ?>">
+                  <input class="asset__input" id="robot-camera" type="file" name="robot"
+                         accept="image/*" capture="environment">
+                  <label class="button button--small button--ghost" for="robot-camera">Camera</label>
                 </form>
                 <?php if ($robotPath !== null): ?>
                   <form class="asset__form" method="post">
@@ -491,6 +544,33 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 </main>
 
 <?php if ($loggedIn): ?>
+<!-- Framing a photo before it is sent: a phone shot is mostly background, and the stored file is a
+     square, so the picker is followed by a crop step with drag-to-move and a zoom slider. -->
+<div class="crop" data-crop hidden>
+  <div class="crop__panel" role="dialog" aria-modal="true" aria-label="Crop the image">
+    <div class="crop__head">
+      <div>
+        <p class="detail__kicker">Before it uploads</p>
+        <h2 class="crop__title">Crop the image</h2>
+      </div>
+      <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
+    </div>
+    <div class="crop__stage" data-crop-stage>
+      <img class="crop__image" data-crop-image alt="">
+      <span class="crop__grid"></span>
+    </div>
+    <label class="crop__zoom">
+      Zoom
+      <input type="range" min="1" max="4" step="0.01" value="1" data-crop-zoom aria-label="Zoom">
+    </label>
+    <p class="crop__hint">Drag the photo to move it, and pinch or use the slider to zoom. The square is
+      what gets uploaded.</p>
+    <div class="crop__actions">
+      <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
+      <button type="button" class="button button--small" data-crop-use>Use photo</button>
+    </div>
+  </div>
+</div>
 <script>
 // Team lookup against FTC Scout. Numbers are what the editor works with, so a pick navigates to it.
 (() => {
@@ -648,24 +728,208 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   if (input.value.trim() !== '') schedule();
 })();
 
-// One image per form: picking a file sends it straight away, like the browser-side editor does.
+// One image per form: a picked or photographed file is framed first, then sent straight away, like
+// the browser-side editor does.
 (() => {
   const forms = [...document.querySelectorAll('form[data-upload]')];
-  forms.forEach((form) => {
+  if (forms.length === 0) return;
+
+  /** Puts a file into a form's input and sends it. */
+  const send = (form, file) => {
     const input = form.querySelector('input[type=file]');
     const label = form.querySelector('label.button');
-    if (!input || !label) return;
+    if (!input) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    if (label) label.textContent = 'Uploading…';
+    form.submit();
+  };
 
-    const idle = label.textContent.trim();
+  // ---------- the crop step ----------
+  const overlay = document.querySelector('[data-crop]');
+  const stage = overlay?.querySelector('[data-crop-stage]');
+  const picture = overlay?.querySelector('[data-crop-image]');
+  const zoomInput = overlay?.querySelector('[data-crop-zoom]');
+  const useButton = overlay?.querySelector('[data-crop-use]');
+  const cancels = [...(overlay?.querySelectorAll('[data-crop-cancel]') ?? [])];
+  // The sizes lib.php keeps anyway, so nothing is resized twice on the way in.
+  const TARGET = { logo: 128, robot: 480 };
+  const ALPHA = /^image\/(png|webp|gif|svg\+xml)$/;
+
+  let job = null;
+
+  const layout = () => {
+    if (!job || !stage || !picture) return;
+    const side = stage.clientWidth || 1;
+    const width = job.width * job.base * job.zoom;
+    const height = job.height * job.base * job.zoom;
+    job.tx = Math.min(0, Math.max(side - width, job.tx));
+    job.ty = Math.min(0, Math.max(side - height, job.ty));
+    picture.style.width = `${width}px`;
+    picture.style.height = `${height}px`;
+    picture.style.transform = `translate(${job.tx}px, ${job.ty}px)`;
+  };
+
+  const close = () => {
+    if (!job) return;
+    URL.revokeObjectURL(job.url);
+    job = null;
+    if (overlay) overlay.hidden = true;
+  };
+
+  const hasCrop = Boolean(overlay && stage && picture && zoomInput && useButton);
+
+  const open = (form, file) => {
+    if (!hasCrop || overlay === null || stage === null || picture === null || zoomInput === null) {
+      send(form, file);
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      send(form, file);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    const probe = new Image();
+    probe.onload = () => {
+      if (!probe.naturalWidth || !probe.naturalHeight) {
+        URL.revokeObjectURL(url);
+        send(form, file);
+        return;
+      }
+      close();
+      job = {
+        form,
+        file,
+        url,
+        width: probe.naturalWidth,
+        height: probe.naturalHeight,
+        base: 1,
+        zoom: 1,
+        tx: 0,
+        ty: 0,
+      };
+      picture.src = url;
+      zoomInput.value = '1';
+      overlay.hidden = false;
+      // The stage has to be on screen before the cover scale can be measured.
+      requestAnimationFrame(() => {
+        if (!job || !stage) return;
+        const side = stage.clientWidth || 1;
+        job.base = Math.max(side / job.width, side / job.height);
+        job.tx = (side - job.width * job.base) / 2;
+        job.ty = (side - job.height * job.base) / 2;
+        layout();
+      });
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      send(form, file);
+    };
+    probe.src = url;
+  };
+
+  // Dragging moves the photo under the frame; the pointer capture keeps the drag with the stage.
+  let drag = null;
+  stage?.addEventListener('pointerdown', (event) => {
+    if (!job) return;
+    drag = { x: event.clientX, y: event.clientY, tx: job.tx, ty: job.ty };
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage?.addEventListener('pointermove', (event) => {
+    if (!drag || !job) return;
+    job.tx = drag.tx + (event.clientX - drag.x);
+    job.ty = drag.ty + (event.clientY - drag.y);
+    layout();
+  });
+  ['pointerup', 'pointercancel'].forEach((type) =>
+    stage?.addEventListener(type, () => {
+      drag = null;
+    }),
+  );
+
+  zoomInput?.addEventListener('input', () => {
+    if (!job || !stage) return;
+    const side = stage.clientWidth || 1;
+    const centre = side / 2;
+    // Keep whatever sits in the middle of the frame in the middle while the zoom changes.
+    const before = job.base * job.zoom;
+    const sourceX = (centre - job.tx) / before;
+    const sourceY = (centre - job.ty) / before;
+    job.zoom = Number(zoomInput.value) || 1;
+    const after = job.base * job.zoom;
+    job.tx = centre - sourceX * after;
+    job.ty = centre - sourceY * after;
+    layout();
+  });
+
+  useButton?.addEventListener('click', () => {
+    if (!job || !stage || !picture) return;
+    const form = job.form;
+    const file = job.file;
+    const side = stage.clientWidth || 1;
+    const unit = job.base * job.zoom;
+    const source = side / unit;
+    const kind = form.querySelector('input[name=kind]')?.value ?? 'robot';
+    const target = TARGET[kind] ?? TARGET.robot;
+    const type = ALPHA.test(file.type) ? 'image/png' : 'image/jpeg';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = target;
+    canvas.height = target;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      close();
+      send(form, file);
+      return;
+    }
+    if (type === 'image/jpeg') {
+      // JPEG has no alpha channel, so a cropped photo gets the app's backing colour.
+      context.fillStyle = '#1e2023';
+      context.fillRect(0, 0, target, target);
+    }
+    context.drawImage(picture, -job.tx / unit, -job.ty / unit, source, source, 0, 0, target, target);
+
+    canvas.toBlob(
+      (blob) => {
+        close();
+        if (!blob) {
+          send(form, file);
+          return;
+        }
+        send(form, new File([blob], type === 'image/png' ? 'crop.png' : 'crop.jpg', { type }));
+      },
+      type,
+      0.9,
+    );
+  });
+
+  cancels.forEach((button) => button.addEventListener('click', close));
+  overlay?.addEventListener('pointerdown', (event) => {
+    if (event.target === overlay) close();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && job) close();
+  });
+
+  // ---------- picking, photographing and dropping ----------
+  const boundCards = new WeakSet();
+  forms.forEach((form) => {
+    const input = form.querySelector('input[type=file]');
+    if (!input) return;
+
     input.addEventListener('change', () => {
-      if (input.files.length === 0) return;
-      label.textContent = 'Uploading…';
-      form.submit();
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      open(form, file);
     });
 
-    // Dropping onto the card fills that card's input, then uploads it.
+    // Dropping onto the card fills the card's first form, then goes through the same crop step.
     const card = form.closest('[data-drop]');
-    if (!card) return;
+    if (!card || boundCards.has(card)) return;
+    boundCards.add(card);
     ['dragenter', 'dragover'].forEach((type) =>
       card.addEventListener(type, (event) => {
         event.preventDefault();
@@ -678,15 +942,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     card.addEventListener('drop', (event) => {
       event.preventDefault();
       const file = event.dataTransfer?.files?.[0];
-      if (!file || !file.type.startsWith('image/')) {
-        label.textContent = idle;
-        return;
-      }
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      input.files = transfer.files;
-      label.textContent = 'Uploading…';
-      form.submit();
+      if (!file || !file.type.startsWith('image/')) return;
+      open(card.querySelector('form[data-upload]') ?? form, file);
     });
   });
 })();
