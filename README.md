@@ -538,6 +538,13 @@ deploying are unchanged.
    pit photo the gap is stark — `u2netp` erases the metal rail, the motors and the wheels of a busy
    robot, while `isnet` keeps them — which is why the robot card preselects **Detailed** (a one-off
    90 MB download the first time, cached afterwards; picking **Fast** sticks for the rest of the visit).
+   No model gets every edge right, so the result is paintable: **Touch up → Erase** clears background
+   it kept (the floor, a stand, the rail under the wheels) and **Restore** paints the original photo
+   back where it ate something that should have stayed. Both draw straight into the cut-out, so the
+   strokes travel to the uploaded PNG; **Size** sets the brush in the cut-out's own pixels and a ring
+   under the pointer shows the footprint first. Pressing the brush that is on puts it down again — that
+   is also how the window becomes draggable. Changing the window afterwards still throws the cut-out
+   away, paint and all, and **Use photo** sends whichever of the two is showing.
 7. **Download** sits next to **Replace** on every card that has a picture and saves it as
    `<team>-logo.png` or `<team>-robot-2026.png` instead of the hashed name on disk. **Download all …
    (.zip)** in the Library panel bundles the lot as `<team>/logo.png` and `<team>/robot-<season>.png`,

@@ -218,6 +218,21 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   .crop__seg { display:inline-flex; gap:6px; }
   .crop__seg button[aria-pressed="true"] { border-color:var(--accent-line);
     background:var(--accent-soft); color:var(--text); }
+  .crop__seg button:disabled { opacity:.45; cursor:default; }
+  /* Touch-up brushes: the cut-out is a canvas, so a stroke erases it or paints the photo back. */
+  .crop__brush { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .crop__brush > span:first-child { font-size:10px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .crop__size { display:flex; align-items:center; gap:8px; margin-left:auto;
+    font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .crop__size input { width:96px; accent-color:var(--accent); }
+  .crop__size input:disabled { opacity:.45; }
+  /* The brush's footprint, so its size is visible before the first stroke. */
+  .crop__brush-ring { position:absolute; border-radius:50%; pointer-events:none;
+    transform:translate(-50%,-50%); border:1px solid #fff;
+    box-shadow:0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5); }
+  .crop__brush-ring[hidden] { display:none; }
   .crop__model { display:flex; align-items:center; gap:6px; margin-left:auto;
     font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
     color:var(--text-faint); }
@@ -621,6 +636,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
           <span class="crop__grip crop__grip--sw" data-crop-grip="sw"></span>
           <span class="crop__grip crop__grip--se" data-crop-grip="se"></span>
         </div>
+        <span class="crop__brush-ring" data-crop-ring hidden></span>
       </div>
     </div>
     <div class="crop__cut">
@@ -637,6 +653,22 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
           <option value="fast">Fast · 4.6 MB</option>
           <option value="detailed">Detailed · 90 MB</option>
         </select>
+      </label>
+    </div>
+    <!-- Leaving a patch of background behind is normal, so the result is paintable: the left-over
+         rail or floor goes with the erase brush, and a wheel the model ate comes back with restore. -->
+    <div class="crop__brush">
+      <span>Touch up</span>
+      <span class="crop__seg" role="group" aria-label="Touch-up brush">
+        <button type="button" class="button button--small button--ghost" data-crop-brush="erase"
+                aria-pressed="false" disabled>Erase</button>
+        <button type="button" class="button button--small button--ghost" data-crop-brush="restore"
+                aria-pressed="false" disabled>Restore</button>
+      </span>
+      <label class="crop__size">
+        Size
+        <input type="range" min="12" max="160" step="4" value="48" data-crop-brush-size
+               aria-label="Brush size" disabled>
       </label>
     </div>
     <p class="crop__hint">Drag a window around the robot — the corners resize it, dragging inside
@@ -833,6 +865,9 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   const picture = overlay?.querySelector('[data-crop-image]');
   const cutCanvas = overlay?.querySelector('[data-crop-cut]');
   const windowBox = overlay?.querySelector('[data-crop-window]');
+  const ring = overlay?.querySelector('[data-crop-ring]');
+  const brushButtons = [...(overlay?.querySelectorAll('[data-crop-brush]') ?? [])];
+  const sizeInput = overlay?.querySelector('[data-crop-brush-size]');
   const useButton = overlay?.querySelector('[data-crop-use]');
   const keepButton = overlay?.querySelector('[data-crop-keep]');
   const cutButton = overlay?.querySelector('[data-crop-cutout]');
@@ -899,6 +934,17 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     return { el: picture, x: sel.x, y: sel.y, w: sel.w, h: sel.h, cut: false };
   };
 
+  /** The stage's canvas is a copy of the cut-out, so a brush can paint the cut itself. */
+  const blitCut = () => {
+    const composite = job?.cut?.canvas;
+    if (!composite || !cutCanvas) return;
+    if (cutCanvas.width !== composite.width) cutCanvas.width = composite.width;
+    if (cutCanvas.height !== composite.height) cutCanvas.height = composite.height;
+    const context = cutCanvas.getContext('2d');
+    context.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
+    context.drawImage(composite, 0, 0);
+  };
+
   /** Fits whatever is showing into the panel, then puts the window back over it. */
   const render = () => {
     if (!job || !frame || !stage) return;
@@ -916,6 +962,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     frame.style.height = `${Math.max(1, Math.round(sourceH * scale))}px`;
     if (picture) picture.hidden = Boolean(cut);
     if (cutCanvas) cutCanvas.hidden = !cut;
+    if (cut) blitCut();
     placeWindow();
   };
 
@@ -947,8 +994,10 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     if (!job) return;
     URL.revokeObjectURL(job.url);
     job = null;
+    stroke = null;
     if (overlay) overlay.hidden = true;
     stage?.classList.remove('crop__stage--cut');
+    syncBrush();
     setStatus('');
   };
 
@@ -1159,6 +1208,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       overlay.hidden = false;
       // Measured straight away (reading clientWidth flushes layout) and again next frame, in case
       // the panel is still settling — a background tab may never paint that frame.
+      syncBrush();
       render();
       requestAnimationFrame(render);
     };
@@ -1176,6 +1226,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     keepButton.setAttribute('aria-pressed', 'true');
     cutButton?.setAttribute('aria-pressed', 'false');
     stage?.classList.remove('crop__stage--cut');
+    syncBrush();
     setStatus(job.cut ? 'Showing the original photo — the cut-out is one press away.' : '');
     render();
   });
@@ -1193,20 +1244,12 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     );
     current.cut = await cutOut(current, key, config);
     if (job !== current) return;
-    if (cutCanvas) {
-      // The stage draws from this element, so it needs the composite's dimensions and pixels.
-      const composite = current.cut.canvas;
-      if (cutCanvas.width !== composite.width) cutCanvas.width = composite.width;
-      if (cutCanvas.height !== composite.height) cutCanvas.height = composite.height;
-      const context = cutCanvas.getContext('2d');
-      context.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
-      context.drawImage(composite, 0, 0);
-    }
     current.showCut = true;
     stage?.classList.add('crop__stage--cut');
     cutButton?.setAttribute('aria-pressed', 'true');
     keepButton?.setAttribute('aria-pressed', 'false');
     render();
+    syncBrush();
     const seconds = (current.cut.ran / 1000).toFixed(1);
     setStatus(
       `Showing the cut-out (${config.size} px model, ${seconds} s) — press Keep for the original, or Use photo to keep it.`,
@@ -1267,7 +1310,10 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   };
 
   stage?.addEventListener('pointerdown', (event) => {
-    if (!job || job.busy || job.showCut || !frame) return;
+    if (!job || job.busy) return;
+    // With a brush in hand the stage paints; the window is hidden while a cut-out is showing anyway.
+    if (job.showCut && beginStroke(event)) return;
+    if (job.showCut || !frame) return;
     event.preventDefault();
     const start = toPhoto(event);
     const previous = job.sel ? { ...job.sel } : null;
@@ -1288,6 +1334,11 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   });
 
   stage?.addEventListener('pointermove', (event) => {
+    if (stroke) {
+      continueStroke(event);
+      return;
+    }
+    placeRing(event);
     if (!drag || !job) return;
     const point = toPhoto(event);
     if (drag.mode === 'new') {
@@ -1348,6 +1399,167 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     if (job) render();
   });
 
+  // ---------- touch-up brushes ----------
+  // A model can leave the floor under the robot or eat a wheel, so the cut-out is paintable: one
+  // brush clears what is left, the other paints the original photo back.
+  let brush = 'none';
+  let stroke = null;
+
+  const brushSize = () => Number(sizeInput?.value) || 48;
+
+  /** A pointer position on the cut-out, in its own pixels, plus how many of them a stage pixel is. */
+  const toCut = (event) => {
+    const box = frame?.getBoundingClientRect();
+    const composite = job?.cut?.canvas;
+    const unit = box && composite?.width ? box.width / composite.width : 1;
+    return {
+      x: (event.clientX - (box?.left ?? 0)) / unit,
+      y: (event.clientY - (box?.top ?? 0)) / unit,
+      unit,
+    };
+  };
+
+  /** The brushes only mean something while a cut-out is on screen. */
+  const syncBrush = () => {
+    const ready = Boolean(job?.cut && job.showCut);
+    if (!ready) brush = 'none';
+    brushButtons.forEach((button) => {
+      button.disabled = !ready;
+      button.setAttribute('aria-pressed', String(button.dataset.cropBrush === brush));
+    });
+    if (sizeInput) sizeInput.disabled = !ready || brush === 'none';
+    if (ring) ring.hidden = true;
+  };
+
+  const brushStatus = () =>
+    brush === 'erase'
+      ? 'Erase brush — drag over the cut-out to clear what the model left behind.'
+      : 'Restore brush — drag to paint the original photo back in.';
+
+  /** One stroke segment, as a round-capped line so a fast drag leaves no gaps. */
+  const paintStroke = (from, to) => {
+    const cut = job?.cut;
+    if (!cut) return;
+    const target = cut.canvas;
+    const context = target.getContext('2d');
+    const radius = Math.max(1, brushSize() / 2);
+    if (!cut.mask) {
+      cut.mask = document.createElement('canvas');
+      cut.scratch = document.createElement('canvas');
+    }
+    // The stroke goes into its own mask first: erase subtracts it, restore clips the photo to it.
+    const mask = cut.mask;
+    if (mask.width !== target.width || mask.height !== target.height) {
+      mask.width = target.width;
+      mask.height = target.height;
+    }
+    const maskContext = mask.getContext('2d');
+    maskContext.clearRect(0, 0, mask.width, mask.height);
+    maskContext.fillStyle = '#fff';
+    maskContext.strokeStyle = '#fff';
+    maskContext.lineWidth = radius * 2;
+    maskContext.lineCap = 'round';
+    maskContext.lineJoin = 'round';
+    maskContext.beginPath();
+    maskContext.moveTo(from.x, from.y);
+    maskContext.lineTo(to.x, to.y);
+    maskContext.stroke();
+    maskContext.beginPath();
+    maskContext.arc(to.x, to.y, radius, 0, Math.PI * 2);
+    maskContext.fill();
+
+    context.globalCompositeOperation = 'source-over';
+    if (brush === 'erase') {
+      context.globalCompositeOperation = 'destination-out';
+      context.drawImage(mask, 0, 0);
+    } else if (cut.scratch && picture) {
+      // The window's slice of the original photo, kept only where the brush touched.
+      const scratch = cut.scratch;
+      if (scratch.width !== target.width || scratch.height !== target.height) {
+        scratch.width = target.width;
+        scratch.height = target.height;
+      }
+      const scratchContext = scratch.getContext('2d');
+      const rect = cut.rect;
+      scratchContext.globalCompositeOperation = 'source-over';
+      scratchContext.clearRect(0, 0, scratch.width, scratch.height);
+      scratchContext.drawImage(
+        picture,
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        0,
+        0,
+        scratch.width,
+        scratch.height,
+      );
+      scratchContext.globalCompositeOperation = 'destination-in';
+      scratchContext.drawImage(mask, 0, 0);
+      scratchContext.globalCompositeOperation = 'source-over';
+      context.drawImage(scratch, 0, 0);
+    }
+    context.globalCompositeOperation = 'source-over';
+    blitCut();
+  };
+
+  /** A circle under the pointer, so the brush's footprint is visible before the first stroke. */
+  const placeRing = (event) => {
+    if (!ring || !job) return;
+    const box = frame?.getBoundingClientRect();
+    if (brush === 'none' || !job.showCut || !box) {
+      ring.hidden = true;
+      return;
+    }
+    const point = toCut(event);
+    const size = Math.max(6, brushSize() * point.unit);
+    ring.hidden = false;
+    ring.style.left = `${event.clientX - box.left}px`;
+    ring.style.top = `${event.clientY - box.top}px`;
+    ring.style.width = `${size}px`;
+    ring.style.height = `${size}px`;
+  };
+
+  const beginStroke = (event) => {
+    if (!job?.cut || brush === 'none' || !frame) return false;
+    event.preventDefault();
+    const point = toCut(event);
+    stroke = { x: point.x, y: point.y };
+    paintStroke(stroke, stroke);
+    try {
+      stage?.setPointerCapture(event.pointerId);
+    } catch {
+      /* the stroke still works while the pointer stays over the stage */
+    }
+    return true;
+  };
+
+  const continueStroke = (event) => {
+    if (!stroke) return;
+    const point = toCut(event);
+    paintStroke(stroke, point);
+    stroke = { x: point.x, y: point.y };
+    placeRing(event);
+  };
+
+  brushButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      const next = button.dataset.cropBrush ?? 'none';
+      // Pressing the brush that is already on puts it down, so the window can be dragged again.
+      brush = brush === next ? 'none' : next;
+      syncBrush();
+      setStatus(brush === 'none' ? '' : brushStatus());
+    }),
+  );
+  ['pointerup', 'pointercancel'].forEach((type) =>
+    stage?.addEventListener(type, () => {
+      stroke = null;
+    }),
+  );
+  stage?.addEventListener('pointerleave', () => {
+    if (ring) ring.hidden = true;
+  });
+
   /** The window moved, so the mask no longer describes what is inside it. */
   const dropCut = () => {
     if (!job) return;
@@ -1356,6 +1568,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     stage?.classList.remove('crop__stage--cut');
     keepButton?.setAttribute('aria-pressed', 'true');
     cutButton?.setAttribute('aria-pressed', 'false');
+    syncBrush();
     setStatus('The window changed — press Cut out again to cut the new one.');
     render();
   };
