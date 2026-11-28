@@ -510,7 +510,14 @@ deploying are unchanged.
    to scale, then **Use photo** crops the square you see and sends that. The square is 128 px for a
    logo and 480 px for a robot photo — the sizes the server keeps anyway, so nothing is resized twice.
    **Cancel** (or Escape) drops the picture and leaves the team as it was.
-6. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
+6. **Cut out** (next to **Keep** under the frame) removes the background before the upload, for the
+   cut-out robot photos the dashboard likes. It runs U²-Net — the small `u2netp` weights,
+   Apache-2.0 — **in the browser** through onnxruntime-web: the photo never leaves the device, and the
+   model (`models/u2netp.onnx`, 4.6 MB) plus the runtime (`vendor/ort/`, ~11 MB of wasm) download once
+   and are then cached for a year. Press **Cut out** to see the transparent result against a
+   checkerboard, **Keep** to go back to the original, and **Use photo** to upload whichever is showing;
+   a cut-out is always sent as a PNG, and lib.php keeps the alpha when it re-encodes.
+7. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
 
 How it behaves:
@@ -597,6 +604,11 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
                compression, copied into dist/ for cPanel hosts)
   admin/       index.php + lib.php — the PHP asset library (uploads, key gate); data/ holds the
                password hash and the library's own copy of the manifest at runtime, denied to the web
+  models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
+               browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner
+  vendor/ort/  onnxruntime-web's wasm build (ort.wasm.min.js + the simd-threaded wasm), copied from
+               node_modules by hand — refresh it from `node_modules/onnxruntime-web/dist` after a
+               version bump; nothing in src/ imports it
   media/       uploaded logos and robot photos, written by admin/ at runtime (git-ignored)
 start.cmd      Windows launcher: finds Node, installs dependencies, opens the app
 package-site.cmd  Windows packager: builds for a base path and writes ftcdash-site.zip for cPanel

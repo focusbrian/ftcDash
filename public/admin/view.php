@@ -191,6 +191,18 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   .crop__zoom { display:flex; align-items:center; gap:10px; font-size:10px; font-weight:700;
     letter-spacing:.1em; text-transform:uppercase; color:var(--text-faint); }
   .crop__zoom input { flex:1; accent-color:var(--accent); }
+  /* Cut out: a checkerboard behind the preview, so transparent really looks transparent. */
+  .crop__stage--cut { background:repeating-conic-gradient(#20261f 0% 25%, #151a14 0% 50%) 0 0/16px 16px; }
+  .crop__stage--cut .crop__grid { opacity:.5; }
+  .crop__cut { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .crop__cut > span:first-child { font-size:10px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .crop__seg { display:inline-flex; gap:6px; }
+  .crop__seg button[aria-pressed="true"] { border-color:var(--accent-line);
+    background:var(--accent-soft); color:var(--text); }
+  .crop__status { margin:0; min-height:1.2em; font-size:11px; line-height:1.4;
+    color:var(--text-faint); }
+  .crop__status:empty { display:none; }
   .crop__hint { margin:0; font-size:11px; line-height:1.5; color:var(--text-faint); }
   .crop__actions { display:flex; justify-content:flex-end; gap:8px; }
 
@@ -557,14 +569,26 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     </div>
     <div class="crop__stage" data-crop-stage>
       <img class="crop__image" data-crop-image alt="">
+      <canvas class="crop__image" data-crop-cut hidden></canvas>
       <span class="crop__grid"></span>
+    </div>
+    <div class="crop__cut">
+      <span>Background</span>
+      <span class="crop__seg" role="group" aria-label="Background">
+        <button type="button" class="button button--small button--ghost" data-crop-keep
+                aria-pressed="true">Keep</button>
+        <button type="button" class="button button--small button--ghost" data-crop-cutout
+                aria-pressed="false">Cut out</button>
+      </span>
     </div>
     <label class="crop__zoom">
       Zoom
       <input type="range" min="1" max="4" step="0.01" value="1" data-crop-zoom aria-label="Zoom">
     </label>
     <p class="crop__hint">Drag the photo to move it, and pinch or use the slider to zoom. The square is
-      what gets uploaded.</p>
+      what gets uploaded. <strong>Cut out</strong> removes the background with a small model that
+      downloads once, and keeps the transparency in the PNG.</p>
+    <p class="crop__status" data-crop-status role="status"></p>
     <div class="crop__actions">
       <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
       <button type="button" class="button button--small" data-crop-use>Use photo</button>
@@ -750,25 +774,60 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   const overlay = document.querySelector('[data-crop]');
   const stage = overlay?.querySelector('[data-crop-stage]');
   const picture = overlay?.querySelector('[data-crop-image]');
+  const cutCanvas = overlay?.querySelector('[data-crop-cut]');
   const zoomInput = overlay?.querySelector('[data-crop-zoom]');
   const useButton = overlay?.querySelector('[data-crop-use]');
+  const keepButton = overlay?.querySelector('[data-crop-keep]');
+  const cutButton = overlay?.querySelector('[data-crop-cutout]');
+  const status = overlay?.querySelector('[data-crop-status]');
   const cancels = [...(overlay?.querySelectorAll('[data-crop-cancel]') ?? [])];
   // The sizes lib.php keeps anyway, so nothing is resized twice on the way in.
   const TARGET = { logo: 128, robot: 480 };
   const ALPHA = /^image\/(png|webp|gif|svg\+xml)$/;
+  // u2netp's own input, and the longest side the composited copy keeps (the crop is 480 px at most).
+  const CUT_SIZE = 320;
+  const CUT_MAX = 1600;
+  // Absolute, because onnxruntime resolves wasmPaths against its own script URL.
+  const ORT_BASE = new URL('../vendor/ort/', document.baseURI).href;
+  const MODEL_URL = new URL('../models/u2netp.onnx', document.baseURI).href;
 
   let job = null;
+  let sessionPromise = null;
+
+  const setStatus = (text) => {
+    if (status) status.textContent = text;
+  };
+
+  /** What 'Use photo' crops from, and what the stage shows: the photo, or its cut-out copy. */
+  const active = () => {
+    if (!job) return null;
+    if (job.cut && job.showCut && cutCanvas) {
+      return {
+        el: cutCanvas,
+        width: job.cut.canvas.width,
+        height: job.cut.canvas.height,
+        ratio: job.cut.scale,
+      };
+    }
+    return { el: picture, width: job.width, height: job.height, ratio: 1 };
+  };
 
   const layout = () => {
-    if (!job || !stage || !picture) return;
+    if (!job || !stage) return;
+    const source = active();
+    if (!source || !source.el) return;
     const side = stage.clientWidth || 1;
-    const width = job.width * job.base * job.zoom;
-    const height = job.height * job.base * job.zoom;
+    const unit = job.base * job.zoom;
+    // The composite holds the same photo area at a smaller scale, so it lines up exactly.
+    const width = (source.width / source.ratio) * unit;
+    const height = (source.height / source.ratio) * unit;
     job.tx = Math.min(0, Math.max(side - width, job.tx));
     job.ty = Math.min(0, Math.max(side - height, job.ty));
-    picture.style.width = `${width}px`;
-    picture.style.height = `${height}px`;
-    picture.style.transform = `translate(${job.tx}px, ${job.ty}px)`;
+    if (picture) picture.hidden = source.el !== picture;
+    if (cutCanvas) cutCanvas.hidden = source.el !== cutCanvas;
+    source.el.style.width = `${width}px`;
+    source.el.style.height = `${height}px`;
+    source.el.style.transform = `translate(${job.tx}px, ${job.ty}px)`;
   };
 
   const close = () => {
@@ -776,6 +835,115 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     URL.revokeObjectURL(job.url);
     job = null;
     if (overlay) overlay.hidden = true;
+    stage?.classList.remove('crop__stage--cut');
+    setStatus('');
+  };
+
+  // ---------- background removal (u2netp, Apache-2.0, run by onnxruntime-web) ----------
+  const loadRuntime = () =>
+    new Promise((resolve, reject) => {
+      if (window.ort) {
+        resolve(window.ort);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = `${ORT_BASE}ort.wasm.min.js`;
+      script.async = true;
+      script.onload = () =>
+        window.ort ? resolve(window.ort) : reject(new Error('The cut-out runtime did not start.'));
+      script.onerror = () =>
+        reject(new Error('The cut-out runtime could not be downloaded — check the connection.'));
+      document.head.appendChild(script);
+    });
+
+  const loadSession = async () => {
+    const ort = await loadRuntime();
+    if (!sessionPromise) {
+      ort.env.wasm.wasmPaths = ORT_BASE;
+      // The host sends no COOP/COEP headers, so the threaded build would refuse to start.
+      ort.env.wasm.numThreads = 1;
+      ort.env.logLevel = 'error';
+      sessionPromise = ort.InferenceSession.create(MODEL_URL, {
+        executionProviders: ['wasm'],
+        graphOptimizationLevel: 'all',
+      }).catch((error) => {
+        sessionPromise = null;
+        throw error;
+      });
+    }
+    return sessionPromise;
+  };
+
+  /** rembg's u2net preprocessing: stretched to 320 x 320 and normalised with ImageNet stats. */
+  const inputTensor = (ort, source, width, height) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = CUT_SIZE;
+    canvas.height = CUT_SIZE;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(source, 0, 0, width, height, 0, 0, CUT_SIZE, CUT_SIZE);
+    const { data } = context.getImageData(0, 0, CUT_SIZE, CUT_SIZE);
+    const size = CUT_SIZE * CUT_SIZE;
+    const flats = new Float32Array(size * 3);
+    const mean = [0.485, 0.456, 0.406];
+    const spread = [0.229, 0.224, 0.225];
+    for (let pixel = 0; pixel < size; pixel += 1) {
+      const at = pixel * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        flats[channel * size + pixel] = (data[at + channel] / 255 - mean[channel]) / spread[channel];
+      }
+    }
+    return new ort.Tensor('float32', flats, [1, 3, CUT_SIZE, CUT_SIZE]);
+  };
+
+  /** Runs the model over the whole photo and returns it with the background knocked out. */
+  const cutOut = async (current) => {
+    const session = await loadSession();
+    const ort = window.ort;
+    const scale = Math.min(1, CUT_MAX / Math.max(current.width, current.height));
+
+    const base = document.createElement('canvas');
+    base.width = Math.max(1, Math.round(current.width * scale));
+    base.height = Math.max(1, Math.round(current.height * scale));
+    base.getContext('2d').drawImage(picture, 0, 0, base.width, base.height);
+
+    const results = await session.run({
+      [session.inputNames[0]]: inputTensor(ort, base, base.width, base.height),
+    });
+    const output = results[session.outputNames[0]];
+    const scores = output.data;
+
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 0; i < scores.length; i += 1) {
+      if (scores[i] < low) low = scores[i];
+      if (scores[i] > high) high = scores[i];
+    }
+    const span = high - low || 1;
+
+    // The mask at the model's resolution, softened so the edge is not a hard staircase.
+    const mask = document.createElement('canvas');
+    mask.width = CUT_SIZE;
+    mask.height = CUT_SIZE;
+    const maskContext = mask.getContext('2d');
+    const maskImage = maskContext.createImageData(CUT_SIZE, CUT_SIZE);
+    for (let i = 0; i < scores.length; i += 1) {
+      const value = (scores[i] - low) / span;
+      const alpha = Math.min(1, Math.max(0, (value - 0.12) / 0.66));
+      maskImage.data[i * 4] = 255;
+      maskImage.data[i * 4 + 1] = 255;
+      maskImage.data[i * 4 + 2] = 255;
+      maskImage.data[i * 4 + 3] = Math.round(alpha * 255);
+    }
+    maskContext.putImageData(maskImage, 0, 0);
+
+    const composite = document.createElement('canvas');
+    composite.width = base.width;
+    composite.height = base.height;
+    const canvasContext = composite.getContext('2d');
+    canvasContext.drawImage(base, 0, 0);
+    canvasContext.globalCompositeOperation = 'destination-in';
+    canvasContext.drawImage(mask, 0, 0, base.width, base.height);
+    return { canvas: composite, scale };
   };
 
   const hasCrop = Boolean(overlay && stage && picture && zoomInput && useButton);
@@ -809,9 +977,18 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
         zoom: 1,
         tx: 0,
         ty: 0,
+        cut: null,
+        showCut: false,
+        busy: false,
       };
       picture.src = url;
+      picture.hidden = false;
+      if (cutCanvas) cutCanvas.hidden = true;
       zoomInput.value = '1';
+      keepButton?.setAttribute('aria-pressed', 'true');
+      cutButton?.setAttribute('aria-pressed', 'false');
+      if (cutButton) cutButton.disabled = false;
+      setStatus('');
       overlay.hidden = false;
       // The stage has to be on screen before the cover scale can be measured.
       requestAnimationFrame(() => {
@@ -829,6 +1006,58 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     };
     probe.src = url;
   };
+
+  /** Shows the original photo again, keeping the cut-out around in case it is wanted back. */
+  keepButton?.addEventListener('click', () => {
+    if (!job) return;
+    job.showCut = false;
+    keepButton.setAttribute('aria-pressed', 'true');
+    cutButton?.setAttribute('aria-pressed', 'false');
+    stage?.classList.remove('crop__stage--cut');
+    setStatus(job.cut ? 'Showing the original photo — the cut-out is one press away.' : '');
+    layout();
+  });
+
+  cutButton?.addEventListener('click', async () => {
+    if (!job || job.busy) return;
+    const current = job;
+    job.busy = true;
+    cutButton.disabled = true;
+    const first = !sessionPromise;
+    setStatus(
+      first
+        ? 'Downloading the cut-out model — about 16 MB, once per browser…'
+        : 'Cutting out the background…',
+    );
+    try {
+      if (!current.cut) current.cut = await cutOut(current);
+      if (job !== current) return;
+      if (cutCanvas) {
+        // The stage draws from this element, so it needs the composite's dimensions and pixels.
+        const composite = current.cut.canvas;
+        if (cutCanvas.width !== composite.width) cutCanvas.width = composite.width;
+        if (cutCanvas.height !== composite.height) cutCanvas.height = composite.height;
+        const context = cutCanvas.getContext('2d');
+        context.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
+        context.drawImage(composite, 0, 0);
+      }
+      current.showCut = true;
+      stage?.classList.add('crop__stage--cut');
+      cutButton.setAttribute('aria-pressed', 'true');
+      keepButton?.setAttribute('aria-pressed', 'false');
+      layout();
+      setStatus('Showing the cut-out — press Keep for the original, or Use photo to keep it.');
+    } catch (error) {
+      if (job === current) {
+        setStatus(error instanceof Error ? error.message : 'The cut-out could not be made.');
+      }
+    } finally {
+      if (job === current) {
+        current.busy = false;
+        cutButton.disabled = false;
+      }
+    }
+  });
 
   // Dragging moves the photo under the frame; the pointer capture keeps the drag with the stage.
   let drag = null;
@@ -865,15 +1094,19 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   });
 
   useButton?.addEventListener('click', () => {
-    if (!job || !stage || !picture) return;
+    if (!job || !stage) return;
+    const source = active();
+    if (!source || !source.el) return;
     const form = job.form;
     const file = job.file;
     const side = stage.clientWidth || 1;
     const unit = job.base * job.zoom;
-    const source = side / unit;
+    const ratio = source.ratio;
+    const region = (side / unit) * ratio;
     const kind = form.querySelector('input[name=kind]')?.value ?? 'robot';
     const target = TARGET[kind] ?? TARGET.robot;
-    const type = ALPHA.test(file.type) ? 'image/png' : 'image/jpeg';
+    // A cut-out is only worth having if it stays transparent, so it is always a PNG.
+    const type = source.ratio === 1 && !ALPHA.test(file.type) ? 'image/jpeg' : 'image/png';
 
     const canvas = document.createElement('canvas');
     canvas.width = target;
@@ -889,7 +1122,17 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       context.fillStyle = '#1e2023';
       context.fillRect(0, 0, target, target);
     }
-    context.drawImage(picture, -job.tx / unit, -job.ty / unit, source, source, 0, 0, target, target);
+    context.drawImage(
+      source.el,
+      (-job.tx / unit) * ratio,
+      (-job.ty / unit) * ratio,
+      region,
+      region,
+      0,
+      0,
+      target,
+      target,
+    );
 
     canvas.toBlob(
       (blob) => {
