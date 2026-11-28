@@ -506,20 +506,23 @@ deploying are unchanged.
    own robot photo.
 5. **On a phone** each card also shows a **Camera** button, which opens the camera instead of the file
    picker (`capture="environment"`; desktop browsers hide it, since they have nothing to launch).
-   Either way the picture is framed before it uploads: drag it to move it, pinch or use the zoom slider
-   to scale, then **Use photo** crops what you see and sends that. The frame is square for a logo
-   (128 px) and **3:2 for a robot** (up to 1024 px) — the shape the dashboard draws it in, and the
-   sizes the server keeps anyway, so nothing is resized twice. **Cancel** (or Escape) drops the
-   picture and leaves the team as it was.
-6. **Cut out** (next to **Keep** under the frame) removes the background before the upload, for the
+   Either way the picture is cropped before it uploads: **drag a window over the photo** — the corners
+   resize it, dragging inside moves it, dragging anywhere else starts a new one — then **Use photo**
+   sends exactly what is inside it. The window keeps whatever shape you draw; there is no locked ratio,
+   because a robot is rarely 3:2 and the dashboard draws these with `object-fit`. Nothing is drawn when
+   the dialog opens, so the first drag is always yours, and **Use photo** with no window sends the whole
+   photo. Only the longest edge is capped on the way in (1024 px for a robot, 128 px for a logo, never
+   scaled up), so the shape survives. **Cancel** (or Escape) drops the picture and leaves the team as it
+   was.
+6. **Cut out** (next to **Keep** under the photo) removes the background before the upload, for the
    cut-out robot photos the dashboard likes. It runs U²-Net **in the browser** through
    onnxruntime-web: the photo never leaves the device, and the runtime (`vendor/ort/`, ~11 MB of wasm)
-   downloads once and is then cached for a year. It only ever looks at **what is inside the frame** —
-   handing a 2500 px photo to a 1024 px model is what loses cables and thin parts, while the framed
-   region keeps them. Press **Cut out** to see the transparent result against a checkerboard, **Keep**
+   downloads once and is then cached for a year. It only ever looks at **what is inside the window** —
+   handing a 2500 px photo to a 1024 px model is what loses cables and thin parts, while a 900 px
+   window keeps them. Press **Cut out** to see the transparent result against a checkerboard, **Keep**
    to go back to the original, and **Use photo** to upload whichever is showing; a cut-out is always
-   sent as a PNG, and lib.php keeps the alpha when it re-encodes. Moving or zooming the frame
-   afterwards throws the mask away and says so, since it no longer describes what is in the frame.
+   sent as a PNG, and lib.php keeps the alpha when it re-encodes. Moving, resizing or redrawing the
+   window afterwards throws the mask away and says so, since it no longer describes what is inside.
    **Model** picks which weights do the work — robot photos start on **Detailed**, logos on **Fast**:
 
    | Model | Weights | Licence | Time here |
