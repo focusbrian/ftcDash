@@ -1,0 +1,844 @@
+<?php
+// Presentation for scouting/index.php, which does the work and sets $schema, $savedCount and $season.
+if (!function_exists('fsc_schema')) {
+    http_response_code(404);
+    exit;
+}
+$seasonFromQuery = isset($_GET['season']) && preg_match('/^20\d{2}$/', (string) $_GET['season']) === 1
+    ? (int) $_GET['season']
+    : null;
+$seasonNow = $seasonFromQuery ?? ((int) date('n') >= 8 ? (int) date('Y') : (int) date('Y') - 1);
+$eventFromQuery = isset($_GET['event'])
+    ? strtoupper((string) preg_replace('/[^A-Za-z0-9_-]/', '', (string) $_GET['event']))
+    : '';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#101212">
+<title>FTCDash — scouting</title>
+<link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
+<style>
+  :root { color-scheme: dark;
+    --bg:#101212; --bg-panel:#191e1b; --bg-raised:#1d2420; --bg-raised-2:#26302a;
+    --line:#303934; --line-strong:#48544c; --text:#edf2ed; --text-dim:#9ba89e; --text-faint:#718078;
+    --accent:#ff6200; --accent-strong:#ff8d47; --accent-soft:rgba(255,98,0,.14);
+    --accent-line:rgba(255,98,0,.45); --make:#2f7d4f; --make-line:#49b97a; --miss:#8a3438;
+    --miss-line:#df5f6b; --red:#df5f6b; --blue:#6aa9e0; --warn:#ffc861;
+    --radius:12px; --radius-sm:8px;
+    --font:'Inter','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+    --mono:'Cascadia Mono','SF Mono',Consolas,monospace; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:15px;
+    line-height:1.45; -webkit-font-smoothing:antialiased; padding-bottom:env(safe-area-inset-bottom); }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  a { color:inherit; }
+
+  /* ---------- bar ---------- */
+  .bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px;
+    padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top));
+    border-bottom:1px solid var(--line); background:rgba(16,18,18,.92); backdrop-filter:blur(10px); }
+  .bar__back { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px;
+    border-radius:9px; border:1px solid var(--line-strong); background:var(--bg-raised);
+    color:var(--text-dim); text-decoration:none; font-size:16px; flex:none; }
+  .bar h1 { margin:0; font-size:15px; font-weight:700; letter-spacing:.02em; flex:1; }
+  .bar__count { font-family:var(--mono); font-size:11px; color:var(--text-faint); }
+
+  main { padding:12px 12px 40px; display:grid; gap:14px; max-width:640px; margin:0 auto; }
+
+  .banner { padding:10px 12px; border-radius:var(--radius-sm); font-size:12px; line-height:1.45;
+    border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--text); }
+  .banner--error { border-color:rgba(223,95,107,.55); background:rgba(223,95,107,.14); }
+  .banner[hidden] { display:none; }
+
+  /* ---------- pickers ---------- */
+  .pickers { display:grid; gap:10px; }
+  .field { display:grid; gap:5px; }
+  .field > span { font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .field select { height:44px; padding:0 10px; border-radius:var(--radius-sm);
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text);
+    font-size:15px; outline:none; width:100%; }
+  .field select:focus-visible { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+  /* ---------- robot grid ---------- */
+  .robots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .robots__empty { grid-column:1/-1; padding:18px 12px; text-align:center; font-size:12px;
+    color:var(--text-faint); border:1px dashed var(--line-strong); border-radius:var(--radius); }
+  .robot { position:relative; display:grid; gap:6px; padding:8px; text-align:left; cursor:pointer;
+    border:1px solid var(--line); border-radius:var(--radius); background:var(--bg-panel);
+    min-height:132px; }
+  .robot:active { border-color:var(--accent); }
+  .robot--on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .robot--red { border-left:3px solid var(--red); }
+  .robot--blue { border-left:3px solid var(--blue); }
+  .robot__photo { height:76px; border-radius:8px; background:rgba(255,255,255,.04);
+    display:grid; place-items:center; overflow:hidden; }
+  .robot__photo img { max-width:100%; max-height:100%; object-fit:contain; }
+  .robot__photo--none { font-family:var(--mono); font-size:19px; color:var(--text-faint); }
+  .robot__num { font-family:var(--mono); font-weight:700; font-size:15px; }
+  .robot__name { font-size:11px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; }
+  .robot__done { position:absolute; top:6px; right:8px; font-size:11px; color:var(--make-line); }
+  .robot__alliance { font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); }
+
+  /* ---------- the form ---------- */
+  .sheet { display:grid; gap:12px; padding:12px; border:1px solid var(--line); border-radius:var(--radius);
+    background:var(--bg-raised); }
+  .sheet[hidden] { display:none; }
+  .head { display:flex; align-items:center; gap:10px; }
+  .head__photo { width:78px; height:78px; border-radius:10px; background:rgba(255,255,255,.05);
+    display:grid; place-items:center; overflow:hidden; flex:none; }
+  .head__photo img { max-width:100%; max-height:100%; object-fit:contain; }
+  .head__num { font-family:var(--mono); font-size:20px; font-weight:700; line-height:1.1; }
+  .head__name { font-size:12px; color:var(--text-dim); }
+  .head__match { font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--text-faint); margin-top:2px; }
+
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px;
+    border:1px solid var(--line-strong); border-radius:10px; background:var(--bg-panel); }
+  .modes button { height:40px; border:0; border-radius:7px; background:transparent; color:var(--text-dim);
+    font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+  .modes button[aria-pressed="true"] { background:var(--accent); color:#12140f; }
+
+  .panel { display:grid; gap:12px; }
+  .panel[hidden] { display:none; }
+  .panel__head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .panel__head > span { font-size:10px; font-weight:700; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .undo { height:28px; padding:0 10px; border-radius:7px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text-dim); font-size:11px; font-weight:700;
+    letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .undo:disabled { opacity:.4; }
+
+  .toggles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .toggle { height:56px; border-radius:10px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text-dim); font-size:13px; font-weight:700;
+    letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+  .toggle[aria-pressed="true"] { border-color:var(--make-line); background:rgba(47,125,79,.28);
+    color:var(--text); }
+
+  .starts { display:grid; gap:6px; }
+  .starts__grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .starts__grid button { min-height:46px; padding:4px; border-radius:9px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text-dim); font-size:9px; font-weight:700; line-height:1.2;
+    letter-spacing:.04em; text-transform:uppercase; cursor:pointer; }
+  .starts__grid button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft);
+    color:var(--text); }
+
+  .group-label { font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-faint); }
+
+  /* Big make/miss targets: two taps per cycle, no reading required. */
+  .counter { display:grid; gap:6px; }
+  .counter__label { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--text-dim); }
+  .hits { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .hit { display:grid; gap:2px; place-items:center; padding:10px 6px; min-height:78px;
+    border-radius:12px; cursor:pointer; font-size:12px; font-weight:800; letter-spacing:.1em;
+    text-transform:uppercase; }
+  .hit b { font-family:var(--mono); font-size:26px; font-weight:700; letter-spacing:0; }
+  .hit--make { border:1px solid var(--make-line); background:rgba(47,125,79,.3); color:#d7f5e3; }
+  .hit--make:active { background:rgba(47,125,79,.6); }
+  .hit--miss { border:1px solid var(--miss-line); background:rgba(138,52,56,.28); color:#ffd9dc; }
+  .hit--miss:active { background:rgba(138,52,56,.55); }
+
+  .rating { display:grid; gap:6px; }
+  .rating__buttons { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .rating__buttons button { height:44px; border-radius:9px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text-dim); font-family:var(--mono); font-size:15px;
+    font-weight:700; cursor:pointer; }
+  .rating__buttons button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft);
+    color:var(--text); }
+
+  .fouls { display:flex; align-items:center; gap:10px; }
+  .fouls b { font-family:var(--mono); font-size:18px; min-width:28px; text-align:center; }
+  .stepper { width:44px; height:44px; border-radius:9px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text); font-size:20px; line-height:1; cursor:pointer; }
+
+  .notes { display:grid; gap:5px; }
+  .notes textarea { min-height:76px; padding:10px; border-radius:10px; resize:vertical;
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text);
+    font-size:14px; outline:none; }
+  .notes input { height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text); font-size:14px; outline:none; }
+  .notes textarea:focus-visible, .notes input:focus-visible { border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft); }
+
+  .save { height:54px; border-radius:12px; border:1px solid #b25b28; background:var(--accent);
+    color:#14100c; font-size:15px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    cursor:pointer; }
+  .save:disabled { opacity:.6; }
+  .save:active { background:var(--accent-strong); }
+
+  .status { min-height:1.2em; font-size:12px; color:var(--text-faint); }
+  .status--ok { color:var(--make-line); }
+  .status--bad { color:var(--miss-line); }
+  .hint { margin:0; font-size:11px; line-height:1.5; color:var(--text-faint); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="bar__back" href="../" aria-label="Back to the dashboard">&#8592;</a>
+  <h1>Scouting</h1>
+  <span class="bar__count" id="saved-count"><?= $savedCount ?> saved</span>
+</header>
+
+<main>
+  <p class="banner" id="banner" hidden></p>
+
+  <section class="pickers">
+    <label class="field">
+      <span>Event</span>
+      <select id="event-select"><option>Loading events…</option></select>
+    </label>
+    <label class="field">
+      <span>Match</span>
+      <select id="match-select" disabled><option>Pick an event first</option></select>
+    </label>
+  </section>
+
+  <section class="robots" id="robots" aria-label="Robots in this match">
+    <p class="robots__empty">Pick an event and a match.</p>
+  </section>
+
+  <section class="sheet" id="sheet" hidden aria-label="Scouting form"></section>
+</main>
+
+<script>
+// The field list is the server's, so a counter added in lib.php appears here without touching this page.
+const SCHEMA = <?= json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
+const SEASON = <?= (int) $seasonNow ?>;
+const EVENT_FROM_QUERY = <?= json_encode($eventFromQuery) ?>;
+const ENDPOINT = 'https://api.ftcscout.org/graphql';
+const REPORTS_URL = 'reports.php';
+const STORE_KEY = 'ftcdash.scout.v1';
+
+(() => {
+  const banner = document.getElementById('banner');
+  const savedCount = document.getElementById('saved-count');
+  const eventSelect = document.getElementById('event-select');
+  const matchSelect = document.getElementById('match-select');
+  const robotsBox = document.getElementById('robots');
+  const sheet = document.getElementById('sheet');
+
+  /** What the page remembers between visits: the event, the match, and the scout's name. */
+  const store = (() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  })();
+  const remember = () => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    } catch {
+      /* private mode: the page still works, it just forgets */
+    }
+  };
+  if (EVENT_FROM_QUERY) store.event = EVENT_FROM_QUERY;
+
+  const blank = (phase) => {
+    const value = {};
+    for (const toggle of SCHEMA[phase].toggles) value[toggle.key] = false;
+    for (const pair of SCHEMA[phase].pairs) {
+      value[`${pair.key}Made`] = 0;
+      value[`${pair.key}Missed`] = 0;
+    }
+    if (SCHEMA[phase].start) value.start = null;
+    if (SCHEMA[phase].rating) value[SCHEMA[phase].rating.key] = 0;
+    if (SCHEMA[phase].count) value[SCHEMA[phase].count.key] = 0;
+    return value;
+  };
+
+  const state = {
+    teams: new Map(),
+    matches: [],
+    assets: {},
+    scouted: new Set(),
+    event: '',
+    match: null,
+    level: 'Quals',
+    team: null,
+    alliance: '',
+    mode: 'auton',
+    auton: blank('auton'),
+    teleop: blank('teleop'),
+    touched: { auton: false, teleop: false },
+    history: { auton: [], teleop: [] },
+    busy: false,
+  };
+
+  const say = (text, tone = '') => {
+    if (!text) {
+      banner.hidden = true;
+      return;
+    }
+    banner.textContent = text;
+    banner.className = `banner${tone ? ` banner--${tone}` : ''}`;
+    banner.hidden = false;
+  };
+
+  async function gql(query, variables) {
+    const response = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables }),
+    });
+    if (!response.ok) throw new Error(`FTC Scout answered ${response.status}.`);
+    const payload = await response.json();
+    if (payload.errors?.length) throw new Error(payload.errors[0].message || 'The query failed.');
+    return payload.data;
+  }
+
+  const teamName = (number) => state.teams.get(String(number))?.name ?? '';
+  const photoFor = (number) => {
+    const entry = state.assets[String(number)];
+    if (!entry) return '';
+    const robot = entry.robots?.[String(SEASON)] || entry.robot || '';
+    return robot ? `../${robot.replace(/^\/+/, '')}` : '';
+  };
+
+  // ---------- events ----------
+  /** An event worth opening first: one running today, else the most recent with matches published. */
+  function defaultEvent(events) {
+    const today = new Date().toISOString().slice(0, 10);
+    const ongoing = events.filter((event) => event.start <= today && today <= event.end);
+    if (ongoing.length > 0) return ongoing[0].code;
+    const played = events.filter((event) => event.hasMatches && event.end < today);
+    if (played.length > 0) return played[0].code;
+    return events.find((event) => event.hasMatches)?.code ?? events[0]?.code ?? '';
+  }
+
+  async function loadEvents() {
+    try {
+      const data = await gql(
+        `query SeasonEvents($season: Int!, $limit: Int!) {
+           eventsSearch(season: $season, limit: $limit) { code name start end hasMatches }
+         }`,
+        { season: SEASON, limit: 500 },
+      );
+      const events = (data.eventsSearch ?? [])
+        .filter((event) => event.code)
+        .sort((a, b) => String(b.start).localeCompare(String(a.start)));
+      eventSelect.innerHTML = '';
+      if (events.length === 0) {
+        eventSelect.innerHTML = '<option value="">No events for this season</option>';
+        return;
+      }
+      for (const event of events) {
+        const option = document.createElement('option');
+        option.value = event.code;
+        option.textContent = `${event.code} · ${event.name}`;
+        eventSelect.append(option);
+      }
+      // A linked event may fall outside the season list (older, or past the API's limit), so it is
+      // added by hand rather than silently replaced by the default.
+      const asked = EVENT_FROM_QUERY || store.event || '';
+      let wanted = '';
+      if (asked && !events.some((event) => event.code === asked)) {
+        const option = document.createElement('option');
+        option.value = asked;
+        option.textContent = `${asked} · linked event`;
+        eventSelect.prepend(option);
+        wanted = asked;
+      } else {
+        wanted = asked && events.some((event) => event.code === asked) ? asked : defaultEvent(events);
+      }
+      eventSelect.value = wanted;
+      await loadEvent(wanted);
+    } catch (error) {
+      eventSelect.innerHTML = '<option value="">Events could not be loaded</option>';
+      say(`The event list could not be loaded: ${error.message}`, 'error');
+    }
+  }
+
+  async function loadEvent(code) {
+    state.event = code;
+    store.event = code;
+    remember();
+    state.match = null;
+    state.team = null;
+    sheet.hidden = true;
+    robotsBox.innerHTML = '<p class="robots__empty">Loading the teams…</p>';
+    matchSelect.innerHTML = '<option>Loading matches…</option>';
+    matchSelect.disabled = true;
+    try {
+      const data = await gql(
+        `query EventRoster($season: Int!, $code: String!) {
+           eventByCode(season: $season, code: $code) {
+             name
+             teams { teamNumber team { number name schoolName } }
+             matches { matchNum tournamentLevel teams { teamNumber alliance station } }
+           }
+         }`,
+        { season: SEASON, code },
+      );
+      const event = data.eventByCode;
+      if (!event) throw new Error('That event has no data yet.');
+      // A hand-added link gets the real name now that the event is loaded.
+      const chosen = [...eventSelect.options].find((option) => option.value === code);
+      if (chosen && event.name) chosen.textContent = `${code} · ${event.name}`;
+      state.teams = new Map();
+      for (const entry of event.teams ?? []) {
+        state.teams.set(String(entry.teamNumber), {
+          number: entry.teamNumber,
+          name: entry.team?.name || entry.team?.schoolName || '',
+        });
+      }
+      const levelOrder = { Quals: 0, DoubleElim: 1, Semis: 2, Finals: 3 };
+      state.matches = (event.matches ?? []).slice().sort((a, b) => {
+        const level = (levelOrder[a.tournamentLevel] ?? 9) - (levelOrder[b.tournamentLevel] ?? 9);
+        return level !== 0 ? level : a.matchNum - b.matchNum;
+      });
+      fillMatches();
+      await loadReports();
+    } catch (error) {
+      robotsBox.innerHTML = '<p class="robots__empty">This event could not be loaded.</p>';
+      matchSelect.innerHTML = '<option value="">No matches</option>';
+      say(`The event could not be loaded: ${error.message}`, 'error');
+    }
+  }
+
+  /** Which robots already have a report, so the grid can tick them and skip ahead. */
+  async function loadReports() {
+    state.scouted = new Set();
+    if (!state.event) return;
+    try {
+      const response = await fetch(`${REPORTS_URL}?event=${encodeURIComponent(state.event)}`);
+      if (!response.ok) return;
+      const payload = await response.json();
+      for (const report of payload.reports ?? []) {
+        state.scouted.add(`${report.match}:${report.team}`);
+      }
+      const counts = (payload.reports ?? []).length;
+      savedCount.textContent = `${counts} saved`;
+    } catch {
+      /* the picker works without the ticks */
+    }
+  }
+
+  function fillMatches() {
+    matchSelect.innerHTML = '';
+    if (state.matches.length === 0) {
+      matchSelect.innerHTML = '<option value="">No matches published yet</option>';
+      robotsBox.innerHTML = '<p class="robots__empty">This event has no match schedule yet.</p>';
+      return;
+    }
+    const prefix = { Quals: 'Q', Semis: 'SF', Finals: 'F', DoubleElim: 'M' };
+    for (const match of state.matches) {
+      const option = document.createElement('option');
+      option.value = String(match.matchNum);
+      const sides = ['Red', 'Blue']
+        .map((alliance) => {
+          const teams = (match.teams ?? [])
+            .filter((entry) => entry.alliance === alliance)
+            .sort((a, b) => (a.station ?? 0) - (b.station ?? 0))
+            .map((entry) => entry.teamNumber);
+          return teams.length ? teams.join(' ') : '—';
+        })
+        .join('  vs  ');
+      option.textContent = `${prefix[match.tournamentLevel] ?? ''}${match.matchNum} · ${sides}`;
+      option.dataset.level = match.tournamentLevel ?? 'Quals';
+      matchSelect.append(option);
+    }
+    matchSelect.disabled = false;
+    const wanted = store.match && state.matches.some((match) => String(match.matchNum) === String(store.match))
+      ? String(store.match)
+      : matchSelect.options[0].value;
+    matchSelect.value = wanted;
+    selectMatch(Number(wanted));
+  }
+
+  function selectMatch(matchNum) {
+    const match = state.matches.find((entry) => entry.matchNum === matchNum);
+    state.match = match ? match.matchNum : null;
+    state.level = match?.tournamentLevel ?? 'Quals';
+    if (match) {
+      store.match = match.matchNum;
+      remember();
+    }
+    state.team = null;
+    sheet.hidden = true;
+    drawRobots();
+  }
+
+  function drawRobots() {
+    robotsBox.innerHTML = '';
+    const match = state.matches.find((entry) => entry.matchNum === state.match);
+    if (!match || !match.teams?.length) {
+      robotsBox.innerHTML = '<p class="robots__empty">Pick a match with robots in it.</p>';
+      return;
+    }
+    const entries = match.teams
+      .filter((entry) => entry.teamNumber)
+      .slice()
+      .sort((a, b) => {
+        const order = { Red: 0, Blue: 1 };
+        const alliance = (order[a.alliance] ?? 2) - (order[b.alliance] ?? 2);
+        return alliance !== 0 ? alliance : (a.station ?? 0) - (b.station ?? 0);
+      });
+    for (const entry of entries) {
+      const number = entry.teamNumber;
+      const photo = photoFor(number);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `robot robot--${String(entry.alliance || '').toLowerCase()}`;
+      const done = state.scouted.has(`${state.match}:${number}`);
+      button.innerHTML = `
+        <span class="robot__alliance">${entry.alliance ?? ''} ${entry.station ?? ''}</span>
+        <span class="robot__photo${photo ? '' : ' robot__photo--none'}">${
+          photo ? `<img src="${photo}" alt="">` : number
+        }</span>
+        <span class="robot__num">${number}</span>
+        <span class="robot__name">${escapeHtml(teamName(number))}</span>
+        ${done ? '<span class="robot__done" title="Already scouted">&#10003;</span>' : ''}`;
+      button.addEventListener('click', () => selectRobot(number, entry.alliance ?? ''));
+      robotsBox.append(button);
+    }
+  }
+
+  const escapeHtml = (text) =>
+    String(text).replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character]);
+
+  // ---------- the form ----------
+  function selectRobot(number, alliance) {
+    state.team = number;
+    state.alliance = alliance;
+    state.auton = blank('auton');
+    state.teleop = blank('teleop');
+    state.touched = { auton: false, teleop: false };
+    state.history = { auton: [], teleop: [] };
+    state.mode = 'auton';
+    drawSheet();
+    sheet.hidden = false;
+    sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    for (const button of robotsBox.children) button.classList.remove('robot--on');
+    const index = [...robotsBox.children].findIndex((child) => child.querySelector('.robot__num')?.textContent === String(number));
+    if (index >= 0) robotsBox.children[index].classList.add('robot--on');
+  }
+
+  function drawSheet() {
+    const photo = photoFor(state.team);
+    const name = teamName(state.team);
+    sheet.innerHTML = `
+      <div class="head">
+        <span class="head__photo">${photo ? `<img src="${photo}" alt="">` : '—'}</span>
+        <span>
+          <span class="head__num">${state.team}</span>
+          <span class="head__name">${escapeHtml(name)}</span>
+          <span class="head__match">${matchLabel()} · ${state.alliance}</span>
+        </span>
+      </div>
+      <div class="modes" role="tablist" aria-label="Phase">
+        ${['auton', 'teleop']
+          .map(
+            (phase) => `<button type="button" role="tab" data-mode="${phase}"
+              aria-pressed="${phase === state.mode}">${SCHEMA[phase].label}</button>`,
+          )
+          .join('')}
+      </div>
+      ${['auton', 'teleop'].map((phase) => panelHtml(phase)).join('')}
+      <label class="notes">
+        <span class="group-label">Notes</span>
+        <input type="text" data-scout placeholder="Your name (optional)" value="${escapeHtml(store.scout ?? '')}">
+        <textarea data-notes placeholder="Anything worth remembering: a broken intake, a fast cycle, a climb only…"></textarea>
+      </label>
+      <button type="button" class="save" data-save>Save report</button>
+      <p class="status" data-status></p>`;
+    bindSheet();
+    syncPanel('auton');
+    syncPanel('teleop');
+  }
+
+  const matchLabel = () => {
+    const prefix = { Quals: 'Q', Semis: 'SF', Finals: 'F', DoubleElim: 'M' };
+    return `${prefix[state.level] ?? ''}${state.match ?? '?'}`;
+  };
+
+  function panelHtml(phase) {
+    const spec = SCHEMA[phase];
+    const toggles = spec.toggles
+      .map(
+        (toggle) => `<button type="button" class="toggle" data-toggle="${phase}:${toggle.key}"
+          aria-pressed="false">${toggle.label}</button>`,
+      )
+      .join('');
+    const starts = spec.start
+      ? `<div class="starts">
+           <span class="group-label">Start position</span>
+           <div class="starts__grid">
+             ${SCHEMA.starts
+               .map(
+                 (start) => `<button type="button" data-start="${phase}:${start.key}"
+                   aria-pressed="false">${start.label}</button>`,
+               )
+               .join('')}
+           </div>
+         </div>`
+      : '';
+    const counters = spec.pairs
+      .map(
+        (pair) => `<div class="counter" data-pair="${phase}:${pair.key}">
+            <span class="counter__label">${pair.label}</span>
+            <div class="hits">
+              <button type="button" class="hit hit--make" data-hit="${phase}:${pair.key}:made">
+                <b data-count="${phase}:${pair.key}Made">0</b>Make
+              </button>
+              <button type="button" class="hit hit--miss" data-hit="${phase}:${pair.key}:missed">
+                <b data-count="${phase}:${pair.key}Missed">0</b>Miss
+              </button>
+            </div>
+          </div>`,
+      )
+      .join('');
+    const rating = spec.rating
+      ? `<div class="rating">
+           <span class="group-label">${spec.rating.label} (1–${spec.rating.max})</span>
+           <div class="rating__buttons">
+             ${Array.from({ length: spec.rating.max }, (_, index) => index + 1)
+               .map(
+                 (value) => `<button type="button" data-rating="${phase}:${spec.rating.key}:${value}"
+                   aria-pressed="false">${value}</button>`,
+               )
+               .join('')}
+           </div>
+         </div>`
+      : '';
+    const count = spec.count
+      ? `<div class="fouls">
+           <span class="group-label">${spec.count.label}</span>
+           <button type="button" class="stepper" data-count-step="${phase}:${spec.count.key}:-1">−</button>
+           <b data-count-value="${phase}:${spec.count.key}">0</b>
+           <button type="button" class="stepper" data-count-step="${phase}:${spec.count.key}:1">+</button>
+         </div>`
+      : '';
+    return `<div class="panel" data-panel="${phase}" ${phase === state.mode ? '' : 'hidden'}>
+        <div class="panel__head">
+          <span>${spec.label}</span>
+          <button type="button" class="undo" data-undo="${phase}" disabled>Undo</button>
+        </div>
+        ${toggles ? `<div class="toggles">${toggles}</div>` : ''}
+        ${starts}
+        ${counters}
+        ${rating}
+        ${count}
+      </div>`;
+  }
+
+  function bindSheet() {
+    for (const button of sheet.querySelectorAll('[data-mode]')) {
+      button.addEventListener('click', () => {
+        state.mode = button.dataset.mode;
+        for (const other of sheet.querySelectorAll('[data-mode]')) {
+          other.setAttribute('aria-pressed', String(other.dataset.mode === state.mode));
+        }
+        for (const panel of sheet.querySelectorAll('[data-panel]')) {
+          panel.hidden = panel.dataset.panel !== state.mode;
+        }
+      });
+    }
+    for (const button of sheet.querySelectorAll('[data-toggle]')) {
+      button.addEventListener('click', () => {
+        const [phase, key] = button.dataset.toggle.split(':');
+        state[phase][key] = !state[phase][key];
+        state.touched[phase] = true;
+        state.history[phase].push({ kind: 'toggle', key });
+        syncPanel(phase);
+      });
+    }
+    for (const button of sheet.querySelectorAll('[data-start]')) {
+      button.addEventListener('click', () => {
+        const [phase, key] = button.dataset.start.split(':');
+        state[phase].start = state[phase].start === key ? null : key;
+        state.touched[phase] = true;
+        state.history[phase].push({ kind: 'start' });
+        syncPanel(phase);
+      });
+    }
+    for (const button of sheet.querySelectorAll('[data-hit]')) {
+      button.addEventListener('click', () => {
+        const [phase, pair, result] = button.dataset.hit.split(':');
+        const key = `${pair}${result === 'made' ? 'Made' : 'Missed'}`;
+        state[phase][key] = Math.min(99, state[phase][key] + 1);
+        state.touched[phase] = true;
+        state.history[phase].push({ kind: 'count', key });
+        syncPanel(phase);
+      });
+    }
+    for (const button of sheet.querySelectorAll('[data-rating]')) {
+      button.addEventListener('click', () => {
+        const [phase, key, value] = button.dataset.rating.split(':');
+        state[phase][key] = state[phase][key] === Number(value) ? 0 : Number(value);
+        state.touched[phase] = true;
+        state.history[phase].push({ kind: 'rating', key });
+        syncPanel(phase);
+      });
+    }
+    for (const button of sheet.querySelectorAll('[data-count-step]')) {
+      button.addEventListener('click', () => {
+        const [phase, key, step] = button.dataset.countStep.split(':');
+        state[phase][key] = Math.max(0, Math.min(99, state[phase][key] + Number(step)));
+        state.touched[phase] = true;
+        state.history[phase].push({ kind: 'count', key });
+        syncPanel(phase);
+      });
+    }
+    for (const button of sheet.querySelectorAll('[data-undo]')) {
+      button.addEventListener('click', () => {
+        const phase = button.dataset.undo;
+        const last = state.history[phase].pop();
+        if (last?.kind === 'count') {
+          state[phase][last.key] = Math.max(0, state[phase][last.key] - 1);
+        } else if (last?.kind === 'rating') {
+          state[phase][last.key] = 0;
+        } else if (last?.kind === 'toggle') {
+          state[phase][last.key] = !state[phase][last.key];
+        } else if (last?.kind === 'start') {
+          state[phase].start = null;
+        }
+        syncPanel(phase);
+      });
+    }
+    sheet.querySelector('[data-save]').addEventListener('click', save);
+  }
+
+  /** Pushes the state back into one panel: counts, pressed states, the undo button. */
+  function syncPanel(phase) {
+    const spec = SCHEMA[phase];
+    for (const toggle of spec.toggles) {
+      const button = sheet.querySelector(`[data-toggle="${phase}:${toggle.key}"]`);
+      if (button) button.setAttribute('aria-pressed', String(Boolean(state[phase][toggle.key])));
+    }
+    for (const pair of spec.pairs) {
+      for (const suffix of ['Made', 'Missed']) {
+        const cell = sheet.querySelector(`[data-count="${phase}:${pair.key}${suffix}"]`);
+        if (cell) cell.textContent = String(state[phase][`${pair.key}${suffix}`] ?? 0);
+      }
+    }
+    if (spec.start) {
+      for (const start of SCHEMA.starts) {
+        const button = sheet.querySelector(`[data-start="${phase}:${start.key}"]`);
+        if (button) button.setAttribute('aria-pressed', String(state[phase].start === start.key));
+      }
+    }
+    if (spec.rating) {
+      for (const button of sheet.querySelectorAll(`[data-rating^="${phase}:${spec.rating.key}:"]`)) {
+        const value = Number(button.dataset.rating.split(':')[2]);
+        button.setAttribute('aria-pressed', String(state[phase][spec.rating.key] === value));
+      }
+    }
+    if (spec.count) {
+      const cell = sheet.querySelector(`[data-count-value="${phase}:${spec.count.key}"]`);
+      if (cell) cell.textContent = String(state[phase][spec.count.key] ?? 0);
+    }
+    const undo = sheet.querySelector(`[data-undo="${phase}"]`);
+    if (undo) undo.disabled = state.history[phase].length === 0;
+  }
+
+  // ---------- saving ----------
+  async function save() {
+    if (state.busy || !state.team || !state.match || !state.event) return;
+    const status = sheet.querySelector('[data-status]');
+    const saveButton = sheet.querySelector('[data-save]');
+    const scout = sheet.querySelector('[data-scout]').value.trim();
+    const notes = sheet.querySelector('[data-notes]').value.trim();
+    store.scout = scout;
+    remember();
+
+    if (!state.touched.auton && !state.touched.teleop && notes === '') {
+      status.className = 'status status--bad';
+      status.textContent = 'Nothing recorded yet — tap Make or Miss at least once.';
+      return;
+    }
+
+    const payload = {
+      event: state.event,
+      season: SEASON,
+      match: state.match,
+      level: state.level,
+      team: state.team,
+      alliance: state.alliance,
+      phases: { auton: state.touched.auton, teleop: state.touched.teleop },
+      auton: state.auton,
+      teleop: state.teleop,
+      notes,
+      scout,
+    };
+
+    state.busy = true;
+    saveButton.disabled = true;
+    status.className = 'status';
+    status.textContent = 'Saving…';
+    try {
+      const response = await fetch('index.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || `The save failed (${response.status}).`);
+      const saved = result.report;
+      state.scouted.add(`${saved.match}:${saved.team}`);
+      const counts = Number(savedCount.textContent.split(' ')[0] || 0) + 1;
+      savedCount.textContent = `${counts} saved`;
+      drawRobots();
+      status.className = 'status status--ok';
+      status.textContent = `Saved ${matchLabel()} · ${saved.team}.`;
+      advance();
+    } catch (error) {
+      status.className = 'status status--bad';
+      status.textContent = error.message;
+    } finally {
+      state.busy = false;
+      saveButton.disabled = false;
+    }
+  }
+
+  /** Moves on to the next robot in the match that has no report yet. */
+  function advance() {
+    const match = state.matches.find((entry) => entry.matchNum === state.match);
+    const next = (match?.teams ?? []).find(
+      (entry) => entry.teamNumber && !state.scouted.has(`${state.match}:${entry.teamNumber}`),
+    );
+    if (next) {
+      selectRobot(next.teamNumber, next.alliance ?? '');
+    } else {
+      sheet.hidden = true;
+      say(`${matchLabel()} is fully scouted. Pick the next match.`);
+    }
+  }
+
+  // ---------- wiring ----------
+  eventSelect.addEventListener('change', () => {
+    if (eventSelect.value) loadEvent(eventSelect.value).catch(() => {});
+  });
+  matchSelect.addEventListener('change', () => {
+    if (matchSelect.value) selectMatch(Number(matchSelect.value));
+  });
+
+  (async () => {
+    try {
+      const response = await fetch(`../shared-assets.json?v=${Date.now()}`);
+      if (response.ok) {
+        const payload = await response.json();
+        state.assets = payload.teams || {};
+      }
+    } catch {
+      /* no library, no photos — the numbers still work */
+    }
+    await loadEvents();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ import { HomePage } from './components/HomePage';
 import { MatchDetail } from './components/MatchDetail';
 import { MatchList } from './components/MatchList';
 import { PredictRanking } from './components/PredictRanking';
+import { ScoutDashboardView } from './components/ScoutDashboardView';
 import { SettingsMenu } from './components/SettingsMenu';
 import { FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
 import { TeamList } from './components/TeamList';
@@ -468,6 +469,12 @@ export default function App() {
           assets={effectiveAssets}
           onBack={() => setView(code ? 'dashboard' : 'home')}
           backLabel={code ? 'Back to dashboard' : 'Back to events'}
+        />
+      ) : view === 'scouting' ? (
+        <ScoutDashboardView
+          season={season}
+          events={events}
+          onBack={() => setView('home')}
         />
       ) : view === 'home' ? (
         <HomePage

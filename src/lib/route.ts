@@ -1,4 +1,4 @@
-export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto';
+export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto' | 'scouting';
 
 export interface Route {
   view: RouteView;
@@ -39,6 +39,11 @@ export function parseRoute(hash: string): Route {
     return { view: 'auto', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
   }
 
+  // And unlinked: the scouting dashboard, which reads the reports the /scouting/ tool writes.
+  if (segments[0] === 'scouting') {
+    return { view: 'scouting', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
+  }
+
   const season = Number(segments[0]);
   const code = segments[1] ? segments[1].toUpperCase() : null;
   const matchIndex = segments.indexOf('m');
@@ -72,6 +77,7 @@ export function parseRoute(hash: string): Route {
 export function buildHash(route: Route): string {
   if (route.view === 'config') return '#/config';
   if (route.view === 'admin') return '#/admin';
+  if (route.view === 'scouting') return '#/scouting';
   // The planner remembers which event it was opened from; with none, the plain form still works.
   if (route.view === 'auto') {
     return route.code ? `#/${route.season}/${route.code}/auto` : '#/auto';

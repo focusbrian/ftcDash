@@ -596,8 +596,59 @@ How it behaves:
   Permissions, set `public_html/media` (and `public_html/admin/data`) to 755, or 775 on locked-down
   plans. Uploads are also capped at 8 MB by the page and by `upload_max_filesize`.
 
-GitHub Pages cannot run PHP, so the workflow deletes `dist/admin` and `dist/media` before publishing —
-use the `#/admin` JSON workflow above there.
+GitHub Pages cannot run PHP, so the workflow deletes `dist/admin`, `dist/media` and `dist/scouting`
+before publishing — use the `#/admin` JSON workflow above there, and `#/scouting` for the read-only
+half of the scouting tools.
+
+## Scouting (`/scouting/` and `#/scouting`)
+
+A two-part tool for scouting robots at an event: a phone-sized form to record what a robot did, and a
+dashboard that puts those records next to the event's OPR. Neither is linked from the app; type the
+URL.
+
+**The form, `/scouting/`** (a PHP page, so `https://your-site/scouting/`):
+
+1. **Event** — the season's events, straight from FTC Scout. `?event=USMISOQ` and `?season=2025` also
+   work, so one phone can be bookmarked to the event for the day.
+2. **Match** — the event's matches, each showing both alliances' robot numbers.
+3. **Robot** — the four robots of that match, with alliance, station, name and the robot photo from the
+   shared asset library. Robots that already have a report are ticked.
+4. **The form** — a mode toggle between **Auton** and **Teleop**, big Make/Miss targets per artifact
+   (one tap each, with **Undo** for the last mis-tap), the toggles and ratings for that phase, notes,
+   and an optional scout name that the phone remembers. **Save** writes the report; the page then moves
+   to the next robot in the match that has no report yet.
+
+| Phase | Fields |
+|---|---|
+| Auton | Leave, Park, start position (Audience/Backstage · E/W), Pollen made/missed, Nectar made/missed |
+| Teleop | Pollen made/missed, Nectar made/missed, Park, Defense (1–5), Fouls |
+
+The field list lives in `public/scouting/lib.php` (`fsc_schema()`) and is handed to the page as JSON, so
+adding a counter or a toggle there changes the form *and* what the server accepts — nothing else needs
+editing. Reports are one JSON file, `public/scouting/data/reports.json`, written under an exclusive lock
+so several phones can save at once; `data/.htaccess` keeps the file itself off the web. Numbers are
+clamped server-side (0–99 for counters, 1–5 for defense) and unknown keys are dropped.
+
+**The dashboard, `#/scouting`** (in the app): pick the event, and every team in it is listed with the
+same OPR the event page shows (auto / teleop / total, highest first) plus the scouted averages — leave
+and park rates, the most common start position, Pollen and Nectar made/missed per report, park rate,
+defense and fouls. Averages are per phase: a report that only filled teleop cannot dilute the auton
+numbers. The **Reports** button opens that team's notes, newest first.
+
+The app reads the reports from `scouting/reports.php`, which is CORS-open and read-only:
+
+```
+GET /scouting/reports.php?event=USMISOQ  →  { "event": "USMISOQ", "count": 12, "reports": [ … ] }
+```
+
+The app looks for it on the same origin when it is served from `ftcdash.com` and falls back to
+`https://ftcdash.com` everywhere else (GitHub Pages, dev); set `VITE_SCOUTING_ORIGIN` to point it
+somewhere else. On a static copy of the site the request fails and the view says so, which is the only
+visible sign that this half needs the PHP host.
+
+Anyone with the URL can add a report — the tool is unlinked, not authenticated. If that matters at your
+event, put `/scouting/` behind cPanel's directory privacy (or an `.htaccess`) and leave `reports.php`
+readable.
 
 ## Theme
 
@@ -639,6 +690,9 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
                compression, copied into dist/ for cPanel hosts)
   admin/       index.php + lib.php — the PHP asset library (uploads, key gate); data/ holds the
                password hash and the library's own copy of the manifest at runtime, denied to the web
+  scouting/    index.php + lib.php + view.php - the phone-sized scouting form, and reports.php, the
+               read-only JSON the #/scouting dashboard reads; data/ holds reports.json (git-ignored)
+               and its own deny-all .htaccess
   models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
                browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner.
                The optional 90 MB isnet-general-use model is not shipped; drop it here (or in

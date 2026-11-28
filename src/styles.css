@@ -2969,6 +2969,225 @@ select {
   font-size: 11px;
 }
 
+/* ---------- scouting dashboard (#/scouting) ---------- */
+
+.scout__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scout__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.scout__field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.scout__field > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.scout__field select {
+  height: 34px;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.scout__modes {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.scout__mode {
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.scout__mode--on {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.scout__count {
+  margin: 0 0 4px auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.scout__table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.scout__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.scout__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 10px;
+  text-align: right;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.scout__table thead th:first-child,
+.scout__table thead th:nth-child(2) {
+  text-align: left;
+}
+
+.scout__row {
+  cursor: pointer;
+}
+
+.scout__row:hover {
+  background: var(--bg-raised-2);
+}
+
+.scout__row--open {
+  background: var(--bg-raised-2);
+}
+
+.scout__table tbody th,
+.scout__table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.scout__team {
+  text-align: left !important;
+  max-width: 220px;
+}
+
+.scout__number {
+  display: block;
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+.scout__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.scout__num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.scout__num--total {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.scout__expand {
+  position: relative;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.scout__note-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.scout__detail td {
+  padding: 10px 14px 14px;
+  background: var(--bg);
+  text-align: left;
+  white-space: normal;
+}
+
+.scout__notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.scout__notes-meta {
+  margin-right: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+@media (max-width: 620px) {
+  .scout__count {
+    margin-left: 0;
+  }
+
+  .scout__field {
+    min-width: 0;
+  }
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 900px) {
