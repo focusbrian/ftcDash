@@ -10,7 +10,9 @@ require __DIR__ . '/lib.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET');
-header('Cache-Control: no-store');
+// A cached report list is worse than a slow one: the dashboard would show the event as unscouted.
+header('Cache-Control: no-store, max-age=0');
+header('X-Accel-Expires: 0');
 
 $event = strtoupper((string) preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($_GET['event'] ?? '')));
 $reports = fsc_reports();

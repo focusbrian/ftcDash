@@ -566,17 +566,21 @@ How it behaves:
   `shared-assets.json?v=<timestamp>` because a host proxy in front of Apache (InMotion serves sites
   through nginx) keeps handing back the copy it cached, ignoring the file's `no-cache` header — a
   fresh URL is the only reliable way to see the current library.
-- **If a change does not appear after a deploy,** the host is serving a cached `index.html`, so the
-  browser runs the previous build (and that build asks for the old manifest). Test it by opening
-  `https://your-site/?v=2` — a query string bypasses the cached entry. Then either purge the cache in
-  cPanel or ask InMotion support to purge the nginx cache for the domain; `.htaccess` already sends
-  `no-store` and `X-Accel-Expires: 0` so new responses should not be stored. As a safety net,
-  `scripts/package.mjs` ships the current bundle under the previous bundle names listed in
-  `LEGACY_BUNDLES`, so a visitor on a stale page still runs the current code — remove those entries
-  once the cache has been purged.
+- **If a change does not appear after a deploy,** the host is serving a cached page. `ftcdash.com`
+  answers with `X-Proxy-Cache: HIT` on nginx, and that cache ignores `Cache-Control` — it honours
+  `X-Accel-Expires: 0`, which `.htaccess` now sends for `index.html`, `shared-assets.json` and the
+  `scouting/*.php` pages. To check what the host is really serving, add a query string
+  (`https://your-site/?v=2`, `https://your-site/scouting/?v=2`) — a URL the cache has never seen — then
+  purge the cache in cPanel or ask InMotion support to purge the nginx cache for the domain. A browser
+  can also hold the old `index.html`; a hard reload fixes that.
+- **A cached `index.html` runs the old bundle, not yours.** It only ever asks for the bundle name it
+  was built with, so `scripts/package.mjs` ships the current code under the names in `LEGACY_BUNDLES`
+  (and `LEGACY_STYLES` for the stylesheet). **That list has to grow with each deploy that changes the
+  hash** — `index-FsUMZYnF.js` was the entry name from before the scouting tool, and until it joined
+  the list a stale page kept loading a build where `#/scouting` did not exist at all.
 - **Redeploys are safe.** `package-site.cmd` leaves `shared-assets.json` out of the zip (the PHP page
-  owns it on the server), and extracting a new build never deletes `media/` or `admin/data/`. Pass
-  `--with-assets` if you do want the committed copy shipped.
+  owns it on the server), and extracting a new build never deletes `media/`, `admin/data/` or
+  `scouting/data/`. Pass `--with-assets` if you do want the committed copy shipped.
 - **The library survives a deploy that replaces the manifest.** The page also keeps its own copy in
   `admin/data/library.json` — a file no build ships — and republishes `shared-assets.json` from it
   whenever the manifest has lost images, saying how many it put back. That covers the usual accident:
@@ -607,6 +611,10 @@ dashboard that puts those records next to the event's OPR. Neither is linked fro
 URL.
 
 **The form, `/scouting/`** (a PHP page, so `https://your-site/scouting/`):
+
+> Its pages send `no-store` and `X-Accel-Expires: 0` because a cached copy of the form is worse than
+> no form: it looks right and is out of date. If a phone still shows an older version, load
+> `/scouting/?v=2` once — that URL has never been cached.
 
 1. **Event** — a search field over the season's events (code or name, matched as you type). It opens on
    the events nearest today, each shown with its date, so the one being scouted is usually first.

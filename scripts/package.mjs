@@ -16,9 +16,16 @@ import { fileURLToPath } from 'node:url';
  * proxy in front of Apache and keeps answering `/` from its cache, so a visitor can load a page built
  * before the last deploy — and that page only ever asks for the bundle name it was built with.
  * Shipping the current bundle under those names means those visitors still run the current code.
- * Interim workaround: drop an entry once the host cache has been purged or has expired.
+ *
+ * This list has to grow: every deploy that changes the hash strands whoever cached the previous
+ * index.html, so the name it asked for must join the list. `index-FsUMZYnF.js` predates the scouting
+ * tool, which is why a stale page showed no `#/scouting` at all. Drop an entry once the host cache has
+ * been purged and no browser is plausibly still holding that page.
  */
-const LEGACY_BUNDLES = ['index-B8b5_PfR.js', 'index-6IMxy0BL.js'];
+const LEGACY_BUNDLES = ['index-FsUMZYnF.js', 'index-B8b5_PfR.js', 'index-6IMxy0BL.js'];
+
+/** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
+const LEGACY_STYLES = ['index-DFPNDh6-.css'];
 
 function arg(name) {
   const hit = process.argv.find((value) => value.startsWith(`--${name}=`));
@@ -80,6 +87,15 @@ if (entryScript && LEGACY_BUNDLES.length > 0) {
     if (legacy === entryScript) continue;
     copyFileSync(join(dist, 'assets', entryScript), join(dist, 'assets', legacy));
     console.log(`Also shipped ${entryScript} as ${legacy}, for pages a host cache still serves.`);
+  }
+}
+
+const entryStyle = readdirSync(join(dist, 'assets')).find((name) => /^index-.+\.css$/.test(name));
+if (entryStyle && LEGACY_STYLES.length > 0) {
+  for (const legacy of LEGACY_STYLES) {
+    if (legacy === entryStyle) continue;
+    copyFileSync(join(dist, 'assets', entryStyle), join(dist, 'assets', legacy));
+    console.log(`Also shipped ${entryStyle} as ${legacy}, for the same stale pages.`);
   }
 }
 

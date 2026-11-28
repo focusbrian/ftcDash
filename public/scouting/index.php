@@ -29,6 +29,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 // The page needs no server-side state: the pickers read FTC Scout from the browser, and the robots'
 // photos come from the shared asset library, which is a static file next to this folder.
+// A host proxy in front of Apache (InMotion runs nginx) will happily hand back yesterday's form, so
+// both cache headers go out with every render — a scout must never fill in a stale page.
+header('Cache-Control: no-store, max-age=0');
+header('X-Accel-Expires: 0');
 $schema = fsc_schema();
 $savedCount = count(fsc_reports());
 
