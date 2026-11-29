@@ -654,10 +654,18 @@ dilute the auton numbers.
 - **Any column sorts** — click a header to sort, click again to reverse. OPR, averages and report
   counts start biggest-first; team number, rank and start position start from the top. Unscouted robots
   always sink to the bottom rather than counting as zero.
-- **A row opens that robot**: logo, robot photo, the rank and OPR tiles, an *OPR this event* sparkline
-  and a *Scouted per match* sparkline (Pollen and Nectar per report, in match order), the averages in
-  words, and the notes newest-first. **Full team page →** jumps to the dashboard's real team page for
-  the season OPR chart, world/regional rank and awards.
+- **A row expands in place** — no card, no popup: the detail opens as the next row down, spanning the
+  table. Logo, robot photo, the rank and OPR tiles, an *OPR this event* sparkline and a *Scouted per
+  match* sparkline (Pollen and Nectar per report, in match order), the averages in words, and the notes
+  newest-first. On a phone the expanded row stays pinned to the left while the table scrolls.
+  **Full team page →** jumps to the dashboard's real team page for the season OPR chart, world/regional
+  rank and awards.
+- **Draft** turns the rows into an alliance-selection board: click a robot to cross it off (struck
+  through, greyed), click again to put it back, and **Clear** resets the board. The crossings are stored
+  per event in the same place as the dashboard's own selection board (`ftcdash.selection.v1.<season>.<code>`),
+  so the two stay in step. The button carries the count while anything is crossed off.
+
+The page uses the full window width rather than the config column, because it is one wide table.
 
 The app reads the reports from `scouting/reports.php`, which is CORS-open and read-only:
 

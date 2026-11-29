@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
 import { EventPicker } from './EventPicker';
@@ -13,6 +13,7 @@ import { buildMatchView, type MatchView } from '../lib/model';
 import { rollingOprForTeam } from '../lib/opr';
 import { OPR_COLORS, eventSparkSeries } from '../lib/oprSeries';
 import { defaultSeason, EARLIEST_SEASON } from '../lib/route';
+import { loadDrafted, saveDrafted } from '../lib/selection';
 import type { EventData, TeamStrength } from '../types';
 
 interface Props {
@@ -84,6 +85,8 @@ export function ScoutDashboardView({
   const [mode, setMode] = useState<Mode>('auton');
   const [sort, setSort] = useState<{ key: SortKey; dir: Direction }>({ key: 'oprTotal', dir: 'desc' });
   const [selected, setSelected] = useState<number | null>(null);
+  const [draft, setDraft] = useState(false);
+  const [drafted, setDrafted] = useState<number[]>([]);
 
   const { events, loading: eventsLoading, error: eventsError } = useEventList(seasonState);
   const seasons = useMemo(() => {
@@ -105,6 +108,36 @@ export function ScoutDashboardView({
     code || null,
   );
 
+  // The board is per event and kept in the same place the dashboard's alliance selection uses, so
+  // crossing a robot off here crosses it off there too.
+  const draftSeason = event?.season ?? null;
+  const draftCode = event?.code ?? null;
+  useEffect(() => {
+    if (draftSeason === null || draftCode === null) {
+      setDrafted([]);
+      return;
+    }
+    setDrafted(loadDrafted(draftSeason, draftCode));
+    setDraft(false);
+  }, [draftSeason, draftCode]);
+
+  const toggleDrafted = (teamNumber: number) => {
+    if (draftSeason === null || draftCode === null) return;
+    setDrafted((current) => {
+      const next = current.includes(teamNumber)
+        ? current.filter((value) => value !== teamNumber)
+        : [...current, teamNumber];
+      saveDrafted(draftSeason, draftCode, next);
+      return next;
+    });
+  };
+
+  const clearDraft = () => {
+    if (draftSeason === null || draftCode === null) return;
+    setDrafted([]);
+    saveDrafted(draftSeason, draftCode, []);
+  };
+
   const reportsFor = (team: number) => reports.filter((report) => report.team === team);
 
   const sorted = useMemo(() => {
@@ -123,7 +156,6 @@ export function ScoutDashboardView({
   }, [event, summaries, sort]);
 
   const columns = useMemo(() => columnsFor(mode), [mode]);
-  const selectedTeam = selected === null ? null : (event?.teams.get(selected) ?? null);
   const loading = eventLoading || reportLoading;
 
   const sortBy = (key: SortKey) =>
@@ -189,10 +221,26 @@ export function ScoutDashboardView({
               </button>
             ))}
           </div>
+          <div className="scout__draft" role="group" aria-label="Alliance selection">
+            <button
+              type="button"
+              className={draft ? 'scout__mode scout__mode--on' : 'scout__mode'}
+              aria-pressed={draft}
+              title="Click rows to cross teams off while picking alliances"
+              onClick={() => setDraft((on) => !on)}
+            >
+              Draft{drafted.length > 0 ? ` · ${drafted.length}` : ''}
+            </button>
+            {drafted.length > 0 ? (
+              <button type="button" className="scout__mode" onClick={clearDraft} title="Put every team back">
+                Clear
+              </button>
+            ) : null}
+          </div>
           <p className="config__hint scout__count">
             {loading
               ? 'Loading…'
-              : `${sorted.length} teams · ${reports.length} report${reports.length === 1 ? '' : 's'} · ${summaries.size} team${summaries.size === 1 ? '' : 's'} scouted`}
+              : `${sorted.length} teams · ${reports.length} report${reports.length === 1 ? '' : 's'} · ${summaries.size} team${summaries.size === 1 ? '' : 's'} scouted${draft ? ' · click a row to draft it' : ''}`}
           </p>
         </section>
 
@@ -203,18 +251,6 @@ export function ScoutDashboardView({
             host — <code>/scouting/reports.php</code> — so this view is empty on a static copy of the
             site.
           </p>
-        ) : null}
-
-        {selectedTeam && event ? (
-          <TeamDrawer
-            team={selectedTeam}
-            event={event}
-            asset={assets[String(selectedTeam.teamNumber)]}
-            summary={summaries.get(selectedTeam.teamNumber)}
-            reports={reportsFor(selectedTeam.teamNumber)}
-            onClose={() => setSelected(null)}
-            onOpenTeam={() => onOpenTeam(selectedTeam.teamNumber, event.code, event.season)}
-          />
         ) : null}
 
         {loading && !event ? (
@@ -251,55 +287,82 @@ export function ScoutDashboardView({
                   const hasNotes = teamReports.some((report) => report.notes.trim() !== '');
                   const logo = assets[String(team.teamNumber)]?.logo;
                   const open = selected === team.teamNumber;
+                  const picked = drafted.includes(team.teamNumber);
+                  // In draft mode the row is a checkbox; otherwise it opens the robot.
+                  const activate = () => (draft ? toggleDrafted(team.teamNumber) : setSelected(open ? null : team.teamNumber));
                   return (
-                    <tr
-                      key={team.teamNumber}
-                      className={open ? 'scout__row scout__row--open' : 'scout__row'}
-                      onClick={() => setSelected(open ? null : team.teamNumber)}
-                    >
-                      <th scope="row" className="scout__team">
-                        <button
-                          type="button"
-                          className="scout__open"
-                          aria-expanded={open}
-                          onClick={(clickEvent) => {
-                            clickEvent.stopPropagation();
-                            setSelected(open ? null : team.teamNumber);
-                          }}
-                        >
-                          <span className="scout__logo">
-                            {isImageSource(logo) ? (
-                              <img src={logo} alt="" />
-                            ) : (
-                              <span className="scout__logo--none">{team.teamNumber}</span>
-                            )}
-                          </span>
-                          <span className="scout__id">
-                            <span className="scout__number">{team.teamNumber}</span>
-                            <span className="scout__name">{team.name || team.schoolName}</span>
-                          </span>
-                        </button>
-                      </th>
-                      <td className="scout__num">{team.rank ?? '—'}</td>
-                      <td className="scout__num">{team.hasOpr ? one(team.oprAuto) : '—'}</td>
-                      <td className="scout__num">{team.hasOpr ? one(team.oprTeleop) : '—'}</td>
-                      <td className="scout__num scout__num--total">
-                        {team.hasOpr ? one(team.oprAuto + team.oprTeleop) : '—'}
-                      </td>
-                      {columns.map((column) => (
-                        <td
-                          key={column.key}
-                          className="scout__num"
-                          title={column.hint?.(summary) ?? undefined}
-                        >
-                          {column.cell(summary)}
+                    <Fragment key={team.teamNumber}>
+                      <tr
+                        className={[
+                          'scout__row',
+                          open && !draft ? 'scout__row--open' : '',
+                          picked ? 'scout__row--drafted' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        onClick={activate}
+                      >
+                        <th scope="row" className="scout__team">
+                          <button
+                            type="button"
+                            className="scout__open"
+                            aria-pressed={draft ? picked : undefined}
+                            aria-expanded={draft ? undefined : open}
+                            aria-label={draft ? `${picked ? 'Un-draft' : 'Draft'} ${team.teamNumber}` : `Open ${team.teamNumber}`}
+                            onClick={(clickEvent) => {
+                              clickEvent.stopPropagation();
+                              activate();
+                            }}
+                          >
+                            <span className="scout__logo">
+                              {isImageSource(logo) ? (
+                                <img src={logo} alt="" />
+                              ) : (
+                                <span className="scout__logo--none">{team.teamNumber}</span>
+                              )}
+                            </span>
+                            <span className="scout__id">
+                              <span className="scout__number">{team.teamNumber}</span>
+                              <span className="scout__name">{team.name || team.schoolName}</span>
+                            </span>
+                          </button>
+                        </th>
+                        <td className="scout__num">{team.rank ?? '—'}</td>
+                        <td className="scout__num">{team.hasOpr ? one(team.oprAuto) : '—'}</td>
+                        <td className="scout__num">{team.hasOpr ? one(team.oprTeleop) : '—'}</td>
+                        <td className="scout__num scout__num--total">
+                          {team.hasOpr ? one(team.oprAuto + team.oprTeleop) : '—'}
                         </td>
-                      ))}
-                      <td className="scout__num">
-                        {summary ? summary.reports : '—'}
-                        {hasNotes ? <span className="scout__note-dot" title="has notes" /> : null}
-                      </td>
-                    </tr>
+                        {columns.map((column) => (
+                          <td
+                            key={column.key}
+                            className="scout__num"
+                            title={column.hint?.(summary) ?? undefined}
+                          >
+                            {column.cell(summary)}
+                          </td>
+                        ))}
+                        <td className="scout__num">
+                          {summary ? summary.reports : '—'}
+                          {hasNotes ? <span className="scout__note-dot" title="has notes" /> : null}
+                        </td>
+                      </tr>
+                      {open && !draft && event ? (
+                        <tr className="scout__detail">
+                          <td colSpan={6 + columns.length}>
+                            <TeamDetail
+                              team={team}
+                              event={event}
+                              asset={assets[String(team.teamNumber)]}
+                              summary={summary}
+                              reports={teamReports}
+                              onClose={() => setSelected(null)}
+                              onOpenTeam={() => onOpenTeam(team.teamNumber, event.code, event.season)}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -484,7 +547,7 @@ function SortHeader({ label, column, sort, onSort, title }: SortHeaderProps) {
   );
 }
 
-interface TeamDrawerProps {
+interface TeamDetailProps {
   team: TeamStrength;
   event: EventData;
   asset: TeamAsset | undefined;
@@ -495,8 +558,8 @@ interface TeamDrawerProps {
   onOpenTeam: () => void;
 }
 
-/** One robot in detail: the same photo-and-charts shape as the team page, over scouting data. */
-function TeamDrawer({ team, event, asset, summary, reports, onClose, onOpenTeam }: TeamDrawerProps) {
+/** One robot in detail, opened under its own row: the same photo-and-charts shape as the team page. */
+function TeamDetail({ team, event, asset, summary, reports, onClose, onOpenTeam }: TeamDetailProps) {
   const logo = isImageSource(asset?.logo) ? asset.logo : null;
   const robot = robotForSeason(asset, event.season);
   const views = useMemo<MatchView[]>(
@@ -510,10 +573,7 @@ function TeamDrawer({ team, event, asset, summary, reports, onClose, onOpenTeam 
   );
 
   return (
-    <section
-      className="config__panel scout__drawer"
-      aria-label={`Team ${team.teamNumber} scouting detail`}
-    >
+    <div className="scout__detail-inner">
       <header className="scout__drawer-head">
         <span className="scout__logo scout__logo--big">
           {logo ? <img src={logo} alt="" /> : <span className="scout__logo--none">{team.teamNumber}</span>}
@@ -645,7 +705,7 @@ function TeamDrawer({ team, event, asset, summary, reports, onClose, onOpenTeam 
           )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 

@@ -2971,6 +2971,11 @@ select {
 
 /* ---------- scouting dashboard (#/scouting) ---------- */
 
+/* This page is a table of every team, so it uses the whole window rather than the config column. */
+.scout .config__inner {
+  max-width: none;
+}
+
 .scout__head-actions {
   display: flex;
   align-items: center;
@@ -2986,6 +2991,15 @@ select {
 }
 
 .scout__modes {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.scout__draft {
   display: inline-flex;
   gap: 4px;
   padding: 3px;
@@ -3095,6 +3109,21 @@ select {
 
 .scout__row--open {
   background: var(--bg-raised-2);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Crossing a team off during alliance selection: struck through, and quiet rather than hidden. */
+.scout__row--drafted {
+  opacity: 0.45;
+}
+
+.scout__row--drafted .scout__number,
+.scout__row--drafted .scout__name {
+  text-decoration: line-through;
+}
+
+.scout__row--drafted .scout__logo {
+  filter: grayscale(1);
 }
 
 .scout__table tbody th,
@@ -3205,11 +3234,21 @@ select {
   background: var(--accent);
 }
 
-/* ---------- one team, opened from a row ---------- */
+/* ---------- one team, expanded under its own row ---------- */
 
-.scout__drawer {
+.scout__detail td {
+  padding: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  text-align: left;
+  white-space: normal;
+}
+
+.scout__detail-inner {
   display: grid;
   gap: 16px;
+  padding: 16px 18px 20px;
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .scout__drawer-head {
@@ -3342,6 +3381,14 @@ select {
 
   .scout__robot img {
     max-width: 220px;
+  }
+
+  /* The table is wider than a phone, so an expanded row is pinned to the left as it scrolls. */
+  .scout__detail-inner {
+    position: sticky;
+    left: 0;
+    width: calc(100vw - 48px);
+    max-width: calc(100vw - 48px);
   }
 }
 
