@@ -464,8 +464,8 @@ function columnsFor(mode: Mode): Column[] {
     },
     {
       key: 'fouls',
-      label: 'Fouls',
-      title: 'Mean fouls per teleop report',
+      label: 'Penalties',
+      title: 'Mean penalties per teleop report',
       cell: (summary) =>
         summary && summary.teleop.reports > 0
           ? average(summary.teleop.fouls, summary.teleop.reports)
@@ -678,7 +678,7 @@ function TeamDetail({ team, event, asset, summary, reports, onClose, onOpenTeam 
               </li>
               <li>
                 Teleop park {percent(summary.teleop.park, summary.teleop.reports)} · defense{' '}
-                {average(summary.teleop.defense, summary.teleop.reports)} · fouls{' '}
+                {average(summary.teleop.defense, summary.teleop.reports)} · penalties{' '}
                 {average(summary.teleop.fouls, summary.teleop.reports)}
               </li>
             </ul>

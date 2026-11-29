@@ -147,11 +147,53 @@ $eventFromQuery = isset($_GET['event'])
   .head__match { font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
     color:var(--text-faint); margin-top:2px; }
 
-  .modes { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px;
+  /* Setup → Auton → Teleop → Review. A dot marks a step that already has something in it. */
+  .steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px;
     border:1px solid var(--line-strong); border-radius:10px; background:var(--bg-panel); }
-  .modes button { height:40px; border:0; border-radius:7px; background:transparent; color:var(--text-dim);
-    font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
-  .modes button[aria-pressed="true"] { background:var(--accent); color:#12140f; }
+  .steps button { position:relative; height:40px; border:0; border-radius:7px; background:transparent;
+    color:var(--text-dim); font-size:11px; font-weight:700; letter-spacing:.04em;
+    text-transform:uppercase; cursor:pointer; }
+  .steps button[aria-selected="true"] { background:var(--accent); color:#12140f; }
+  .steps button[data-filled="true"]::after { content:''; position:absolute; top:5px; right:6px;
+    width:5px; height:5px; border-radius:50%; background:var(--accent-strong); }
+  .steps button[aria-selected="true"][data-filled="true"]::after { background:#12140f; }
+
+  /* Moving between the steps, and submitting from the last one. */
+  .nav { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; }
+  .nav__back { height:50px; padding:0 16px; border-radius:12px; border:1px solid var(--line-strong);
+    background:var(--bg-panel); color:var(--text-dim); font-size:12px; font-weight:700;
+    letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .nav__back:disabled { opacity:.35; }
+  .nav__next { height:50px; border-radius:12px; border:1px solid var(--line-strong);
+    background:var(--bg-raised-2); color:var(--text); font-size:13px; font-weight:800;
+    letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+  .nav .save { height:50px; }
+  .nav [hidden] { display:none; }
+
+  /* Review: everything recorded, still editable, then submitted. */
+  .review { display:grid; gap:10px; }
+  .review__block { display:grid; gap:8px; padding:10px; border:1px solid var(--line);
+    border-radius:10px; background:var(--bg-panel); }
+  .review__head { display:flex; align-items:center; gap:8px; }
+  .review__head > span { font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .review__head button { margin-left:auto; height:26px; padding:0 9px; border-radius:7px;
+    border:1px solid var(--line-strong); background:var(--bg-raised); color:var(--text-dim);
+    font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .review__line { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .review__line > span { font-size:12px; color:var(--text-dim); }
+  .review__chips { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .review__chips--two { grid-template-columns:1fr 1fr; }
+  .review__chips--five { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .chip { height:38px; border-radius:9px; border:1px solid var(--line-strong);
+    background:var(--bg-raised-2); color:var(--text-dim); font-size:12px; font-weight:700;
+    letter-spacing:.04em; text-transform:uppercase; cursor:pointer; }
+  .chip[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft);
+    color:var(--text); }
+  .mini { display:flex; align-items:center; gap:8px; }
+  .mini button { width:36px; height:36px; border-radius:9px; border:1px solid var(--line-strong);
+    background:var(--bg-raised-2); color:var(--text); font-size:17px; line-height:1; cursor:pointer; }
+  .mini b { font-family:var(--mono); font-size:16px; min-width:24px; text-align:center; }
 
   .panel { display:grid; gap:12px; }
   .panel[hidden] { display:none; }
@@ -195,8 +237,6 @@ $eventFromQuery = isset($_GET['event'])
   .rating__buttons button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft);
     color:var(--text); }
 
-  .fouls { display:flex; align-items:center; gap:10px; }
-  .fouls b { font-family:var(--mono); font-size:18px; min-width:28px; text-align:center; }
   .stepper { width:44px; height:44px; border-radius:9px; border:1px solid var(--line-strong);
     background:var(--bg-panel); color:var(--text); font-size:20px; line-height:1; cursor:pointer; }
 
@@ -320,7 +360,7 @@ const STORE_KEY = 'ftcdash.scout.v1';
     level: 'Quals',
     team: null,
     alliance: '',
-    mode: 'auton',
+    step: 'setup',
     auton: blank('auton'),
     teleop: blank('teleop'),
     touched: { auton: false, teleop: false },
@@ -668,6 +708,14 @@ const STORE_KEY = 'ftcdash.scout.v1';
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
 
+  // A scout works left to right: line the robot up, count auton, count teleop, check the card over.
+  const STEPS = [
+    { key: 'setup', label: 'Setup' },
+    { key: 'auton', label: 'Auton' },
+    { key: 'teleop', label: 'Teleop' },
+    { key: 'review', label: 'Review' },
+  ];
+
   // ---------- the form ----------
   function selectRobot(entry, options = {}) {
     state.team = entry.teamNumber;
@@ -678,7 +726,7 @@ const STORE_KEY = 'ftcdash.scout.v1';
     state.teleop = blank('teleop');
     state.touched = { auton: false, teleop: false };
     state.history = { auton: [], teleop: [] };
-    state.mode = 'auton';
+    state.step = 'setup';
     drawSheet();
     sheet.hidden = false;
     if (options.scroll !== false) sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -699,25 +747,24 @@ const STORE_KEY = 'ftcdash.scout.v1';
           <span class="head__match">${matchLabel()} · ${state.alliance}</span>
         </span>
       </div>
-      <div class="modes" role="tablist" aria-label="Phase">
-        ${['auton', 'teleop']
-          .map(
-            (phase) => `<button type="button" role="tab" data-mode="${phase}"
-              aria-pressed="${phase === state.mode}">${SCHEMA[phase].label}</button>`,
-          )
-          .join('')}
+      <div class="steps" role="tablist" aria-label="Phase">
+        ${STEPS.map(
+          (step) => `<button type="button" role="tab" data-step="${step.key}"
+            aria-selected="${step.key === state.step}" data-filled="false">${step.label}</button>`,
+        ).join('')}
       </div>
-      ${['auton', 'teleop'].map((phase) => panelHtml(phase)).join('')}
-      <label class="notes">
-        <span class="group-label">Notes</span>
-        <input type="text" data-scout placeholder="Your name (optional)" value="${escapeHtml(store.scout ?? '')}">
-        <textarea data-notes placeholder="Anything worth remembering: a broken intake, a fast cycle, a climb only…"></textarea>
-      </label>
-      <button type="button" class="save" data-save>Save report</button>
+      ${startPanelHtml()}
+      ${phasePanelHtml('auton')}
+      ${phasePanelHtml('teleop')}
+      ${reviewHtml()}
+      <div class="nav">
+        <button type="button" class="nav__back" data-nav="back">Back</button>
+        <button type="button" class="nav__next" data-nav="next">Next</button>
+        <button type="button" class="save" data-save hidden>Submit report</button>
+      </div>
       <p class="status" data-status></p>`;
     bindSheet();
-    syncPanel('auton');
-    syncPanel('teleop');
+    syncAll();
   }
 
   const matchLabel = () => {
@@ -737,36 +784,36 @@ const STORE_KEY = 'ftcdash.scout.v1';
     return [...ordered, ...extra];
   };
 
-  function panelHtml(phase) {
+  /** The minimap is the only thing in Setup: where the robot is put down before the buzzer. */
+  function startPanelHtml() {
+    return `<div class="panel" data-panel="setup" ${state.step === 'setup' ? '' : 'hidden'}>
+        <div class="panel__head"><span>Setup</span></div>
+        <div class="startmap${store.mapShut ? ' startmap--shut' : ''}" data-startmap>
+          <div class="startmap__head">
+            <span class="group-label">Start position</span>
+            <span class="startmap__value" data-start-value="auton">—</span>
+            <button type="button" class="startmap__toggle" data-startmap-toggle
+              aria-expanded="${store.mapShut ? 'false' : 'true'}">${store.mapShut ? 'Show map' : 'Hide map'}</button>
+          </div>
+          <div class="startmap__body">
+            <span class="startmap__wall">Backstage</span>
+            <div class="startmap__field">
+              ${mapStarts()
+                .map(
+                  (start) => `<button type="button" class="startmap__zone" data-start="auton:${start.key}"
+                    aria-pressed="false"><b>${start.key.toUpperCase()}</b>${start.label}</button>`,
+                )
+                .join('')}
+            </div>
+            <span class="startmap__wall">Audience</span>
+          </div>
+      </div>
+      <p class="hint">Tap the corner the robot starts in. Tap it again to clear.</p>
+    </div>`;
+  }
+
+  function phasePanelHtml(phase) {
     const spec = SCHEMA[phase];
-    const toggles = spec.toggles
-      .map(
-        (toggle) => `<button type="button" class="toggle" data-toggle="${phase}:${toggle.key}"
-          aria-pressed="false">${toggle.label}</button>`,
-      )
-      .join('');
-    const starts = spec.start
-      ? `<div class="startmap${store.mapShut ? ' startmap--shut' : ''}" data-startmap>
-           <div class="startmap__head">
-             <span class="group-label">Start position</span>
-             <span class="startmap__value" data-start-value="${phase}">—</span>
-             <button type="button" class="startmap__toggle" data-startmap-toggle
-               aria-expanded="${store.mapShut ? 'false' : 'true'}">${store.mapShut ? 'Show map' : 'Hide map'}</button>
-           </div>
-           <div class="startmap__body">
-             <span class="startmap__wall">Backstage</span>
-             <div class="startmap__field">
-               ${mapStarts()
-                 .map(
-                   (start) => `<button type="button" class="startmap__zone" data-start="${phase}:${start.key}"
-                     aria-pressed="false"><b>${start.key.toUpperCase()}</b>${start.label}</button>`,
-                 )
-                 .join('')}
-             </div>
-             <span class="startmap__wall">Audience</span>
-           </div>
-         </div>`
-      : '';
     const counters = spec.pairs
       .map(
         (pair) => `<div class="counter" data-pair="${phase}:${pair.key}">
@@ -782,6 +829,12 @@ const STORE_KEY = 'ftcdash.scout.v1';
           </div>`,
       )
       .join('');
+    const toggles = spec.toggles
+      .map(
+        (toggle) => `<button type="button" class="toggle" data-toggle="${phase}:${toggle.key}"
+          aria-pressed="false">${toggle.label}</button>`,
+      )
+      .join('');
     const rating = spec.rating
       ? `<div class="rating">
            <span class="group-label">${spec.rating.label} (1–${spec.rating.max})</span>
@@ -795,37 +848,117 @@ const STORE_KEY = 'ftcdash.scout.v1';
            </div>
          </div>`
       : '';
-    const count = spec.count
-      ? `<div class="fouls">
-           <span class="group-label">${spec.count.label}</span>
-           <button type="button" class="stepper" data-count-step="${phase}:${spec.count.key}:-1">−</button>
-           <b data-count-value="${phase}:${spec.count.key}">0</b>
-           <button type="button" class="stepper" data-count-step="${phase}:${spec.count.key}:1">+</button>
-         </div>`
-      : '';
-    return `<div class="panel" data-panel="${phase}" ${phase === state.mode ? '' : 'hidden'}>
+    return `<div class="panel" data-panel="${phase}" ${phase === state.step ? '' : 'hidden'}>
         <div class="panel__head">
           <span>${spec.label}</span>
           <button type="button" class="undo" data-undo="${phase}" disabled>Undo</button>
         </div>
-        ${toggles ? `<div class="toggles">${toggles}</div>` : ''}
-        ${starts}
         ${counters}
+        ${toggles ? `<div class="toggles">${toggles}</div>` : ''}
         ${rating}
-        ${count}
+      </div>`;
+  }
+
+  /**
+   * The card as it will be sent: every number with its own stepper, every toggle as a chip, so a
+   * miscounted tap is fixed here instead of by walking back through the match.
+   */
+  function reviewHtml() {
+    const countRow = (phase, pair, suffix, label) => `
+      <div class="review__line">
+        <span>${label}</span>
+        <span class="mini">
+          <button type="button" data-count-step="${phase}:${pair.key}${suffix}:-1"
+            aria-label="One fewer ${label.toLowerCase()}">&minus;</button>
+          <b data-count="${phase}:${pair.key}${suffix}">0</b>
+          <button type="button" data-count-step="${phase}:${pair.key}${suffix}:1"
+            aria-label="One more ${label.toLowerCase()}">+</button>
+        </span>
+      </div>`;
+    const countRows = (phase) =>
+      SCHEMA[phase].pairs
+        .map(
+          (pair) =>
+            countRow(phase, pair, 'Made', `${pair.label} made`) +
+            countRow(phase, pair, 'Missed', `${pair.label} missed`),
+        )
+        .join('');
+    const flagChips = (phase) =>
+      SCHEMA[phase].toggles
+        .map(
+          (toggle) => `<button type="button" class="chip" data-toggle="${phase}:${toggle.key}"
+            aria-pressed="false">${toggle.label}</button>`,
+        )
+        .join('');
+    const startChips = mapStarts()
+      .map(
+        (start) => `<button type="button" class="chip" data-start="auton:${start.key}"
+          aria-pressed="false">${start.key.toUpperCase()}</button>`,
+      )
+      .join('');
+    const rating = SCHEMA.teleop.rating
+      ? `<span class="group-label">${SCHEMA.teleop.rating.label}</span>
+         <div class="review__chips review__chips--five">
+           ${Array.from({ length: SCHEMA.teleop.rating.max }, (_, index) => index + 1)
+             .map(
+               (value) => `<button type="button" class="chip"
+                 data-rating="teleop:${SCHEMA.teleop.rating.key}:${value}" aria-pressed="false">${value}</button>`,
+             )
+             .join('')}
+         </div>`
+      : '';
+    const penalties = SCHEMA.teleop.count
+      ? `<div class="review__block">
+           <span class="group-label">${SCHEMA.teleop.count.label}</span>
+           <div class="mini">
+             <button type="button" data-count-step="teleop:${SCHEMA.teleop.count.key}:-1"
+               aria-label="One fewer penalty">&minus;</button>
+             <b data-count-value="teleop:${SCHEMA.teleop.count.key}">0</b>
+             <button type="button" data-count-step="teleop:${SCHEMA.teleop.count.key}:1"
+               aria-label="One more penalty">+</button>
+           </div>
+         </div>`
+      : '';
+    return `<div class="panel" data-panel="review" ${state.step === 'review' ? '' : 'hidden'}>
+        <div class="panel__head"><span>Review</span></div>
+        <div class="review">
+          <div class="review__block">
+            <div class="review__head"><span>Start</span>
+              <button type="button" data-goto="setup">Map</button></div>
+            <div class="review__chips">${startChips}</div>
+          </div>
+          <div class="review__block">
+            <div class="review__head"><span>${SCHEMA.auton.label}</span>
+              <button type="button" data-goto="auton">Open</button></div>
+            <div class="review__chips">${flagChips('auton')}</div>
+            ${countRows('auton')}
+          </div>
+          <div class="review__block">
+            <div class="review__head"><span>${SCHEMA.teleop.label}</span>
+              <button type="button" data-goto="teleop">Open</button></div>
+            <div class="review__chips">${flagChips('teleop')}</div>
+            ${countRows('teleop')}
+            ${rating}
+          </div>
+          ${penalties}
+          <div class="review__block notes">
+            <span class="group-label">Notes</span>
+            <input type="text" data-scout placeholder="Your name (optional)"
+              value="${escapeHtml(store.scout ?? '')}">
+            <textarea data-notes placeholder="Anything worth remembering: a broken intake, a fast cycle, a climb only…"></textarea>
+          </div>
+        </div>
       </div>`;
   }
 
   function bindSheet() {
-    for (const button of sheet.querySelectorAll('[data-mode]')) {
+    for (const button of sheet.querySelectorAll('[data-step]')) {
+      button.addEventListener('click', () => setStep(button.dataset.step));
+    }
+    for (const button of sheet.querySelectorAll('[data-goto]')) {
       button.addEventListener('click', () => {
-        state.mode = button.dataset.mode;
-        for (const other of sheet.querySelectorAll('[data-mode]')) {
-          other.setAttribute('aria-pressed', String(other.dataset.mode === state.mode));
-        }
-        for (const panel of sheet.querySelectorAll('[data-panel]')) {
-          panel.hidden = panel.dataset.panel !== state.mode;
-        }
+        setStep(button.dataset.goto);
+        sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
     for (const button of sheet.querySelectorAll('[data-toggle]')) {
@@ -890,6 +1023,8 @@ const STORE_KEY = 'ftcdash.scout.v1';
         syncPanel(phase);
       });
     }
+    sheet.querySelector('[data-nav="back"]').addEventListener('click', () => stepShift(-1));
+    sheet.querySelector('[data-nav="next"]').addEventListener('click', () => stepShift(1));
     sheet.querySelector('[data-save]').addEventListener('click', save);
     for (const toggle of sheet.querySelectorAll('[data-startmap-toggle]')) {
       toggle.addEventListener('click', () => {
@@ -904,23 +1039,82 @@ const STORE_KEY = 'ftcdash.scout.v1';
     }
   }
 
-  /** Pushes the state back into one panel: counts, pressed states, the undo button. */
+  function setStep(key) {
+    if (!STEPS.some((step) => step.key === key)) return;
+    state.step = key;
+    for (const button of sheet.querySelectorAll('[data-step]')) {
+      button.setAttribute('aria-selected', String(button.dataset.step === key));
+    }
+    for (const panel of sheet.querySelectorAll('[data-panel]')) {
+      panel.hidden = panel.dataset.panel !== key;
+    }
+    syncAll();
+  }
+
+  function stepShift(delta) {
+    const index = STEPS.findIndex((step) => step.key === state.step);
+    const next = STEPS[index + delta];
+    if (!next) return;
+    setStep(next.key);
+    sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Everything that is not one phase's own controls: the dots on the steps and the nav buttons. */
+  function syncAll() {
+    const index = STEPS.findIndex((step) => step.key === state.step);
+    const back = sheet.querySelector('[data-nav="back"]');
+    const next = sheet.querySelector('[data-nav="next"]');
+    const submit = sheet.querySelector('[data-save]');
+    const last = index === STEPS.length - 1;
+    back.disabled = index <= 0;
+    next.hidden = last;
+    submit.hidden = !last;
+    if (!last) next.textContent = `${STEPS[index + 1].label} \u2192`;
+    syncPanel('auton');
+    syncPanel('teleop');
+    syncDots();
+  }
+
+  /** Which steps have something worth looking at, for the dot on each step button. */
+  function recorded() {
+    const scored = (phase) =>
+      SCHEMA[phase].pairs.some((pair) => state[phase][`${pair.key}Made`] || state[phase][`${pair.key}Missed`]) ||
+      SCHEMA[phase].toggles.some((toggle) => state[phase][toggle.key]) ||
+      Boolean(SCHEMA[phase].rating && state[phase][SCHEMA[phase].rating.key]);
+    const auton = scored('auton');
+    const teleop = scored('teleop');
+    return { setup: Boolean(state.auton.start), auton, teleop, review: auton || teleop };
+  }
+
+  /** A dot on a step that has something in it, so a scout can see what is still empty. */
+  function syncDots() {
+    const filled = recorded();
+    for (const button of sheet.querySelectorAll('[data-step]')) {
+      button.dataset.filled = String(Boolean(filled[button.dataset.step]));
+    }
+  }
+
+  /** Pushes the state back into one phase: counts, pressed states, the undo button. */
   function syncPanel(phase) {
     const spec = SCHEMA[phase];
     for (const toggle of spec.toggles) {
-      const button = sheet.querySelector(`[data-toggle="${phase}:${toggle.key}"]`);
-      if (button) button.setAttribute('aria-pressed', String(Boolean(state[phase][toggle.key])));
+      // The big toggle and its chip on the review card both follow the one value.
+      for (const button of sheet.querySelectorAll(`[data-toggle="${phase}:${toggle.key}"]`)) {
+        button.setAttribute('aria-pressed', String(Boolean(state[phase][toggle.key])));
+      }
     }
     for (const pair of spec.pairs) {
       for (const suffix of ['Made', 'Missed']) {
-        const cell = sheet.querySelector(`[data-count="${phase}:${pair.key}${suffix}"]`);
-        if (cell) cell.textContent = String(state[phase][`${pair.key}${suffix}`] ?? 0);
+        for (const cell of sheet.querySelectorAll(`[data-count="${phase}:${pair.key}${suffix}"]`)) {
+          cell.textContent = String(state[phase][`${pair.key}${suffix}`] ?? 0);
+        }
       }
     }
     if (spec.start) {
       for (const start of SCHEMA.starts) {
-        const button = sheet.querySelector(`[data-start="${phase}:${start.key}"]`);
-        if (button) button.setAttribute('aria-pressed', String(state[phase].start === start.key));
+        for (const button of sheet.querySelectorAll(`[data-start="${phase}:${start.key}"]`)) {
+          button.setAttribute('aria-pressed', String(state[phase].start === start.key));
+        }
       }
       // The head keeps the choice visible while the map is collapsed.
       const chosen = SCHEMA.starts.find((start) => start.key === state[phase].start);
@@ -934,11 +1128,13 @@ const STORE_KEY = 'ftcdash.scout.v1';
       }
     }
     if (spec.count) {
-      const cell = sheet.querySelector(`[data-count-value="${phase}:${spec.count.key}"]`);
-      if (cell) cell.textContent = String(state[phase][spec.count.key] ?? 0);
+      for (const cell of sheet.querySelectorAll(`[data-count-value="${phase}:${spec.count.key}"]`)) {
+        cell.textContent = String(state[phase][spec.count.key] ?? 0);
+      }
     }
     const undo = sheet.querySelector(`[data-undo="${phase}"]`);
     if (undo) undo.disabled = state.history[phase].length === 0;
+    syncDots();
   }
 
   // ---------- saving ----------
@@ -951,9 +1147,9 @@ const STORE_KEY = 'ftcdash.scout.v1';
     store.scout = scout;
     remember();
 
-    if (!state.touched.auton && !state.touched.teleop && notes === '') {
+    if (!state.touched.auton && !state.touched.teleop && !state.teleop.fouls && notes === '') {
       status.className = 'status status--bad';
-      status.textContent = 'Nothing recorded yet — tap Make or Miss at least once.';
+      status.textContent = 'Nothing recorded yet — open Auton or Teleop and tap Make or Miss at least once.';
       return;
     }
 

@@ -624,17 +624,25 @@ URL.
    (Red Two stays Red Two), because that is the same job on the next field.
 3. **Robot** — the four robots of that match, with alliance, station, name and the robot photo from the
    shared asset library. Robots that already have a report are ticked.
-4. **The form** — a mode toggle between **Auton** and **Teleop**, big Make/Miss targets per artifact
-   (one tap each, with **Undo** for the last mis-tap), the toggles and ratings for that phase, notes,
-   and an optional scout name that the phone remembers. The auton **start position** is a mini map of the
-   field — backstage across the top, audience along the bottom, so a tap lands on BW/BE/AW/AE — which
-   collapses to a one-line summary when screen space is short (the choice is remembered). **Save** writes
-   the report; the page then moves to the next robot in the match that has no report yet.
+4. **The form** — four steps, one duty each, with **Back** / **Next** under the card and a dot on every
+   step that already holds something:
+   - **Setup** — the auton **start position** on a mini map of the field: backstage across the top,
+     audience along the bottom, so a tap lands on BW/BE/AW/AE. It collapses to a one-line summary when
+     screen space is short (the choice is remembered).
+   - **Auton** — big Make/Miss targets per artifact (one tap each, with **Undo** for the last mis-tap),
+     then the Leave and Park toggles.
+   - **Teleop** — the same Make/Miss targets, the Park toggle and the Defense rating.
+   - **Review** — the card as it will be sent: every count with its own **−**/**+**, every toggle and the
+     start position as a chip you can change in place, plus **Penalties**, the notes and the optional scout
+     name the phone remembers. Each block has a button that jumps back to its step for the big buttons.
+     **Submit report** writes it; the page then moves to the next robot in the match that has no report.
 
 | Phase | Fields |
 |---|---|
-| Auton | Leave, Park, start position (tap the mini map: BW/BE/AW/AE), Pollen made/missed, Nectar made/missed |
-| Teleop | Pollen made/missed, Nectar made/missed, Park, Defense (1–5), Fouls |
+| Setup | Start position (tap the mini map: BW/BE/AW/AE) |
+| Auton | Pollen made/missed, Nectar made/missed, Leave, Park |
+| Teleop | Pollen made/missed, Nectar made/missed, Park, Defense (1–5) |
+| Review | Start, both phases (editable), Penalties, notes, scout name |
 
 The field list lives in `public/scouting/lib.php` (`fsc_schema()`) and is handed to the page as JSON, so
 adding a counter or a toggle there changes the form *and* what the server accepts — nothing else needs
@@ -646,7 +654,7 @@ clamped server-side (0–99 for counters, 1–5 for defense) and unknown keys ar
 the dashboard header uses, so a team number finds its events too), and every team in it is listed with
 its logo, number and name, the same OPR the event page shows (auto / teleop / total) and the scouted
 averages — leave and park rates, the most common start position, Pollen and Nectar made/missed per
-report, park rate, defense and fouls. Averages are per phase: a report that only filled teleop cannot
+report, park rate, defense and penalties. Averages are per phase: a report that only filled teleop cannot
 dilute the auton numbers.
 
 - **Auton / Teleop / Both** picks which phase's columns to show; *Both* puts the ten of them side by

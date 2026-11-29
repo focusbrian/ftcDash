@@ -72,7 +72,7 @@ function fsc_schema(): array
                 ['key' => 'nectar', 'label' => 'Nectar'],
             ],
             'rating' => ['key' => 'defense', 'label' => 'Defense', 'max' => 5],
-            'count' => ['key' => 'fouls', 'label' => 'Fouls'],
+            'count' => ['key' => 'fouls', 'label' => 'Penalties'],
             'start' => false,
         ],
     ];
