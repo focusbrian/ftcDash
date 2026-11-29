@@ -624,11 +624,15 @@ URL.
    (Red Two stays Red Two), because that is the same job on the next field.
 3. **Robot** — the four robots of that match, with alliance, station, name and the robot photo from the
    shared asset library. Robots that already have a report are ticked.
-4. **The form** — four steps, one duty each, with **Back** / **Next** under the card and a dot on every
-   step that already holds something:
+4. **The form** — as soon as a robot is chosen, the event, match and robot pickers fold into one bar
+   (`USMISOQ · Q1 · Red One` over `7085 F.L.A.G. Fight Like a Girl`, coloured by alliance) that keeps the
+   match **−**/**+**. **Change** on that bar brings the pickers and the robot grid back; choosing a robot
+   folds them away again, and stepping a match from the bar keeps the station and the fold. The form is
+   four steps, one duty each, with **Back** / **Next** under the card and a dot on every step that
+   already holds something:
    - **Setup** — the auton **start position** on a mini map of the field: backstage across the top,
-     audience along the bottom, so a tap lands on BW/BE/AW/AE. It collapses to a one-line summary when
-     screen space is short (the choice is remembered).
+     audience along the bottom, so a tap lands on BW/BE/AW/AE. It is always open; the corner chosen is
+     shown beside the label.
    - **Auton** — big Make/Miss targets per artifact (one tap each, with **Undo** for the last mis-tap),
      then the Leave and Park toggles.
    - **Teleop** — the same Make/Miss targets, the Park toggle and the Defense rating.

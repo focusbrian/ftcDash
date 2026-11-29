@@ -57,6 +57,23 @@ $eventFromQuery = isset($_GET['event'])
   .banner[hidden] { display:none; }
   /* ---------- pickers ---------- */
   .pickers { display:grid; gap:10px; }
+  .pickers[hidden], .robots[hidden] { display:none; }
+
+  /* Once a robot is picked the pickers and the robot grid fold into this one line. */
+  .crumb { display:flex; gap:6px; }
+  .crumb[hidden] { display:none; }
+  .crumb__open { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px;
+    height:56px; padding:0 12px; text-align:left; cursor:pointer; border-radius:10px;
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text); }
+  .crumb--red .crumb__open { box-shadow:inset 3px 0 0 var(--red); }
+  .crumb--blue .crumb__open { box-shadow:inset 3px 0 0 var(--blue); }
+  .crumb__text { display:grid; gap:1px; min-width:0; flex:1 1 auto; }
+  .crumb__meta { font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--text-faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .crumb__team { font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; }
+  .crumb__change { flex:none; font-size:10px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--accent-strong); }
   .field { display:grid; gap:5px; }
   .field > span { font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
     color:var(--text-faint); }
@@ -92,17 +109,13 @@ $eventFromQuery = isset($_GET['event'])
   /* ---------- start position map ---------- */
   .startmap { display:grid; gap:6px; }
   .startmap__head { display:flex; align-items:center; gap:8px; }
-  .startmap__value { font-family:var(--mono); font-size:11px; color:var(--text-dim); }
-  .startmap__toggle { margin-left:auto; height:26px; padding:0 9px; border-radius:7px;
-    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text-dim);
-    font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
-  .startmap__body { display:none; gap:5px; }
-  .startmap:not(.startmap--shut) .startmap__body { display:grid; }
+  .startmap__value { margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .startmap__body { display:grid; gap:5px; }
   .startmap__wall { font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
     color:var(--text-faint); text-align:center; }
   .startmap__field { position:relative; display:grid; grid-template-columns:1fr 1fr;
     grid-template-rows:1fr 1fr; gap:5px; padding:7px; width:100%; justify-self:center;
-    aspect-ratio:12/11; max-height:260px;
+    aspect-ratio:12/11; max-height:320px;
     border-radius:10px; border:1px solid var(--line-strong);
     background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.16)); }
   .startmap__zone { display:grid; place-items:center; gap:1px; padding:4px; border-radius:8px;
@@ -220,10 +233,10 @@ $eventFromQuery = isset($_GET['event'])
   .counter__label { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
     color:var(--text-dim); }
   .hits { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .hit { display:grid; gap:2px; place-items:center; padding:10px 6px; min-height:78px;
+  .hit { display:grid; gap:2px; place-items:center; padding:14px 6px; min-height:104px;
     border-radius:12px; cursor:pointer; font-size:12px; font-weight:800; letter-spacing:.1em;
     text-transform:uppercase; }
-  .hit b { font-family:var(--mono); font-size:26px; font-weight:700; letter-spacing:0; }
+  .hit b { font-family:var(--mono); font-size:32px; font-weight:700; letter-spacing:0; }
   .hit--make { border:1px solid var(--make-line); background:rgba(47,125,79,.3); color:#d7f5e3; }
   .hit--make:active { background:rgba(47,125,79,.6); }
   .hit--miss { border:1px solid var(--miss-line); background:rgba(138,52,56,.28); color:#ffd9dc; }
@@ -271,7 +284,19 @@ $eventFromQuery = isset($_GET['event'])
 <main>
   <p class="banner" id="banner" hidden></p>
 
-  <section class="pickers">
+  <section class="crumb" id="crumb" hidden aria-label="Match and robot">
+    <button type="button" class="crumb__open" id="crumb-open" aria-label="Change the event, match or robot">
+      <span class="crumb__text">
+        <span class="crumb__meta" id="crumb-meta">—</span>
+        <span class="crumb__team" id="crumb-team">—</span>
+      </span>
+      <span class="crumb__change">Change</span>
+    </button>
+    <button type="button" class="stepper" id="crumb-prev" aria-label="Previous match" disabled>&minus;</button>
+    <button type="button" class="stepper" id="crumb-next" aria-label="Next match" disabled>+</button>
+  </section>
+
+  <section class="pickers" id="pickers">
     <div class="field field--search">
       <span>Event</span>
       <input id="event-search" type="search" autocomplete="off" spellcheck="false" role="combobox"
@@ -316,6 +341,13 @@ const STORE_KEY = 'ftcdash.scout.v1';
   const matchNext = document.getElementById('match-next');
   const robotsBox = document.getElementById('robots');
   const sheet = document.getElementById('sheet');
+  const pickers = document.getElementById('pickers');
+  const crumb = document.getElementById('crumb');
+  const crumbOpen = document.getElementById('crumb-open');
+  const crumbMeta = document.getElementById('crumb-meta');
+  const crumbTeam = document.getElementById('crumb-team');
+  const crumbPrev = document.getElementById('crumb-prev');
+  const crumbNext = document.getElementById('crumb-next');
 
   /** What the page remembers between visits: the event, the match, and the scout's name. */
   const store = (() => {
@@ -360,6 +392,9 @@ const STORE_KEY = 'ftcdash.scout.v1';
     level: 'Quals',
     team: null,
     alliance: '',
+    station: '',
+    stationName: '',
+    picking: false,
     step: 'setup',
     auton: blank('auton'),
     teleop: blank('teleop'),
@@ -537,6 +572,7 @@ const STORE_KEY = 'ftcdash.scout.v1';
     state.match = null;
     state.team = null;
     sheet.hidden = true;
+    syncPicks();
     eventSearch.value = eventLabel(code, state.eventName);
     robotsBox.innerHTML = '<p class="robots__empty">Loading the teams…</p>';
     matchSelect.innerHTML = '<option>Loading matches…</option>';
@@ -629,12 +665,16 @@ const STORE_KEY = 'ftcdash.scout.v1';
     selectMatch(Number(wanted));
   }
 
-  /** The stepper's ends decide whether its arrows do anything. */
+  /** The stepper's ends decide whether its arrows do anything — in the pickers and in the crumb. */
   function syncMatchStepper() {
     const index = matchSelect.selectedIndex;
     const last = matchSelect.options.length - 1;
-    matchPrev.disabled = matchSelect.disabled || index <= 0;
-    matchNext.disabled = matchSelect.disabled || index < 0 || index >= last;
+    const back = matchSelect.disabled || index <= 0;
+    const forward = matchSelect.disabled || index < 0 || index >= last;
+    matchPrev.disabled = back;
+    matchNext.disabled = forward;
+    crumbPrev.disabled = back;
+    crumbNext.disabled = forward;
   }
 
   /** Walks the schedule one match at a time, which is how a scout moves down a field. */
@@ -646,6 +686,24 @@ const STORE_KEY = 'ftcdash.scout.v1';
     selectMatch(Number(next.value));
   }
 
+  /**
+   * The pickers and the robot grid take a lot of a phone's screen, and once a robot is chosen they are
+   * only needed again to change something. So they fold into one line that keeps the match stepper.
+   */
+  function syncPicks() {
+    const folded = Boolean(state.team) && !state.picking;
+    crumb.hidden = !folded;
+    pickers.hidden = folded;
+    robotsBox.hidden = folded;
+    if (!folded) return;
+    crumbMeta.textContent = `${state.event || '—'} · ${matchLabel()} · ${state.alliance || '—'} ${
+      state.stationName || ''
+    }`.trim();
+    crumbTeam.textContent = `${state.team} ${teamName(state.team)}`.trim();
+    crumb.classList.toggle('crumb--red', state.alliance === 'Red');
+    crumb.classList.toggle('crumb--blue', state.alliance === 'Blue');
+  }
+
   function selectMatch(matchNum) {
     const match = state.matches.find((entry) => entry.matchNum === matchNum);
     state.match = match ? match.matchNum : null;
@@ -654,6 +712,8 @@ const STORE_KEY = 'ftcdash.scout.v1';
       store.match = match.matchNum;
       remember();
     }
+    // Choosing a match from the folded bar leaves the form as it is, robot and all.
+    const keepPicking = state.picking;
     state.team = null;
     sheet.hidden = true;
     drawRobots();
@@ -662,7 +722,11 @@ const STORE_KEY = 'ftcdash.scout.v1';
     const same = state.station
       ? match?.teams?.find((entry) => stationKey(entry) === state.station && entry.teamNumber)
       : null;
-    if (same) selectRobot(same, { scroll: false });
+    if (same) {
+      selectRobot(same, { scroll: false });
+      state.picking = keepPicking;
+    }
+    syncPicks();
   }
 
   /** `Red:2` — the station a robot occupies, which survives a change of match. */
@@ -717,11 +781,21 @@ const STORE_KEY = 'ftcdash.scout.v1';
   ];
 
   // ---------- the form ----------
+  /** The API gives the station as "One"…"Four" or as 1…4, depending on the query, so accept both. */
+  const stationName = (station) => {
+    const numeric = Number(station);
+    return Number.isFinite(numeric) && numeric > 0
+      ? ['One', 'Two', 'Three', 'Four'][numeric - 1] ?? ''
+      : String(station ?? '');
+  };
+
   function selectRobot(entry, options = {}) {
     state.team = entry.teamNumber;
     state.alliance = entry.alliance ?? '';
+    state.stationName = stationName(entry.station);
     // Remembered past this match: the next one puts the scout back on the same station.
     state.station = stationKey(entry);
+    state.picking = false;
     state.auton = blank('auton');
     state.teleop = blank('teleop');
     state.touched = { auton: false, teleop: false };
@@ -729,6 +803,7 @@ const STORE_KEY = 'ftcdash.scout.v1';
     state.step = 'setup';
     drawSheet();
     sheet.hidden = false;
+    syncPicks();
     if (options.scroll !== false) sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
     for (const button of robotsBox.children) button.classList.remove('robot--on');
     const index = [...robotsBox.children].findIndex((child) => child.querySelector('.robot__num')?.textContent === String(state.team));
@@ -788,12 +863,10 @@ const STORE_KEY = 'ftcdash.scout.v1';
   function startPanelHtml() {
     return `<div class="panel" data-panel="setup" ${state.step === 'setup' ? '' : 'hidden'}>
         <div class="panel__head"><span>Setup</span></div>
-        <div class="startmap${store.mapShut ? ' startmap--shut' : ''}" data-startmap>
+        <div class="startmap">
           <div class="startmap__head">
             <span class="group-label">Start position</span>
             <span class="startmap__value" data-start-value="auton">—</span>
-            <button type="button" class="startmap__toggle" data-startmap-toggle
-              aria-expanded="${store.mapShut ? 'false' : 'true'}">${store.mapShut ? 'Show map' : 'Hide map'}</button>
           </div>
           <div class="startmap__body">
             <span class="startmap__wall">Backstage</span>
@@ -1026,17 +1099,6 @@ const STORE_KEY = 'ftcdash.scout.v1';
     sheet.querySelector('[data-nav="back"]').addEventListener('click', () => stepShift(-1));
     sheet.querySelector('[data-nav="next"]').addEventListener('click', () => stepShift(1));
     sheet.querySelector('[data-save]').addEventListener('click', save);
-    for (const toggle of sheet.querySelectorAll('[data-startmap-toggle]')) {
-      toggle.addEventListener('click', () => {
-        const map = toggle.closest('[data-startmap]');
-        if (!map) return;
-        const shut = map.classList.toggle('startmap--shut');
-        toggle.textContent = shut ? 'Show map' : 'Hide map';
-        toggle.setAttribute('aria-expanded', String(!shut));
-        store.mapShut = shut;
-        remember();
-      });
-    }
   }
 
   function setStep(key) {
@@ -1206,6 +1268,8 @@ const STORE_KEY = 'ftcdash.scout.v1';
       selectRobot(next);
     } else {
       sheet.hidden = true;
+      state.team = null;
+      syncPicks();
       say(`${matchLabel()} is fully scouted. Pick the next match.`);
     }
   }
@@ -1216,6 +1280,13 @@ const STORE_KEY = 'ftcdash.scout.v1';
   });
   matchPrev.addEventListener('click', () => stepMatch(-1));
   matchNext.addEventListener('click', () => stepMatch(1));
+  crumbPrev.addEventListener('click', () => stepMatch(-1));
+  crumbNext.addEventListener('click', () => stepMatch(1));
+  crumbOpen.addEventListener('click', () => {
+    state.picking = true;
+    syncPicks();
+    pickers.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   (async () => {
     try {
