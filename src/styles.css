@@ -3112,9 +3112,18 @@ select {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-/* Crossing a team off during alliance selection: struck through, and quiet rather than hidden. */
+/* Crossing a team off during alliance selection: the row sinks into the dark and is struck
+   through, so the robots still in the running are the ones the eye lands on. */
 .scout__row--drafted {
-  opacity: 0.45;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.scout__row--drafted:hover {
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.scout__row--drafted > * {
+  opacity: 0.4;
 }
 
 .scout__row--drafted .scout__number,
@@ -3123,7 +3132,7 @@ select {
 }
 
 .scout__row--drafted .scout__logo {
-  filter: grayscale(1);
+  filter: grayscale(1) brightness(0.7);
 }
 
 .scout__table tbody th,

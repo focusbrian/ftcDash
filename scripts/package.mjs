@@ -28,10 +28,11 @@ const LEGACY_BUNDLES = [
   'index-6IMxy0BL.js',
   'index-La4ORkgL.js',
   'index-WEGDlOnr.js',
+  'index-B8nyX3NE.js',
 ];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
-const LEGACY_STYLES = ['index-DFPNDh6-.css'];
+const LEGACY_STYLES = ['index-DFPNDh6-.css', 'index-BkuaOjVe.css'];
 
 function arg(name) {
   const hit = process.argv.find((value) => value.startsWith(`--${name}=`));
