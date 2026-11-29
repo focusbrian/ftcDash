@@ -3258,6 +3258,8 @@ select {
   gap: 16px;
   padding: 16px 18px 20px;
   box-shadow: inset 2px 0 0 var(--accent);
+  /* The detail lives in a table cell that right-aligns numbers; its own text reads left to right. */
+  text-align: left;
 }
 
 .scout__drawer-head {
@@ -3335,14 +3337,11 @@ select {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
-.scout__drawer-lists {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 18px;
-}
-
-.scout__drawer-lists h3 {
-  margin: 0 0 6px;
+.scout__drawer-block h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -3350,14 +3349,154 @@ select {
   color: var(--text-dim);
 }
 
-.scout__drawer-facts {
+.scout__avg-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-faint);
+}
+
+/* The averages: one card per phase, tiles for the flags and a made/missed bar per artifact. */
+.scout__avg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.scout__avg-phase {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.scout__avg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.scout__avg-head h4 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.scout__avg-head span {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.scout__avg-tiles {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.scout__avg-tiles > div {
+  display: grid;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.scout__avg-tiles dt {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.scout__avg-tiles dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scout__avg-tile--wide {
+  grid-column: span 2;
+}
+
+.scout__shot-list {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 6px;
+  gap: 10px;
+}
+
+/* Label, bar, share on one line; the per-report numbers sit quietly underneath. */
+.scout__shot {
+  display: grid;
+  grid-template-columns: minmax(52px, auto) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label track acc'
+    'nums nums nums';
+  align-items: center;
+  gap: 3px 8px;
+}
+
+.scout__shot-label {
+  grid-area: label;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.scout__shot-track {
+  grid-area: track;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  /* What was missed is the track under what was made. */
+  background: rgba(223, 95, 107, 0.34);
+}
+
+.scout__shot-made {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.scout__shot-acc {
+  grid-area: acc;
+  min-width: 34px;
+  font-family: var(--mono);
   font-size: 12px;
-  line-height: 1.55;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text);
+}
+
+.scout__shot-nums {
+  grid-area: nums;
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.scout__shot-nums b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
   color: var(--text-dim);
 }
 

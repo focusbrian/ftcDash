@@ -658,58 +658,155 @@ function TeamDetail({ team, event, asset, summary, reports, onClose, onOpenTeam 
         />
       </div>
 
-      <div className="scout__drawer-lists">
-        <div>
-          <h3>Averages from the reports</h3>
+      <section className="scout__drawer-block">
+        <h3>
+          Averages from the reports{' '}
           {summary && summary.reports > 0 ? (
-            <ul className="scout__drawer-facts">
-              <li>
-                Auton: leave {percent(summary.auton.leave, summary.auton.reports)}, park{' '}
-                {percent(summary.auton.park, summary.auton.reports)}, start{' '}
-                {favouriteStart(summary, START_LABELS) ?? '—'}
+            <span className="scout__avg-meta">
+              {summary.reports} report{summary.reports === 1 ? '' : 's'}
+            </span>
+          ) : null}
+        </h3>
+        {summary && summary.reports > 0 ? (
+          <div className="scout__avg">
+            <article className="scout__avg-phase">
+              <header className="scout__avg-head">
+                <h4>Auton</h4>
+                <span>{reportCount(summary.auton.reports)}</span>
+              </header>
+              <dl className="scout__avg-tiles">
+                <div>
+                  <dt>Leave</dt>
+                  <dd>{percent(summary.auton.leave, summary.auton.reports)}</dd>
+                </div>
+                <div>
+                  <dt>Park</dt>
+                  <dd>{percent(summary.auton.park, summary.auton.reports)}</dd>
+                </div>
+                <div className="scout__avg-tile--wide">
+                  <dt>Start</dt>
+                  <dd>{favouriteStart(summary, START_LABELS) ?? '—'}</dd>
+                </div>
+              </dl>
+              <ul className="scout__shot-list">
+                <ShotBar
+                  label="Pollen"
+                  made={summary.auton.pollenMade}
+                  missed={summary.auton.pollenMissed}
+                  reports={summary.auton.reports}
+                />
+                <ShotBar
+                  label="Nectar"
+                  made={summary.auton.nectarMade}
+                  missed={summary.auton.nectarMissed}
+                  reports={summary.auton.reports}
+                />
+              </ul>
+            </article>
+
+            <article className="scout__avg-phase">
+              <header className="scout__avg-head">
+                <h4>Teleop</h4>
+                <span>{reportCount(summary.teleop.reports)}</span>
+              </header>
+              <dl className="scout__avg-tiles">
+                <div>
+                  <dt>Park</dt>
+                  <dd>{percent(summary.teleop.park, summary.teleop.reports)}</dd>
+                </div>
+                <div>
+                  <dt>Defense</dt>
+                  <dd>{average(summary.teleop.defense, summary.teleop.reports)}</dd>
+                </div>
+                <div>
+                  <dt>Penalties</dt>
+                  <dd>{average(summary.teleop.fouls, summary.teleop.reports)}</dd>
+                </div>
+              </dl>
+              <ul className="scout__shot-list">
+                <ShotBar
+                  label="Pollen"
+                  made={summary.teleop.pollenMade}
+                  missed={summary.teleop.pollenMissed}
+                  reports={summary.teleop.reports}
+                />
+                <ShotBar
+                  label="Nectar"
+                  made={summary.teleop.nectarMade}
+                  missed={summary.teleop.nectarMissed}
+                  reports={summary.teleop.reports}
+                />
+              </ul>
+            </article>
+          </div>
+        ) : (
+          <p className="config__hint">Nothing scouted for this robot yet.</p>
+        )}
+      </section>
+
+      <section className="scout__drawer-block">
+        <h3>Notes</h3>
+        {notes.length === 0 ? (
+          <p className="config__hint">No notes written about {team.teamNumber}.</p>
+        ) : (
+          <ul className="scout__notes">
+            {notes.map((report) => (
+              <li key={report.id}>
+                <span className="scout__notes-meta">
+                  Q{report.match}
+                  {report.scout ? ` · ${report.scout}` : ''}
+                </span>
+                {report.notes}
               </li>
-              <li>
-                Auton pollen {average(summary.auton.pollenMade, summary.auton.reports)} made /{' '}
-                {average(summary.auton.pollenMissed, summary.auton.reports)} missed · nectar{' '}
-                {average(summary.auton.nectarMade, summary.auton.reports)} made /{' '}
-                {average(summary.auton.nectarMissed, summary.auton.reports)} missed
-              </li>
-              <li>
-                Teleop pollen {average(summary.teleop.pollenMade, summary.teleop.reports)} made /{' '}
-                {average(summary.teleop.pollenMissed, summary.teleop.reports)} missed · nectar{' '}
-                {average(summary.teleop.nectarMade, summary.teleop.reports)} made /{' '}
-                {average(summary.teleop.nectarMissed, summary.teleop.reports)} missed
-              </li>
-              <li>
-                Teleop park {percent(summary.teleop.park, summary.teleop.reports)} · defense{' '}
-                {average(summary.teleop.defense, summary.teleop.reports)} · penalties{' '}
-                {average(summary.teleop.fouls, summary.teleop.reports)}
-              </li>
-            </ul>
-          ) : (
-            <p className="config__hint">Nothing scouted for this robot yet.</p>
-          )}
-        </div>
-        <div>
-          <h3>Notes</h3>
-          {notes.length === 0 ? (
-            <p className="config__hint">No notes written about {team.teamNumber}.</p>
-          ) : (
-            <ul className="scout__notes">
-              {notes.map((report) => (
-                <li key={report.id}>
-                  <span className="scout__notes-meta">
-                    Q{report.match}
-                    {report.scout ? ` · ${report.scout}` : ''}
-                  </span>
-                  {report.notes}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
+  );
+}
+
+/** "2 reports" — the count that an average is built on, said once per phase. */
+function reportCount(count: number): string {
+  return `${count} report${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * One artifact per phase: made and missed per report, with a bar of made against missed so the
+ * split lands before the numbers do.
+ */
+function ShotBar({
+  label,
+  made,
+  missed,
+  reports,
+}: {
+  label: string;
+  made: number;
+  missed: number;
+  reports: number;
+}) {
+  const share = accuracy(made, missed);
+  return (
+    <li className="scout__shot">
+      <span className="scout__shot-label">{label}</span>
+      <span
+        className="scout__shot-track"
+        role="img"
+        aria-label={`${label}: ${share === null ? 'nothing attempted' : `${Math.round(share)}% made`}`}
+      >
+        <span className="scout__shot-made" style={{ width: `${share ?? 0}%` }} />
+      </span>
+      <span className="scout__shot-acc">{share === null ? '—' : `${Math.round(share)}%`}</span>
+      <span className="scout__shot-nums">
+        <span>
+          <b>{average(made, reports)}</b> made
+        </span>
+        <span>
+          <b>{average(missed, reports)}</b> missed
+        </span>
+      </span>
+    </li>
   );
 }
 
