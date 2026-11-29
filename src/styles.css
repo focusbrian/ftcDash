@@ -3036,13 +3036,8 @@ select {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 10px 10px;
+  padding: 0;
   text-align: right;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-faint);
   background: var(--bg-panel);
   border-bottom: 1px solid var(--line);
 }
@@ -3050,6 +3045,44 @@ select {
 .scout__table thead th:first-child,
 .scout__table thead th:nth-child(2) {
   text-align: left;
+}
+
+/* A header is a button so any column can sort; the whole cell is the target. */
+.scout__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: inherit;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+.scout__table thead th:first-child .scout__sort,
+.scout__table thead th:nth-child(2) .scout__sort {
+  justify-content: flex-start;
+}
+
+.scout__sort:hover {
+  color: var(--text-dim);
+}
+
+.scout__sort--on {
+  color: var(--accent);
+}
+
+.scout__sort-icon {
+  font-size: 8px;
+  line-height: 1;
+  opacity: 0.8;
 }
 
 .scout__row {
@@ -3073,7 +3106,61 @@ select {
 
 .scout__team {
   text-align: left !important;
-  max-width: 220px;
+  max-width: 240px;
+  padding: 0 !important;
+}
+
+/* The team cell is the row's real button: logo, number and name, no chrome of its own. */
+.scout__open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scout__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.scout__logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.scout__logo--none {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text-faint);
+}
+
+.scout__logo--big {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+}
+
+.scout__logo--big .scout__logo--none {
+  font-size: 11px;
+}
+
+.scout__id {
+  min-width: 0;
 }
 
 .scout__number {
@@ -3089,6 +3176,7 @@ select {
   font-size: 11px;
   font-weight: 400;
   color: var(--text-faint);
+  white-space: nowrap;
 }
 
 .scout__num {
@@ -3102,35 +3190,127 @@ select {
   font-weight: 700;
 }
 
-.scout__expand {
+.scout__table tbody td.scout__num {
   position: relative;
-  min-width: 34px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid var(--line-strong);
-  background: var(--bg-raised);
-  color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 12px;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
 .scout__note-dot {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 7px;
-  height: 7px;
+  top: 4px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent);
 }
 
-.scout__detail td {
-  padding: 10px 14px 14px;
-  background: var(--bg);
-  text-align: left;
+/* ---------- one team, opened from a row ---------- */
+
+.scout__drawer {
+  display: grid;
+  gap: 16px;
+}
+
+.scout__drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scout__drawer-id {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.scout__drawer-id .scout__number {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.scout__drawer-id .scout__name {
+  font-size: 12px;
   white-space: normal;
+}
+
+.scout__drawer-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scout__drawer-top {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.scout__robot {
+  margin: 0;
+}
+
+.scout__robot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.scout__robot figcaption {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.scout__drawer-stats {
+  margin: 0;
+}
+
+/* Over the team page's own grid, so six tiles fit the drawer rather than the page. */
+.scout__drawer .team-page__stats {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+.scout__drawer-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.scout__drawer .team-page__charts {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.scout__drawer-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.scout__drawer-lists h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.scout__drawer-facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
 }
 
 .scout__notes {
@@ -3154,6 +3334,14 @@ select {
 @media (max-width: 620px) {
   .scout__count {
     margin-left: 0;
+  }
+
+  .scout__drawer-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scout__robot img {
+    max-width: 220px;
   }
 }
 

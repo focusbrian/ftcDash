@@ -1,21 +1,50 @@
-import { useEffect, useMemo, useState } from 'react';
-import { accuracy, favouriteStart, type ScoutSummary } from '../api/scouting';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import kitbot from '../assets/kitbot.webp';
+import { Sparkline } from './Sparkline';
 import { EventPicker } from './EventPicker';
+import { accuracy, favouriteStart, type ScoutReport, type ScoutSummary } from '../api/scouting';
 import { useEventData } from '../hooks/useEventData';
 import { useEventList } from '../hooks/useEventList';
 import { useScoutReports } from '../hooks/useScoutReports';
+import { isImageSource, robotForSeason, type AssetStore, type TeamAsset } from '../lib/assets';
 import { pickDefaultEvent } from '../lib/events';
+import { fmtPoints } from '../lib/format';
+import { buildMatchView, type MatchView } from '../lib/model';
+import { rollingOprForTeam } from '../lib/opr';
+import { OPR_COLORS, eventSparkSeries } from '../lib/oprSeries';
 import { defaultSeason, EARLIEST_SEASON } from '../lib/route';
-import type { TeamStrength } from '../types';
+import type { EventData, TeamStrength } from '../types';
 
 interface Props {
   /** The season the app is showing; the view keeps its own copy so it can be changed here. */
   season: number;
+  /** Logos and robot photos, the shared library with this browser's overrides already merged. */
+  assets: AssetStore;
+  /** Opens the team's page in the dashboard, where the season charts and awards live. */
+  onOpenTeam: (teamNumber: number, code: string, season: number) => void;
   onBack: () => void;
   backLabel?: string;
 }
 
-type Mode = 'auton' | 'teleop';
+/** Auton and teleop can be read one at a time, or side by side for a pick list. */
+type Mode = 'auton' | 'teleop' | 'both';
+
+type SortKey =
+  | 'team'
+  | 'rank'
+  | 'oprAuto'
+  | 'oprTeleop'
+  | 'oprTotal'
+  | 'leave'
+  | 'park'
+  | 'start'
+  | 'pollen'
+  | 'nectar'
+  | 'defense'
+  | 'fouls'
+  | 'reports';
+
+type Direction = 'asc' | 'desc';
 
 /** The four start positions, spelled out — the same labels the scouting tool writes. */
 const START_LABELS: Record<string, string> = {
@@ -24,6 +53,8 @@ const START_LABELS: Record<string, string> = {
   be: 'Backstage E',
   bw: 'Backstage W',
 };
+
+const MODE_LABELS: Record<Mode, string> = { auton: 'Auton', teleop: 'Teleop', both: 'Both' };
 
 function one(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -37,30 +68,22 @@ function average(sum: number, count: number): string {
   return count === 0 ? '—' : one(sum / count);
 }
 
-function madeMissed(made: number, missed: number, count: number): { text: string; hint: string } {
-  if (count === 0) return { text: '—', hint: '' };
-  const rate = accuracy(made, missed);
-  return {
-    text: `${average(made, count)} / ${average(missed, count)}`,
-    hint: rate === null ? 'nothing attempted' : `${Math.round(rate)}% made`,
-  };
+function oprTotal(team: TeamStrength): number {
+  return team.hasOpr ? team.oprAuto + team.oprTeleop : Number.NEGATIVE_INFINITY;
 }
 
-/** Teams worth showing first: the ones with an OPR, highest first, then everyone by number. */
-function orderTeams(teams: Map<number, TeamStrength>): TeamStrength[] {
-  return [...teams.values()].sort((a, b) => {
-    const left = a.hasOpr ? a.oprAuto + a.oprTeleop : -1;
-    const right = b.hasOpr ? b.oprAuto + b.oprTeleop : -1;
-    if (left !== right) return right - left;
-    return a.teamNumber - b.teamNumber;
-  });
-}
-
-export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashboard' }: Props) {
+export function ScoutDashboardView({
+  season,
+  assets,
+  onOpenTeam,
+  onBack,
+  backLabel = 'Back to dashboard',
+}: Props) {
   const [seasonState, setSeasonState] = useState(season);
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<Mode>('auton');
-  const [openTeam, setOpenTeam] = useState<number | null>(null);
+  const [sort, setSort] = useState<{ key: SortKey; dir: Direction }>({ key: 'oprTotal', dir: 'desc' });
+  const [selected, setSelected] = useState<number | null>(null);
 
   const { events, loading: eventsLoading, error: eventsError } = useEventList(seasonState);
   const seasons = useMemo(() => {
@@ -82,18 +105,34 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
     code || null,
   );
 
-  const teams = useMemo(() => (event ? orderTeams(event.teams) : []), [event]);
-  const scouted = useMemo(() => [...summaries.values()], [summaries]);
-  const notes = useMemo(
-    () =>
-      reports
-        .filter((report) => report.notes.trim() !== '')
-        .sort((a, b) => b.at.localeCompare(a.at)),
-    [reports],
-  );
+  const reportsFor = (team: number) => reports.filter((report) => report.team === team);
 
-  const notesFor = (team: number) => notes.filter((report) => report.team === team);
+  const sorted = useMemo(() => {
+    const teams = event ? [...event.teams.values()] : [];
+    const factor = sort.dir === 'asc' ? 1 : -1;
+    return teams.sort((left, right) => {
+      const a = sortValue(left, summaries.get(left.teamNumber), sort.key);
+      const b = sortValue(right, summaries.get(right.teamNumber), sort.key);
+      if (typeof a === 'string' || typeof b === 'string') {
+        const order = String(a).localeCompare(String(b));
+        return order !== 0 ? order * factor : left.teamNumber - right.teamNumber;
+      }
+      if (a === b) return left.teamNumber - right.teamNumber;
+      return (a - b) * factor;
+    });
+  }, [event, summaries, sort]);
+
+  const columns = useMemo(() => columnsFor(mode), [mode]);
+  const selectedTeam = selected === null ? null : (event?.teams.get(selected) ?? null);
   const loading = eventLoading || reportLoading;
+
+  const sortBy = (key: SortKey) =>
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+        : // Numbers read best biggest-first; names, ranks and start labels read best from the top.
+          { key, dir: key === 'team' || key === 'start' || key === 'rank' ? 'asc' : 'desc' },
+    );
 
   return (
     <div className="config scout">
@@ -105,7 +144,8 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
             <p className="config__intro">
               What the scouts recorded for each robot, next to the event&rsquo;s OPR. Reports are
               written by the <code>/scouting/</code> tool on the PHP host and read back here; averages
-              only count the reports that filled that phase in.
+              only count the reports that filled that phase in. Click a column to sort, or a row for
+              that robot&rsquo;s photo and charts.
             </p>
           </div>
           <div className="scout__head-actions">
@@ -125,7 +165,7 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
             onSeasonChange={(next) => {
               setSeasonState(next);
               setCode('');
-              setOpenTeam(null);
+              setSelected(null);
             }}
             events={events}
             loading={eventsLoading}
@@ -133,11 +173,11 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
             selectedCode={code || null}
             onSelect={(next) => {
               setCode(next);
-              setOpenTeam(null);
+              setSelected(null);
             }}
           />
           <div className="scout__modes" role="group" aria-label="Which phase to show">
-            {(['auton', 'teleop'] as Mode[]).map((value) => (
+            {(['auton', 'teleop', 'both'] as Mode[]).map((value) => (
               <button
                 key={value}
                 type="button"
@@ -145,14 +185,14 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
                 aria-pressed={value === mode}
                 onClick={() => setMode(value)}
               >
-                {value === 'auton' ? 'Auton' : 'Teleop'}
+                {MODE_LABELS[value]}
               </button>
             ))}
           </div>
           <p className="config__hint scout__count">
-            {eventLoading || reportLoading
+            {loading
               ? 'Loading…'
-              : `${teams.length} teams · ${reports.length} report${reports.length === 1 ? '' : 's'} · ${scouted.length} team${scouted.length === 1 ? '' : 's'} scouted`}
+              : `${sorted.length} teams · ${reports.length} report${reports.length === 1 ? '' : 's'} · ${summaries.size} team${summaries.size === 1 ? '' : 's'} scouted`}
           </p>
         </section>
 
@@ -165,55 +205,101 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
           </p>
         ) : null}
 
+        {selectedTeam && event ? (
+          <TeamDrawer
+            team={selectedTeam}
+            event={event}
+            asset={assets[String(selectedTeam.teamNumber)]}
+            summary={summaries.get(selectedTeam.teamNumber)}
+            reports={reportsFor(selectedTeam.teamNumber)}
+            onClose={() => setSelected(null)}
+            onOpenTeam={() => onOpenTeam(selectedTeam.teamNumber, event.code, event.season)}
+          />
+        ) : null}
+
         {loading && !event ? (
           <p className="config__hint">Loading the event…</p>
-        ) : teams.length === 0 ? (
+        ) : sorted.length === 0 ? (
           <p className="config__hint">This event has no teams yet.</p>
         ) : (
           <section className="config__panel scout__table-wrap">
             <table className="scout__table">
               <thead>
                 <tr>
-                  <th scope="col">Team</th>
-                  <th scope="col">Rank</th>
-                  <th scope="col">OPR A</th>
-                  <th scope="col">OPR T</th>
-                  <th scope="col">OPR Σ</th>
-                  {mode === 'auton' ? (
-                    <>
-                      <th scope="col">Leave</th>
-                      <th scope="col">Park</th>
-                      <th scope="col">Start</th>
-                      <th scope="col">Pollen M / X</th>
-                      <th scope="col">Nectar M / X</th>
-                    </>
-                  ) : (
-                    <>
-                      <th scope="col">Pollen M / X</th>
-                      <th scope="col">Nectar M / X</th>
-                      <th scope="col">Park</th>
-                      <th scope="col">Defense</th>
-                      <th scope="col">Fouls</th>
-                    </>
-                  )}
-                  <th scope="col">Reports</th>
+                  <SortHeader label="Team" column="team" sort={sort} onSort={sortBy} />
+                  <SortHeader label="Rank" column="rank" sort={sort} onSort={sortBy} />
+                  <SortHeader label="OPR A" column="oprAuto" sort={sort} onSort={sortBy} />
+                  <SortHeader label="OPR T" column="oprTeleop" sort={sort} onSort={sortBy} />
+                  <SortHeader label="OPR Σ" column="oprTotal" sort={sort} onSort={sortBy} />
+                  {columns.map((column) => (
+                    <SortHeader
+                      key={column.key}
+                      label={column.label}
+                      column={column.key}
+                      sort={sort}
+                      onSort={sortBy}
+                      title={column.title}
+                    />
+                  ))}
+                  <SortHeader label="Reports" column="reports" sort={sort} onSort={sortBy} />
                 </tr>
               </thead>
               <tbody>
-                {teams.map((team) => {
+                {sorted.map((team) => {
                   const summary = summaries.get(team.teamNumber);
-                  const open = openTeam === team.teamNumber;
-                  const teamNotes = notesFor(team.teamNumber);
+                  const teamReports = reportsFor(team.teamNumber);
+                  const hasNotes = teamReports.some((report) => report.notes.trim() !== '');
+                  const logo = assets[String(team.teamNumber)]?.logo;
+                  const open = selected === team.teamNumber;
                   return (
-                    <TeamRows
+                    <tr
                       key={team.teamNumber}
-                      team={team}
-                      summary={summary}
-                      mode={mode}
-                      open={open}
-                      notes={teamNotes}
-                      onToggle={() => setOpenTeam(open ? null : team.teamNumber)}
-                    />
+                      className={open ? 'scout__row scout__row--open' : 'scout__row'}
+                      onClick={() => setSelected(open ? null : team.teamNumber)}
+                    >
+                      <th scope="row" className="scout__team">
+                        <button
+                          type="button"
+                          className="scout__open"
+                          aria-expanded={open}
+                          onClick={(clickEvent) => {
+                            clickEvent.stopPropagation();
+                            setSelected(open ? null : team.teamNumber);
+                          }}
+                        >
+                          <span className="scout__logo">
+                            {isImageSource(logo) ? (
+                              <img src={logo} alt="" />
+                            ) : (
+                              <span className="scout__logo--none">{team.teamNumber}</span>
+                            )}
+                          </span>
+                          <span className="scout__id">
+                            <span className="scout__number">{team.teamNumber}</span>
+                            <span className="scout__name">{team.name || team.schoolName}</span>
+                          </span>
+                        </button>
+                      </th>
+                      <td className="scout__num">{team.rank ?? '—'}</td>
+                      <td className="scout__num">{team.hasOpr ? one(team.oprAuto) : '—'}</td>
+                      <td className="scout__num">{team.hasOpr ? one(team.oprTeleop) : '—'}</td>
+                      <td className="scout__num scout__num--total">
+                        {team.hasOpr ? one(team.oprAuto + team.oprTeleop) : '—'}
+                      </td>
+                      {columns.map((column) => (
+                        <td
+                          key={column.key}
+                          className="scout__num"
+                          title={column.hint?.(summary) ?? undefined}
+                        >
+                          {column.cell(summary)}
+                        </td>
+                      ))}
+                      <td className="scout__num">
+                        {summary ? summary.reports : '—'}
+                        {hasNotes ? <span className="scout__note-dot" title="has notes" /> : null}
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>
@@ -232,109 +318,351 @@ export function ScoutDashboardView({ season, onBack, backLabel = 'Back to dashbo
   );
 }
 
-interface TeamRowsProps {
-  team: TeamStrength;
-  summary: ScoutSummary | undefined;
-  mode: Mode;
-  open: boolean;
-  notes: { id: string; scout: string; notes: string; at: string; match: number }[];
-  onToggle: () => void;
+interface Column {
+  key: SortKey;
+  label: string;
+  title?: string;
+  cell: (summary: ScoutSummary | undefined) => ReactNode;
+  hint?: (summary: ScoutSummary | undefined) => string;
 }
 
-function TeamRows({ team, summary, mode, open, notes, onToggle }: TeamRowsProps) {
-  const total = team.hasOpr ? team.oprAuto + team.oprTeleop : null;
-  const autonNote = summary && summary.auton.reports > 0;
-  const teleopNote = summary && summary.teleop.reports > 0;
-  const pollen =
-    mode === 'auton'
-      ? madeMissed(summary?.auton.pollenMade ?? 0, summary?.auton.pollenMissed ?? 0, autonNote ? summary.auton.reports : 0)
-      : madeMissed(summary?.teleop.pollenMade ?? 0, summary?.teleop.pollenMissed ?? 0, teleopNote ? summary.teleop.reports : 0);
-  const nectar =
-    mode === 'auton'
-      ? madeMissed(summary?.auton.nectarMade ?? 0, summary?.auton.nectarMissed ?? 0, autonNote ? summary.auton.reports : 0)
-      : madeMissed(summary?.teleop.nectarMade ?? 0, summary?.teleop.nectarMissed ?? 0, teleopNote ? summary.teleop.reports : 0);
+function counterColumn(phase: 'auton' | 'teleop', what: 'pollen' | 'nectar', mode: Mode): Column {
+  const suffix = mode === 'both' ? ` (${phase === 'auton' ? 'A' : 'T'})` : '';
+  return {
+    key: what,
+    label: `${what === 'pollen' ? 'Pollen' : 'Nectar'} M / X${suffix}`,
+    title: `${what === 'pollen' ? 'Pollen' : 'Nectar'} made and missed per ${phase} report`,
+    cell: (summary) => {
+      const block = summary?.[phase];
+      if (!block || block.reports === 0) return '—';
+      return `${average(block[`${what}Made`], block.reports)} / ${average(block[`${what}Missed`], block.reports)}`;
+    },
+    hint: (summary) => {
+      const block = summary?.[phase];
+      if (!block || block.reports === 0) return 'nothing scouted';
+      const rate = accuracy(block[`${what}Made`], block[`${what}Missed`]);
+      return rate === null ? 'nothing attempted' : `${Math.round(rate)}% made`;
+    },
+  };
+}
+
+/**
+ * The phase columns for the current mode. Both phases carry the same counters, so "Both" is the auton
+ * columns followed by the teleop ones, each labelled with the phase it came from.
+ */
+function columnsFor(mode: Mode): Column[] {
+  const auton: Column[] = [
+    {
+      key: 'leave',
+      label: mode === 'both' ? 'Leave (A)' : 'Leave',
+      title: 'Share of auton reports where the robot left the start tile',
+      cell: (summary) =>
+        summary && summary.auton.reports > 0
+          ? percent(summary.auton.leave, summary.auton.reports)
+          : '—',
+    },
+    {
+      key: 'park',
+      label: mode === 'both' ? 'Park (A)' : 'Park',
+      title: 'Share of auton reports where the robot parked',
+      cell: (summary) =>
+        summary && summary.auton.reports > 0 ? percent(summary.auton.park, summary.auton.reports) : '—',
+    },
+    {
+      key: 'start',
+      label: mode === 'both' ? 'Start (A)' : 'Start',
+      title: 'The start position the scouts recorded most',
+      cell: (summary) =>
+        summary && summary.auton.reports > 0 ? (favouriteStart(summary, START_LABELS) ?? '—') : '—',
+    },
+    counterColumn('auton', 'pollen', mode),
+    counterColumn('auton', 'nectar', mode),
+  ];
+  const teleop: Column[] = [
+    counterColumn('teleop', 'pollen', mode),
+    counterColumn('teleop', 'nectar', mode),
+    {
+      key: 'park',
+      label: 'Park (T)',
+      title: 'Share of teleop reports where the robot parked',
+      cell: (summary) =>
+        summary && summary.teleop.reports > 0
+          ? percent(summary.teleop.park, summary.teleop.reports)
+          : '—',
+    },
+    {
+      key: 'defense',
+      label: 'Defense',
+      title: 'Mean defense rating the scouts gave, 1–5',
+      cell: (summary) =>
+        summary && summary.teleop.reports > 0
+          ? average(summary.teleop.defense, summary.teleop.reports)
+          : '—',
+    },
+    {
+      key: 'fouls',
+      label: 'Fouls',
+      title: 'Mean fouls per teleop report',
+      cell: (summary) =>
+        summary && summary.teleop.reports > 0
+          ? average(summary.teleop.fouls, summary.teleop.reports)
+          : '—',
+    },
+  ];
+  if (mode === 'auton') return auton;
+  if (mode === 'teleop') return teleop;
+  return [...auton, ...teleop];
+}
+
+/** Whatever a column sorts by: a number where that means something, a label where it does not. */
+function sortValue(team: TeamStrength, summary: ScoutSummary | undefined, key: SortKey): number | string {
+  const autonReports = summary?.auton.reports ?? 0;
+  const teleopReports = summary?.teleop.reports ?? 0;
+  const nothing = Number.NEGATIVE_INFINITY;
+  switch (key) {
+    case 'team':
+      return team.teamNumber;
+    case 'rank':
+      return team.rank ?? Number.POSITIVE_INFINITY;
+    case 'oprAuto':
+      return team.hasOpr ? team.oprAuto : nothing;
+    case 'oprTeleop':
+      return team.hasOpr ? team.oprTeleop : nothing;
+    case 'oprTotal':
+      return oprTotal(team);
+    case 'leave':
+      return autonReports === 0 || !summary ? nothing : summary.auton.leave / autonReports;
+    case 'park':
+      if (teleopReports > 0 && summary) return summary.teleop.park / teleopReports;
+      if (autonReports > 0 && summary) return summary.auton.park / autonReports;
+      return nothing;
+    case 'start':
+      return (summary && favouriteStart(summary, START_LABELS)) ?? '';
+    case 'pollen':
+      return !summary
+        ? nothing
+        : (summary.auton.pollenMade + summary.teleop.pollenMade) /
+            Math.max(1, autonReports + teleopReports);
+    case 'nectar':
+      return !summary
+        ? nothing
+        : (summary.auton.nectarMade + summary.teleop.nectarMade) /
+            Math.max(1, autonReports + teleopReports);
+    case 'defense':
+      return teleopReports === 0 || !summary ? nothing : summary.teleop.defense / teleopReports;
+    case 'fouls':
+      return teleopReports === 0 || !summary ? nothing : summary.teleop.fouls / teleopReports;
+    case 'reports':
+      return summary?.reports ?? nothing;
+  }
+}
+
+interface SortHeaderProps {
+  label: string;
+  column: SortKey;
+  sort: { key: SortKey; dir: Direction };
+  onSort: (key: SortKey) => void;
+  title?: string;
+}
+
+function SortHeader({ label, column, sort, onSort, title }: SortHeaderProps) {
+  const active = sort.key === column;
+  return (
+    <th scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        className={active ? 'scout__sort scout__sort--on' : 'scout__sort'}
+        title={title ?? `Sort by ${label}`}
+        onClick={() => onSort(column)}
+      >
+        {label}
+        <span className="scout__sort-icon" aria-hidden="true">
+          {active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+interface TeamDrawerProps {
+  team: TeamStrength;
+  event: EventData;
+  asset: TeamAsset | undefined;
+  summary: ScoutSummary | undefined;
+  /** Every report for this robot, notes included. */
+  reports: ScoutReport[];
+  onClose: () => void;
+  onOpenTeam: () => void;
+}
+
+/** One robot in detail: the same photo-and-charts shape as the team page, over scouting data. */
+function TeamDrawer({ team, event, asset, summary, reports, onClose, onOpenTeam }: TeamDrawerProps) {
+  const logo = isImageSource(asset?.logo) ? asset.logo : null;
+  const robot = robotForSeason(asset, event.season);
+  const views = useMemo<MatchView[]>(
+    () => event.matches.map((match) => buildMatchView(match, event.teams)),
+    [event],
+  );
+  const oprPoints = useMemo(() => rollingOprForTeam(views, team.teamNumber), [views, team.teamNumber]);
+  const notes = useMemo(
+    () => reports.filter((report) => report.notes.trim() !== '').sort((a, b) => b.at.localeCompare(a.at)),
+    [reports],
+  );
 
   return (
-    <>
-      <tr className={open ? 'scout__row scout__row--open' : 'scout__row'} onClick={onToggle}>
-        <th scope="row" className="scout__team">
+    <section
+      className="config__panel scout__drawer"
+      aria-label={`Team ${team.teamNumber} scouting detail`}
+    >
+      <header className="scout__drawer-head">
+        <span className="scout__logo scout__logo--big">
+          {logo ? <img src={logo} alt="" /> : <span className="scout__logo--none">{team.teamNumber}</span>}
+        </span>
+        <div className="scout__drawer-id">
           <span className="scout__number">{team.teamNumber}</span>
-          <span className="scout__name">{team.name || team.schoolName}</span>
-        </th>
-        <td>{team.rank ?? '—'}</td>
-        <td className="scout__num">{team.hasOpr ? one(team.oprAuto) : '—'}</td>
-        <td className="scout__num">{team.hasOpr ? one(team.oprTeleop) : '—'}</td>
-        <td className="scout__num scout__num--total">{total === null ? '—' : one(total)}</td>
-        {mode === 'auton' ? (
-          <>
-            <td className="scout__num">{autonNote ? percent(summary.auton.leave, summary.auton.reports) : '—'}</td>
-            <td className="scout__num">{autonNote ? percent(summary.auton.park, summary.auton.reports) : '—'}</td>
-            <td>{autonNote ? (favouriteStart(summary, START_LABELS) ?? '—') : '—'}</td>
-            <td className="scout__num" title={pollen.hint}>
-              {pollen.text}
-            </td>
-            <td className="scout__num" title={nectar.hint}>
-              {nectar.text}
-            </td>
-          </>
-        ) : (
-          <>
-            <td className="scout__num" title={pollen.hint}>
-              {pollen.text}
-            </td>
-            <td className="scout__num" title={nectar.hint}>
-              {nectar.text}
-            </td>
-            <td className="scout__num">
-              {teleopNote ? percent(summary.teleop.park, summary.teleop.reports) : '—'}
-            </td>
-            <td className="scout__num">
-              {teleopNote ? average(summary.teleop.defense, summary.teleop.reports) : '—'}
-            </td>
-            <td className="scout__num">
-              {teleopNote ? average(summary.teleop.fouls, summary.teleop.reports) : '—'}
-            </td>
-          </>
-        )}
-        <td className="scout__num">
+          <span className="scout__name">{team.name || 'Unknown team'}</span>
+          {team.schoolName ? <span className="scout__name">{team.schoolName}</span> : null}
+        </div>
+        <div className="scout__drawer-actions">
+          <button type="button" className="button button--ghost button--small" onClick={onOpenTeam}>
+            Full team page →
+          </button>
           <button
             type="button"
-            className="scout__expand"
-            aria-expanded={open}
-            aria-label={`${open ? 'Hide' : 'Show'} notes for ${team.teamNumber}`}
-            onClick={(clickEvent) => {
-              clickEvent.stopPropagation();
-              onToggle();
-            }}
+            className="button button--ghost button--small"
+            onClick={onClose}
+            aria-label="Close the team detail"
           >
-            {summary ? summary.reports : '—'}
-            {notes.length > 0 ? <span className="scout__note-dot" title={`${notes.length} notes`} /> : null}
+            ✕
           </button>
-        </td>
-      </tr>
-      {open ? (
-        <tr className="scout__detail">
-          <td colSpan={11}>
-            {notes.length === 0 ? (
-              <p className="config__hint">
-                Nothing written about {team.teamNumber} yet — {summary ? `${summary.reports} report${summary.reports === 1 ? '' : 's'}` : 'no reports'}.
-              </p>
-            ) : (
-              <ul className="scout__notes">
-                {notes.map((report) => (
-                  <li key={report.id}>
-                    <span className="scout__notes-meta">
-                      M{report.match}
-                      {report.scout ? ` · ${report.scout}` : ''}
-                    </span>
-                    {report.notes}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </td>
-        </tr>
-      ) : null}
-    </>
+        </div>
+      </header>
+
+      <div className="scout__drawer-top">
+        <figure className="scout__robot">
+          <img src={robot ?? kitbot} alt={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet'} />
+          <figcaption>{robot ? `Robot · ${event.season} season` : 'No robot photo yet'}</figcaption>
+        </figure>
+
+        <dl className="team-page__stats scout__drawer-stats">
+          <div>
+            <dt>Rank</dt>
+            <dd>{team.rank === null ? '—' : `#${team.rank}`}</dd>
+          </div>
+          <div>
+            <dt>Rank pts</dt>
+            <dd>{team.rp === null ? '—' : fmtPoints(team.rp)}</dd>
+          </div>
+          <div>
+            <dt>OPR auto</dt>
+            <dd style={{ color: OPR_COLORS.auto }}>{team.hasOpr ? fmtPoints(team.oprAuto) : '—'}</dd>
+          </div>
+          <div>
+            <dt>OPR teleop</dt>
+            <dd style={{ color: OPR_COLORS.teleop }}>
+              {team.hasOpr ? fmtPoints(team.oprTeleop) : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt>OPR total</dt>
+            <dd style={{ color: OPR_COLORS.total }}>
+              {team.hasOpr ? fmtPoints(team.oprAuto + team.oprTeleop) : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt>Reports</dt>
+            <dd>{summary ? summary.reports : '—'}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="team-page__charts scout__drawer-charts">
+        <Sparkline
+          title="OPR this event"
+          caption={`${oprPoints.length} match${oprPoints.length === 1 ? '' : 'es'}`}
+          empty="No qualification matches yet"
+          series={eventSparkSeries(oprPoints)}
+          actionFor={() => null}
+        />
+        <Sparkline
+          title="Scouted per match"
+          caption={
+            summary ? `${summary.reports} report${summary.reports === 1 ? '' : 's'}` : 'nothing scouted'
+          }
+          empty="Nothing scouted for this robot yet"
+          series={scoutSeries(reports)}
+        />
+      </div>
+
+      <div className="scout__drawer-lists">
+        <div>
+          <h3>Averages from the reports</h3>
+          {summary && summary.reports > 0 ? (
+            <ul className="scout__drawer-facts">
+              <li>
+                Auton: leave {percent(summary.auton.leave, summary.auton.reports)}, park{' '}
+                {percent(summary.auton.park, summary.auton.reports)}, start{' '}
+                {favouriteStart(summary, START_LABELS) ?? '—'}
+              </li>
+              <li>
+                Auton pollen {average(summary.auton.pollenMade, summary.auton.reports)} made /{' '}
+                {average(summary.auton.pollenMissed, summary.auton.reports)} missed · nectar{' '}
+                {average(summary.auton.nectarMade, summary.auton.reports)} made /{' '}
+                {average(summary.auton.nectarMissed, summary.auton.reports)} missed
+              </li>
+              <li>
+                Teleop pollen {average(summary.teleop.pollenMade, summary.teleop.reports)} made /{' '}
+                {average(summary.teleop.pollenMissed, summary.teleop.reports)} missed · nectar{' '}
+                {average(summary.teleop.nectarMade, summary.teleop.reports)} made /{' '}
+                {average(summary.teleop.nectarMissed, summary.teleop.reports)} missed
+              </li>
+              <li>
+                Teleop park {percent(summary.teleop.park, summary.teleop.reports)} · defense{' '}
+                {average(summary.teleop.defense, summary.teleop.reports)} · fouls{' '}
+                {average(summary.teleop.fouls, summary.teleop.reports)}
+              </li>
+            </ul>
+          ) : (
+            <p className="config__hint">Nothing scouted for this robot yet.</p>
+          )}
+        </div>
+        <div>
+          <h3>Notes</h3>
+          {notes.length === 0 ? (
+            <p className="config__hint">No notes written about {team.teamNumber}.</p>
+          ) : (
+            <ul className="scout__notes">
+              {notes.map((report) => (
+                <li key={report.id}>
+                  <span className="scout__notes-meta">
+                    Q{report.match}
+                    {report.scout ? ` · ${report.scout}` : ''}
+                  </span>
+                  {report.notes}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
   );
+}
+
+/** The two counters per report, in match order — the shape the team page's charts use. */
+function scoutSeries(reports: ScoutReport[]) {
+  const ordered = [...reports].sort((a, b) => a.match - b.match);
+  const build = (label: string, color: string, value: (report: ScoutReport) => number) => ({
+    label,
+    color,
+    points: ordered.map((report) => ({
+      value: value(report),
+      label: `Q${report.match}`,
+      detail: report.scout ? `scouted by ${report.scout}` : undefined,
+    })),
+  });
+  return [
+    build('Pollen', OPR_COLORS.auto, (report) => report.auton.pollenMade + report.teleop.pollenMade),
+    build('Nectar', OPR_COLORS.teleop, (report) => report.auton.nectarMade + report.teleop.nectarMade),
+  ];
 }

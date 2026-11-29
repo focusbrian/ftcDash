@@ -643,11 +643,21 @@ so several phones can save at once; `data/.htaccess` keeps the file itself off t
 clamped server-side (0–99 for counters, 1–5 for defense) and unknown keys are dropped.
 
 **The dashboard, `#/scouting`** (in the app): pick the season and search for the event (the same picker
-the dashboard header uses, so a team number finds its events too), and every team in it is listed with the
-same OPR the event page shows (auto / teleop / total, highest first) plus the scouted averages — leave
-and park rates, the most common start position, Pollen and Nectar made/missed per report, park rate,
-defense and fouls. Averages are per phase: a report that only filled teleop cannot dilute the auton
-numbers. The **Reports** button opens that team's notes, newest first.
+the dashboard header uses, so a team number finds its events too), and every team in it is listed with
+its logo, number and name, the same OPR the event page shows (auto / teleop / total) and the scouted
+averages — leave and park rates, the most common start position, Pollen and Nectar made/missed per
+report, park rate, defense and fouls. Averages are per phase: a report that only filled teleop cannot
+dilute the auton numbers.
+
+- **Auton / Teleop / Both** picks which phase's columns to show; *Both* puts the ten of them side by
+  side for a pick list, labelled `(A)` and `(T)`.
+- **Any column sorts** — click a header to sort, click again to reverse. OPR, averages and report
+  counts start biggest-first; team number, rank and start position start from the top. Unscouted robots
+  always sink to the bottom rather than counting as zero.
+- **A row opens that robot**: logo, robot photo, the rank and OPR tiles, an *OPR this event* sparkline
+  and a *Scouted per match* sparkline (Pollen and Nectar per report, in match order), the averages in
+  words, and the notes newest-first. **Full team page →** jumps to the dashboard's real team page for
+  the season OPR chart, world/regional rank and awards.
 
 The app reads the reports from `scouting/reports.php`, which is CORS-open and read-only:
 
