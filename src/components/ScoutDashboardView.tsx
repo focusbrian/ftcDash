@@ -17,10 +17,16 @@ import { loadDrafted, saveDrafted } from '../lib/selection';
 import type { EventData, TeamStrength } from '../types';
 
 interface Props {
-  /** The season the app is showing; the view keeps its own copy so it can be changed here. */
+  /** The season the board is showing; the app owns it so the URL can carry it. */
   season: number;
+  /** The event code in the URL, or null when none has been chosen yet. */
+  code: string | null;
   /** Logos and robot photos, the shared library with this browser's overrides already merged. */
   assets: AssetStore;
+  /** A different season: the app keeps it and clears the event. */
+  onSeasonChange: (season: number) => void;
+  /** A different event: the app keeps it, so the URL is refreshable and shareable. */
+  onSelectEvent: (code: string) => void;
   /** Opens the team's page in the dashboard, where the season charts and awards live. */
   onOpenTeam: (teamNumber: number, code: string, season: number) => void;
   onBack: () => void;
@@ -75,38 +81,37 @@ function oprTotal(team: TeamStrength): number {
 
 export function ScoutDashboardView({
   season,
+  code,
   assets,
+  onSeasonChange,
+  onSelectEvent,
   onOpenTeam,
   onBack,
   backLabel = 'Back to dashboard',
 }: Props) {
-  const [seasonState, setSeasonState] = useState(season);
-  const [code, setCode] = useState('');
   const [mode, setMode] = useState<Mode>('auton');
   const [sort, setSort] = useState<{ key: SortKey; dir: Direction }>({ key: 'oprTotal', dir: 'desc' });
   const [selected, setSelected] = useState<number | null>(null);
   const [draft, setDraft] = useState(false);
   const [drafted, setDrafted] = useState<number[]>([]);
 
-  const { events, loading: eventsLoading, error: eventsError } = useEventList(seasonState);
+  const { events, loading: eventsLoading, error: eventsError } = useEventList(season);
   const seasons = useMemo(() => {
-    const latest = Math.max(defaultSeason(), seasonState);
+    const latest = Math.max(defaultSeason(), season);
     const list: number[] = [];
     for (let value = latest; value >= EARLIEST_SEASON; value -= 1) list.push(value);
     return list;
-  }, [seasonState]);
+  }, [season]);
 
   // The event list arrives after the first render, so the default is chosen again once it is here.
   useEffect(() => {
     if (code || events.length === 0) return;
     const picked = pickDefaultEvent(events);
-    if (picked) setCode(picked.code);
-  }, [code, events]);
+    if (picked) onSelectEvent(picked.code);
+  }, [code, events, onSelectEvent]);
 
-  const { data: event, loading: eventLoading, error: eventError } = useEventData(seasonState, code || null);
-  const { reports, summaries, loading: reportLoading, error: reportError, reload } = useScoutReports(
-    code || null,
-  );
+  const { data: event, loading: eventLoading, error: eventError } = useEventData(season, code);
+  const { reports, summaries, loading: reportLoading, error: reportError, reload } = useScoutReports(code);
 
   // The board is per event and kept in the same place the dashboard's alliance selection uses, so
   // crossing a robot off here crosses it off there too.
@@ -192,19 +197,18 @@ export function ScoutDashboardView({
 
         <section className="config__panel scout__controls">
           <EventPicker
-            season={seasonState}
+            season={season}
             seasons={seasons}
             onSeasonChange={(next) => {
-              setSeasonState(next);
-              setCode('');
+              onSeasonChange(next);
               setSelected(null);
             }}
             events={events}
             loading={eventsLoading}
             error={eventsError}
-            selectedCode={code || null}
+            selectedCode={code}
             onSelect={(next) => {
-              setCode(next);
+              onSelectEvent(next);
               setSelected(null);
             }}
           />

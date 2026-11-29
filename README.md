@@ -661,6 +661,10 @@ averages — leave and park rates, the most common start position, Pollen and Ne
 report, park rate, defense and penalties. Averages are per phase: a report that only filled teleop cannot
 dilute the auton numbers.
 
+The chosen season and event live in the URL — `#/2026/scouting` before an event is picked, then
+`#/2026/USMISOQ/scouting` — so a refresh reopens the same board and the link can be sent to another
+scout. Typing either form works; `#/scouting` on its own still opens the board on the current season.
+
 - **Auton / Teleop / Both** picks which phase's columns to show; *Both* puts the ten of them side by
   side for a pick list, labelled `(A)` and `(T)`.
 - **Any column sorts** — click a header to sort, click again to reverse. OPR, averages and report

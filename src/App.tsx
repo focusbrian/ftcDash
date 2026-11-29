@@ -60,13 +60,15 @@ export default function App() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [draftedTeams, setDraftedTeams] = useState<number[]>([]);
   const { events, loading: eventsLoading, error: eventsError } = useEventList(season);
+  // The scouting board loads its own event, and the dashboard is not on screen with it, so the app
+  // does not fetch that event a second time.
   const {
     data: event,
     loading: eventLoading,
     error: eventError,
     reload,
     refresh,
-  } = useEventData(season, code);
+  } = useEventData(season, view === 'scouting' ? null : code);
   const {
     assets,
     error: assetError,
@@ -473,7 +475,10 @@ export default function App() {
       ) : view === 'scouting' ? (
         <ScoutDashboardView
           season={season}
+          code={code}
           assets={effectiveAssets}
+          onSeasonChange={handleSeasonChange}
+          onSelectEvent={handleSelectEvent}
           onOpenTeam={(teamNumber, teamCode, teamSeason) => {
             setSeason(teamSeason);
             setCode(teamCode);

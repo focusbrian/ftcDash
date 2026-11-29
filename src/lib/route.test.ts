@@ -8,6 +8,20 @@ describe('parseRoute', () => {
     expect(route.code).toBeNull();
   });
 
+  it('reads the scouting dashboard for a season', () => {
+    const route = parseRoute('#/2025/scouting');
+    expect(route.view).toBe('scouting');
+    expect(route.season).toBe(2025);
+    expect(route.code).toBeNull();
+  });
+
+  it('reads the scouting dashboard for an event', () => {
+    const route = parseRoute('#/2026/USMISOQ/scouting');
+    expect(route.view).toBe('scouting');
+    expect(route.season).toBe(2026);
+    expect(route.code).toBe('USMISOQ');
+  });
+
   it('still reads an event route', () => {
     const route = parseRoute('#/2026/USMISOQ/m/12/t/10136');
     expect(route.view).toBe('dashboard');
@@ -19,8 +33,14 @@ describe('parseRoute', () => {
 });
 
 describe('buildHash', () => {
-  it('round-trips the scouting dashboard', () => {
-    const route = parseRoute('#/scouting');
-    expect(buildHash(route)).toBe('#/scouting');
+  it('round-trips the scouting dashboard for an event', () => {
+    const route = parseRoute('#/2026/USMISOQ/scouting');
+    expect(buildHash(route)).toBe('#/2026/USMISOQ/scouting');
+  });
+
+  it('keeps the season when the scouting dashboard has no event', () => {
+    const route = parseRoute('#/2025/scouting');
+    expect(buildHash(route)).toBe('#/2025/scouting');
   });
 });
+

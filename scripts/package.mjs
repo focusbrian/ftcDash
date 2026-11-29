@@ -22,7 +22,13 @@ import { fileURLToPath } from 'node:url';
  * tool, which is why a stale page showed no `#/scouting` at all. Drop an entry once the host cache has
  * been purged and no browser is plausibly still holding that page.
  */
-const LEGACY_BUNDLES = ['index-FsUMZYnF.js', 'index-B8b5_PfR.js', 'index-6IMxy0BL.js', 'index-La4ORkgL.js'];
+const LEGACY_BUNDLES = [
+  'index-FsUMZYnF.js',
+  'index-B8b5_PfR.js',
+  'index-6IMxy0BL.js',
+  'index-La4ORkgL.js',
+  'index-WEGDlOnr.js',
+];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
 const LEGACY_STYLES = ['index-DFPNDh6-.css'];
