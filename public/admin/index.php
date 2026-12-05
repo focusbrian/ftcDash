@@ -351,5 +351,16 @@ $editSeason = isset($_GET['season']) && preg_match('/^\d{4}$/', (string) $_GET['
     : ftc_season_now();
 $editEntry = $editTeam !== null && is_array($teams[$editTeam] ?? null) ? $teams[$editTeam] : [];
 
+// Downloading: a link per image sits on its card, and this one bundles the lot. Read only, so a GET
+// is enough, but it still needs the password like everything else here.
+if ($loggedIn && ($_GET['download'] ?? '') === 'all') {
+    try {
+        ftc_send_library_zip($teams);
+    } catch (Throwable $error) {
+        flash($error->getMessage(), 'error');
+        redirect_self();
+    }
+}
+
 require __DIR__ . '/view.php';
 

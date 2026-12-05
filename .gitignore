@@ -11,8 +11,11 @@ ftcdash-*.zip
 public/admin/data/config.php
 public/admin/data/library.json
 public/admin/data/*.tmp
-public/media/*.png
-public/media/*.jpg
+public/media/*.pngpublic/media/*.jpg
 public/media/*.jpeg
 public/media/*.webp
 public/media/*.gif
+
+# Written on the server by /scouting/: the reports are the scouts' own notes, not source.
+public/scouting/data/reports.json
+public/scouting/data/*.tmp

@@ -30,11 +30,12 @@ export const BALL_FLIGHT_SECONDS = 0.45;
 /** R101: a robot fits an 18 in. cube, measured from the floor. */
 export const ROBOT_SIZE = 18;
 export const MIN_SPEED = 6;
-export const MAX_SPEED = 84;
-export const DEFAULT_SPEED = 36;
+/** A BIOBUZZ drivetrain is geared for about 36 in/s, so the slider stops there. */
+export const MAX_SPEED = 36;
+export const DEFAULT_SPEED = 18;
 export const MIN_SHOT_CYCLE = 0.1;
 export const MAX_SHOT_CYCLE = 3;
-export const DEFAULT_SHOT_CYCLE = 0.3;
+export const DEFAULT_SHOT_CYCLE = 2;
 /** A waypoint is capped at one CELL's worth of artifacts. */
 export const MAX_BALLS = 4;
 export const MAX_WAIT = 20;
@@ -306,6 +307,26 @@ export function lerpHeading(from: number, to: number, fraction: number): number 
 /** The direction from one point to another, which is the natural facing for a new waypoint. */
 export function headingBetween(from: Pt, to: Pt): number {
   return normalizeHeading(Math.atan2(to.y - from.y, to.x - from.x));
+}
+
+/**
+ * The facing that looks into the field from wherever the robot is standing: square on to the
+ * nearest wall and pointing away from it. A start waypoint placed against the glass faces inward
+ * rather than at it, and one dropped in the middle of the field keeps the plain 0° facing.
+ */
+export function awayFromNearestWall(p: Pt): number {
+  const walls: { distance: number; heading: number }[] = [
+    { distance: p.x + HALF_FIELD, heading: 0 }, // away from the -x wall
+    { distance: HALF_FIELD - p.x, heading: Math.PI }, // away from the +x wall
+    { distance: p.y + HALF_FIELD, heading: Math.PI / 2 }, // away from the -y wall
+    { distance: HALF_FIELD - p.y, heading: -Math.PI / 2 }, // away from the +y wall
+  ];
+  // Ties keep the earlier wall, so equidistant spots (the centre, a diagonal) still resolve.
+  let best = { distance: Number.POSITIVE_INFINITY, heading: 0 };
+  for (const wall of walls) {
+    if (wall.distance < best.distance - 1e-9) best = wall;
+  }
+  return normalizeHeading(best.heading);
 }
 
 /** Rounds a heading to the nearest multiple of `step` degrees; a step of 0 leaves it alone. */
@@ -730,6 +751,32 @@ export function parseAutoPlan(raw: string | null): AutoPlan {
 
 export function serializeAutoPlan(plan: AutoPlan): string {
   return JSON.stringify(plan, null, 2);
+}
+
+/**
+ * The same plan driven from the other alliance: every path turns 180° about the centre of the field
+ * and moves to the matching robot on the other side (Red 1 ↔ Blue 1, Red 2 ↔ Blue 2), which is what
+ * the mirrored game elements ask for. The robots themselves stay put — a number, speed and cycle
+ * belong to that team, not to the half of the field it happens to drive on.
+ */
+export function mirroredPlan(plan: AutoPlan): AutoPlan {
+  // `-0` is legal but noisy in a saved plan, so a point on an axis keeps a plain zero.
+  const flip = (value: number): number => (value === 0 ? 0 : -value);
+  const mirrorPath = (path: readonly Waypoint[]): Waypoint[] =>
+    path.map((point) => ({
+      ...point,
+      x: flip(point.x),
+      y: flip(point.y),
+      heading: normalizeHeading(point.heading + Math.PI),
+    }));
+
+  const robots = plan.robots.map((robot, slot) => {
+    const half = plan.robots.length / 2;
+    const partner = plan.robots[(slot + half) % plan.robots.length];
+    return partner ? { ...robot, path: mirrorPath(partner.path) } : robot;
+  });
+
+  return { ...plan, robots };
 }
 
 /** Sets when a waypoint is reached by moving the wait before it, which is the only free variable. */

@@ -345,6 +345,10 @@ select {
   gap: 6px;
 }
 
+.settings__options--sources {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .settings__option {
   padding: 6px 4px;
   border-radius: var(--radius-sm);
@@ -3078,6 +3082,577 @@ select {
   font-size: 11px;
 }
 
+/* ---------- scouting dashboard (#/scouting) ---------- */
+
+/* This page is a table of every team, so it uses the whole window rather than the config column. */
+.scout .config__inner {
+  max-width: none;
+}
+
+.scout__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scout__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.scout__modes {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.scout__draft {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.scout__mode {
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.scout__mode--on {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.scout__count {
+  margin: 0 0 4px auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.scout__table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.scout__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.scout__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  text-align: right;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.scout__table thead th:first-child,
+.scout__table thead th:nth-child(2) {
+  text-align: left;
+}
+
+/* A header is a button so any column can sort; the whole cell is the target. */
+.scout__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: inherit;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+.scout__table thead th:first-child .scout__sort,
+.scout__table thead th:nth-child(2) .scout__sort {
+  justify-content: flex-start;
+}
+
+.scout__sort:hover {
+  color: var(--text-dim);
+}
+
+.scout__sort--on {
+  color: var(--accent);
+}
+
+.scout__sort-icon {
+  font-size: 8px;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.scout__row {
+  cursor: pointer;
+}
+
+.scout__row:hover {
+  background: var(--bg-raised-2);
+}
+
+.scout__row--open {
+  background: var(--bg-raised-2);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Crossing a team off during alliance selection: the row sinks into the dark and is struck
+   through, so the robots still in the running are the ones the eye lands on. */
+.scout__row--drafted {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.scout__row--drafted:hover {
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.scout__row--drafted > * {
+  opacity: 0.4;
+}
+
+.scout__row--drafted .scout__number,
+.scout__row--drafted .scout__name {
+  text-decoration: line-through;
+}
+
+.scout__row--drafted .scout__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.scout__table tbody th,
+.scout__table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.scout__team {
+  text-align: left !important;
+  max-width: 240px;
+  padding: 0 !important;
+}
+
+/* The team cell is the row's real button: logo, number and name, no chrome of its own. */
+.scout__open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scout__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.scout__logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.scout__logo--none {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text-faint);
+}
+
+.scout__logo--big {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+}
+
+.scout__logo--big .scout__logo--none {
+  font-size: 11px;
+}
+
+.scout__id {
+  min-width: 0;
+}
+
+.scout__number {
+  display: block;
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+.scout__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.scout__num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.scout__num--total {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.scout__table tbody td.scout__num {
+  position: relative;
+  white-space: nowrap;
+}
+
+.scout__note-dot {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ---------- one team, expanded under its own row ---------- */
+
+.scout__detail td {
+  padding: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  text-align: left;
+  white-space: normal;
+}
+
+.scout__detail-inner {
+  display: grid;
+  gap: 16px;
+  padding: 16px 18px 20px;
+  box-shadow: inset 2px 0 0 var(--accent);
+  /* The detail lives in a table cell that right-aligns numbers; its own text reads left to right. */
+  text-align: left;
+}
+
+.scout__drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scout__drawer-id {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.scout__drawer-id .scout__number {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.scout__drawer-id .scout__name {
+  font-size: 12px;
+  white-space: normal;
+}
+
+.scout__drawer-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scout__drawer-top {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.scout__robot {
+  margin: 0;
+}
+
+.scout__robot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.scout__robot figcaption {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.scout__drawer-stats {
+  margin: 0;
+}
+
+/* Over the team page's own grid, so six tiles fit the drawer rather than the page. */
+.scout__drawer .team-page__stats {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+.scout__drawer-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.scout__drawer .team-page__charts {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.scout__drawer-block h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.scout__avg-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-faint);
+}
+
+/* The averages: one card per phase, tiles for the flags and a made/missed bar per artifact. */
+.scout__avg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.scout__avg-phase {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.scout__avg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.scout__avg-head h4 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.scout__avg-head span {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.scout__avg-tiles {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.scout__avg-tiles > div {
+  display: grid;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.scout__avg-tiles dt {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.scout__avg-tiles dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scout__avg-tile--wide {
+  grid-column: span 2;
+}
+
+.scout__shot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+/* Label, bar, share on one line; the per-report numbers sit quietly underneath. */
+.scout__shot {
+  display: grid;
+  grid-template-columns: minmax(52px, auto) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label track acc'
+    'nums nums nums';
+  align-items: center;
+  gap: 3px 8px;
+}
+
+.scout__shot-label {
+  grid-area: label;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.scout__shot-track {
+  grid-area: track;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  /* What was missed is the track under what was made. */
+  background: rgba(223, 95, 107, 0.34);
+}
+
+.scout__shot-made {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.scout__shot-acc {
+  grid-area: acc;
+  min-width: 34px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text);
+}
+
+.scout__shot-nums {
+  grid-area: nums;
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.scout__shot-nums b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.scout__notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.scout__notes-meta {
+  margin-right: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+@media (max-width: 620px) {
+  .scout__count {
+    margin-left: 0;
+  }
+
+  .scout__drawer-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scout__robot img {
+    max-width: 220px;
+  }
+
+  /* The table is wider than a phone, so an expanded row is pinned to the left as it scrolls. */
+  .scout__detail-inner {
+    position: sticky;
+    left: 0;
+    width: calc(100vw - 48px);
+    max-width: calc(100vw - 48px);
+  }
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 900px) {
@@ -4979,6 +5554,62 @@ select {
   height: 15px;
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+/* The load dialog's alliance filter: a dot and a colour name per button. */
+.autoplan__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.autoplan__filter--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.autoplan__dot--any {
+  background: linear-gradient(90deg, var(--red) 50%, var(--blue) 50%);
+}
+
+.autoplan__modal-search input {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12px;
+}
+
+/* Save mode: the row itself picks a saved auton to write over. */
+.autoplan__auton-choose {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.autoplan__auton-choose:hover .autoplan__auton-name,
+.autoplan__auton-choose:focus-visible .autoplan__auton-name {
+  color: var(--accent-strong);
+}
+
+.autoplan__auton-choose--on {
+  color: var(--accent-strong);
+}
+
+.autoplan__modal-question {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
 }
 
 .autoplan__waypoints {

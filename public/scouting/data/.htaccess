@@ -1,0 +1,9 @@
+# The reports hold notes about other teams' robots, and are read back through reports.php, so nothing
+# in this folder is served directly.
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

@@ -13,6 +13,12 @@ $seasonRobot = is_string($editEntry['robots'][(string) $editSeason] ?? null)
 $allSeasonRobot = is_string($editEntry['robot'] ?? null) ? $editEntry['robot'] : null;
 $robotPath = $seasonRobot ?? $allSeasonRobot;
 $imageUrl = static fn (string $path): string => str_starts_with($path, 'media/') ? '../' . $path : $path;
+// Downloads land as `<team>-logo.png` / `<team>-robot-2026.png` rather than the hashed file on disk.
+$downloadName = static function (string $path, string $team, string $kind, ?int $season): string {
+    $extension = strtolower((string) pathinfo($path, PATHINFO_EXTENSION)) ?: 'png';
+    $suffix = $kind === 'logo' || $season === null ? $kind : $kind . '-' . $season;
+    return $team . '-' . $suffix . '.' . $extension;
+};
 $editorUrl = static fn (string $team, ?int $season = null): string =>
     '?team=' . rawurlencode($team) . ($season === null ? '' : '&season=' . $season);
 $seasonChoicesForEditor = $seasonChoices;
@@ -160,6 +166,86 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   .asset__form { margin:0; }
   .asset__input { display:none; }
   .asset__note { margin:0; font-size:11px; color:var(--warn); }
+  /* The camera button only means something where there is a camera to open. */
+  .asset__camera { display:none; }
+  @media (pointer:coarse) { .asset__camera { display:block; } }
+
+  /* ---------- cropping a photo ---------- */
+  .crop { position:fixed; inset:0; z-index:130; display:grid; place-items:center; padding:16px;
+    overflow:auto; background:rgba(4,7,5,.74); }
+  .crop[hidden] { display:none; }
+  .crop__panel { width:min(430px,100%); display:grid; gap:12px; padding:14px; border-radius:14px;
+    border:1px solid var(--line-strong); background:var(--bg-raised); box-shadow:0 24px 60px #0007; }
+  .crop__head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .crop__title { margin:2px 0 0; font-family:var(--display); font-size:18px; font-weight:600;
+    letter-spacing:.02em; text-transform:uppercase; }
+  /* Drag a window over the photo to choose what uploads. Free shape: a robot is rarely 3:2, and the
+     dashboard draws these with object-fit, so any rectangle is fine. */
+  .crop__stage { position:relative; display:flex; justify-content:center; overflow:hidden;
+    border-radius:10px; border:1px solid var(--line-strong); background:#050706;
+    touch-action:none; cursor:crosshair; }
+  .crop__frame { position:relative; flex:0 0 auto; line-height:0; }
+  .crop__image { position:absolute; inset:0; display:block; width:100%; height:100%;
+    user-select:none; -webkit-user-drag:none; }
+  .crop__image[hidden] { display:none; }
+  .crop__window { position:absolute; border:1px solid var(--accent); cursor:move;
+    touch-action:none; }
+  .crop__window[hidden] { display:none; }
+  /* Everything outside the window is dimmed by a shadow the stage clips. */
+  .crop__window::before { content:''; position:absolute; inset:0;
+    box-shadow:0 0 0 9999px rgba(4,7,5,.6); }
+  .crop__grip { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:3px;
+    border:1px solid #0b0d0c; background:var(--accent); touch-action:none; }
+  .crop__grip--nw { left:0; top:0; cursor:nwse-resize; }
+  .crop__grip--ne { left:100%; top:0; cursor:nesw-resize; }
+  .crop__grip--sw { left:0; top:100%; cursor:nesw-resize; }
+  .crop__grip--se { left:100%; top:100%; cursor:nwse-resize; }
+  .crop__grid { position:absolute; inset:0; pointer-events:none; opacity:.85;
+    background-image:
+      linear-gradient(to right, transparent 33.3%, rgba(255,255,255,.16) 33.3%,
+        rgba(255,255,255,.16) calc(33.3% + 1px), transparent calc(33.3% + 1px),
+        transparent 66.6%, rgba(255,255,255,.16) 66.6%, rgba(255,255,255,.16) calc(66.6% + 1px),
+        transparent calc(66.6% + 1px)),
+      linear-gradient(to bottom, transparent 33.3%, rgba(255,255,255,.16) 33.3%,
+        rgba(255,255,255,.16) calc(33.3% + 1px), transparent calc(33.3% + 1px),
+        transparent 66.6%, rgba(255,255,255,.16) 66.6%, rgba(255,255,255,.16) calc(66.6% + 1px),
+        transparent calc(66.6% + 1px)); }
+  /* Cut out: a checkerboard behind the preview, so transparent really looks transparent. */
+  .crop__stage--cut { background:repeating-conic-gradient(#20261f 0% 25%, #151a14 0% 50%) 0 0/16px 16px; }
+  .crop__cut { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .crop__cut > span:first-child { font-size:10px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .crop__seg { display:inline-flex; gap:6px; }
+  .crop__seg button[aria-pressed="true"] { border-color:var(--accent-line);
+    background:var(--accent-soft); color:var(--text); }
+  .crop__seg button:disabled { opacity:.45; cursor:default; }
+  /* Touch-up brushes: the cut-out is a canvas, so a stroke erases it or paints the photo back. */
+  .crop__brush { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .crop__brush > span:first-child { font-size:10px; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .crop__size { display:flex; align-items:center; gap:8px; margin-left:auto;
+    font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .crop__size input { width:96px; accent-color:var(--accent); }
+  .crop__size input:disabled { opacity:.45; }
+  /* The brush's footprint, so its size is visible before the first stroke. */
+  .crop__brush-ring { position:absolute; border-radius:50%; pointer-events:none;
+    transform:translate(-50%,-50%); border:1px solid #fff;
+    box-shadow:0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5); }
+  .crop__brush-ring[hidden] { display:none; }
+  .crop__model { display:flex; align-items:center; gap:6px; margin-left:auto;
+    font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .crop__model select { height:28px; padding:0 6px; border-radius:var(--radius-sm);
+    border:1px solid var(--line-strong); background:var(--bg-panel); color:var(--text);
+    font-size:11px; letter-spacing:normal; text-transform:none; outline:none; }
+  .crop__model select:focus-visible { border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft); }
+  .crop__status { margin:0; min-height:1.2em; font-size:11px; line-height:1.4;
+    color:var(--text-faint); }
+  .crop__status:empty { display:none; }
+  .crop__hint { margin:0; font-size:11px; line-height:1.5; color:var(--text-faint); }
+  .crop__actions { display:flex; justify-content:flex-end; gap:8px; }
 
   /* ---------- library ---------- */
   .library-card { display:flex; gap:10px; align-items:center; padding:10px;
@@ -322,13 +408,20 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
             <?= $duplicates === 1 ? 'it is' : 'they are' ?> dead.
           </p>
         <?php endif; ?>
+        <?php if ($imageCount > 0): ?>
+          <p class="config__hint">
+            <a class="button button--small button--ghost" href="?download=all">
+              Download all <?= $imageCount ?> image<?= $imageCount === 1 ? '' : 's' ?> (.zip)
+            </a>
+          </p>
+        <?php endif; ?>
       </section>
 
       <section class="config__panel">
         <h2>Team</h2>
         <p class="config__hint">
           Search a team by number or name, then upload, replace or remove its images. Everything is
-          re-encoded and scaled on the server — logos to fit 128 px, robot photos to fit 480 px.
+          re-encoded and scaled on the server — logos to fit 128 px, robot photos to fit 1024 px.
         </p>
 
         <div class="search">
@@ -375,7 +468,19 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                     <?= $logoPath !== null ? 'Replace' : 'Upload' ?>
                   </label>
                 </form>
+                <!-- Phones get a second button that opens the camera; desktop browsers ignore capture. -->
+                <form class="asset__form asset__camera" method="post" enctype="multipart/form-data" data-upload>
+                  <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                  <input type="hidden" name="action" value="upload">
+                  <input type="hidden" name="team" value="<?= h($editTeam) ?>">
+                  <input type="hidden" name="kind" value="logo">
+                  <input class="asset__input" id="logo-camera" type="file" name="logo"
+                         accept="image/*" capture="environment">
+                  <label class="button button--small button--ghost" for="logo-camera">Camera</label>
+                </form>
                 <?php if ($logoPath !== null): ?>
+                  <a class="button button--small button--ghost" href="<?= h($imageUrl($logoPath)) ?>"
+                     download="<?= h($downloadName($logoPath, (string) $editTeam, 'logo', null)) ?>">Download</a>
                   <form class="asset__form" method="post">
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                     <input type="hidden" name="action" value="delete">
@@ -423,7 +528,24 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                     <?= $robotPath !== null ? 'Replace' : 'Upload' ?>
                   </label>
                 </form>
+                <form class="asset__form asset__camera" method="post" enctype="multipart/form-data" data-upload>
+                  <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                  <input type="hidden" name="action" value="upload">
+                  <input type="hidden" name="team" value="<?= h($editTeam) ?>">
+                  <input type="hidden" name="kind" value="robot">
+                  <input type="hidden" name="season" value="<?= h((string) $editSeason) ?>">
+                  <input class="asset__input" id="robot-camera" type="file" name="robot"
+                         accept="image/*" capture="environment">
+                  <label class="button button--small button--ghost" for="robot-camera">Camera</label>
+                </form>
                 <?php if ($robotPath !== null): ?>
+                  <a class="button button--small button--ghost" href="<?= h($imageUrl($robotPath)) ?>"
+                     download="<?= h($downloadName(
+                         $robotPath,
+                         (string) $editTeam,
+                         'robot',
+                         $seasonRobot !== null ? $editSeason : null,
+                     )) ?>">Download</a>
                   <form class="asset__form" method="post">
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                     <input type="hidden" name="action" value="delete">
@@ -491,6 +613,76 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 </main>
 
 <?php if ($loggedIn): ?>
+<!-- Framing a photo before it is sent: a phone shot is mostly background, so the picker is followed
+     by a crop step. Drag a window over the photo (free shape — a robot is rarely any set ratio),
+     move or resize it, then cut the background out of exactly that window. -->
+<div class="crop" data-crop hidden>
+  <div class="crop__panel" role="dialog" aria-modal="true" aria-label="Crop the image">
+    <div class="crop__head">
+      <div>
+        <p class="detail__kicker">Before it uploads</p>
+        <h2 class="crop__title">Crop the image</h2>
+      </div>
+      <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
+    </div>
+    <div class="crop__stage" data-crop-stage>
+      <div class="crop__frame" data-crop-frame>
+        <img class="crop__image" data-crop-image alt="">
+        <canvas class="crop__image" data-crop-cut hidden></canvas>
+        <div class="crop__window" data-crop-window>
+          <span class="crop__grid"></span>
+          <span class="crop__grip crop__grip--nw" data-crop-grip="nw"></span>
+          <span class="crop__grip crop__grip--ne" data-crop-grip="ne"></span>
+          <span class="crop__grip crop__grip--sw" data-crop-grip="sw"></span>
+          <span class="crop__grip crop__grip--se" data-crop-grip="se"></span>
+        </div>
+        <span class="crop__brush-ring" data-crop-ring hidden></span>
+      </div>
+    </div>
+    <div class="crop__cut">
+      <span>Background</span>
+      <span class="crop__seg" role="group" aria-label="Background">
+        <button type="button" class="button button--small button--ghost" data-crop-keep
+                aria-pressed="true">Keep</button>
+        <button type="button" class="button button--small button--ghost" data-crop-cutout
+                aria-pressed="false">Cut out</button>
+      </span>
+      <label class="crop__model">
+        Model
+        <select data-crop-model>
+          <option value="fast">Fast · 4.6 MB</option>
+          <option value="detailed">Detailed · 90 MB</option>
+        </select>
+      </label>
+    </div>
+    <!-- Leaving a patch of background behind is normal, so the result is paintable: the left-over
+         rail or floor goes with the erase brush, and a wheel the model ate comes back with restore. -->
+    <div class="crop__brush">
+      <span>Touch up</span>
+      <span class="crop__seg" role="group" aria-label="Touch-up brush">
+        <button type="button" class="button button--small button--ghost" data-crop-brush="erase"
+                aria-pressed="false" disabled>Erase</button>
+        <button type="button" class="button button--small button--ghost" data-crop-brush="restore"
+                aria-pressed="false" disabled>Restore</button>
+      </span>
+      <label class="crop__size">
+        Size
+        <input type="range" min="12" max="160" step="4" value="48" data-crop-brush-size
+               aria-label="Brush size" disabled>
+      </label>
+    </div>
+    <p class="crop__hint">Drag a window around the robot — the corners resize it, dragging inside
+      moves it, and dragging anywhere else starts a new one. It keeps whatever shape you draw, and only
+      what is inside it gets uploaded. <strong>Cut out</strong> removes the background in the browser
+      and keeps the transparency in the PNG — robot photos default to the detailed 90 MB model because
+      it holds on to motors and wheels, and each model downloads once.</p>
+    <p class="crop__status" data-crop-status role="status"></p>
+    <div class="crop__actions">
+      <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
+      <button type="button" class="button button--small" data-crop-use>Use photo</button>
+    </div>
+  </div>
+</div>
 <script>
 // Team lookup against FTC Scout. Numbers are what the editor works with, so a pick navigates to it.
 (() => {
@@ -648,24 +840,810 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   if (input.value.trim() !== '') schedule();
 })();
 
-// One image per form: picking a file sends it straight away, like the browser-side editor does.
+// One image per form: a picked or photographed file is framed first, then sent straight away, like
+// the browser-side editor does.
 (() => {
   const forms = [...document.querySelectorAll('form[data-upload]')];
-  forms.forEach((form) => {
+  if (forms.length === 0) return;
+
+  /** Puts a file into a form's input and sends it. */
+  const send = (form, file) => {
     const input = form.querySelector('input[type=file]');
     const label = form.querySelector('label.button');
-    if (!input || !label) return;
+    if (!input) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    if (label) label.textContent = 'Uploading…';
+    form.submit();
+  };
 
-    const idle = label.textContent.trim();
-    input.addEventListener('change', () => {
-      if (input.files.length === 0) return;
-      label.textContent = 'Uploading…';
-      form.submit();
+  // ---------- the crop step ----------
+  const overlay = document.querySelector('[data-crop]');
+  const stage = overlay?.querySelector('[data-crop-stage]');
+  const frame = overlay?.querySelector('[data-crop-frame]');
+  const picture = overlay?.querySelector('[data-crop-image]');
+  const cutCanvas = overlay?.querySelector('[data-crop-cut]');
+  const windowBox = overlay?.querySelector('[data-crop-window]');
+  const ring = overlay?.querySelector('[data-crop-ring]');
+  const brushButtons = [...(overlay?.querySelectorAll('[data-crop-brush]') ?? [])];
+  const sizeInput = overlay?.querySelector('[data-crop-brush-size]');
+  const useButton = overlay?.querySelector('[data-crop-use]');
+  const keepButton = overlay?.querySelector('[data-crop-keep]');
+  const cutButton = overlay?.querySelector('[data-crop-cutout]');
+  const status = overlay?.querySelector('[data-crop-status]');
+  const cancels = [...(overlay?.querySelectorAll('[data-crop-cancel]') ?? [])];
+  // The longest edge lib.php keeps anyway, so nothing is resized twice on the way in. Short edges
+  // follow from the window's own shape.
+  const MAX_EDGE = { logo: 128, robot: 1024 };
+  // A window smaller than this is a slip of the finger, not a crop.
+  const MIN_WINDOW = 24;
+  const ALPHA = /^image\/(png|webp|gif|svg\+xml)$/;
+  // Highest resolution the cut-out copy keeps; the robot target is 1024 wide, so this is plenty.
+  const CUT_MAX = 1400;
+  // Absolute, because onnxruntime resolves wasmPaths against its own script URL.
+  const ORT_BASE = new URL('../vendor/ort/', document.baseURI).href;
+  /**
+   * Two models, because they trade size against edge quality: `u2netp` is tiny and quick, while
+   * `isnet-general-use` (the model IMG.LY's package wraps) is 90 MB and noticeably tidier around
+   * thin parts. Both are Apache-2.0. The detailed one is looked for on this host first, so it can be
+   * dropped into public/models/ instead of being fetched from the internet.
+   */
+  const MODELS = {
+    fast: {
+      file: new URL('../models/u2netp.onnx', document.baseURI).href,
+      size: 320,
+      mean: [0.485, 0.456, 0.406],
+      spread: [0.229, 0.224, 0.225],
+    },
+    detailed: {
+      file: new URL('../models/isnet-general-use-fp16.onnx', document.baseURI).href,
+      fallback:
+        'https://huggingface.co/chillenow/isnet-general-use-onnx/resolve/main/isnet-general-use-fp16.onnx',
+      size: 1024,
+      mean: [0.5, 0.5, 0.5],
+      spread: [1, 1, 1],
+    },
+  };
+
+  let job = null;
+  /** One session per model, kept for the life of the page. */
+  const sessions = new Map();
+
+  const setStatus = (text) => {
+    if (status) status.textContent = text;
+  };
+
+  const chosenModel = () => {
+    const key = overlay?.querySelector('[data-crop-model]')?.value ?? 'fast';
+    return { key, config: MODELS[key] ?? MODELS.fast };
+  };
+
+  /**
+   * The pixels 'Use photo' sends: the photo inside the window, or the cut-out of exactly that. With
+   * no window drawn yet there is nothing to crop, so the whole photo goes.
+   */
+  const source = () => {
+    if (!job) return null;
+    const cut = job.showCut && job.cut ? job.cut : null;
+    if (cut) {
+      return { el: cut.canvas, x: 0, y: 0, w: cut.canvas.width, h: cut.canvas.height, cut: true };
+    }
+    const sel = job.sel;
+    if (!sel) return { el: picture, x: 0, y: 0, w: job.width, h: job.height, cut: false };
+    return { el: picture, x: sel.x, y: sel.y, w: sel.w, h: sel.h, cut: false };
+  };
+
+  /** The stage's canvas is a copy of the cut-out, so a brush can paint the cut itself. */
+  const blitCut = () => {
+    const composite = job?.cut?.canvas;
+    if (!composite || !cutCanvas) return;
+    if (cutCanvas.width !== composite.width) cutCanvas.width = composite.width;
+    if (cutCanvas.height !== composite.height) cutCanvas.height = composite.height;
+    const context = cutCanvas.getContext('2d');
+    context.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
+    context.drawImage(composite, 0, 0);
+  };
+
+  /** Fits whatever is showing into the panel, then puts the window back over it. */
+  const render = () => {
+    if (!job || !frame || !stage) return;
+    const cut = job.showCut && job.cut ? job.cut : null;
+    const shown = cut ? cut.canvas : picture;
+    const sourceW = cut ? cut.canvas.width : job.width;
+    const sourceH = cut ? cut.canvas.height : job.height;
+    if (!shown || !sourceW || !sourceH) return;
+    const maxW = Math.max(60, stage.clientWidth || 320);
+    const maxH = Math.max(60, Math.min(window.innerHeight * 0.42, 420));
+    const scale = Math.min(maxW / sourceW, maxH / sourceH);
+    // The window is only placed over the photo, so that is the scale it is kept in.
+    if (!cut) job.fit = scale;
+    frame.style.width = `${Math.max(1, Math.round(sourceW * scale))}px`;
+    frame.style.height = `${Math.max(1, Math.round(sourceH * scale))}px`;
+    if (picture) picture.hidden = Boolean(cut);
+    if (cutCanvas) cutCanvas.hidden = !cut;
+    if (cut) blitCut();
+    placeWindow();
+  };
+
+  /** The window's rectangle, from photo pixels into stage pixels. Hidden until one is drawn. */
+  const placeWindow = () => {
+    if (!job || !windowBox) return;
+    const sel = job.sel;
+    windowBox.hidden = !sel || Boolean(job.showCut && job.cut);
+    if (!sel) return;
+    const unit = job.fit || 1;
+    windowBox.style.left = `${sel.x * unit}px`;
+    windowBox.style.top = `${sel.y * unit}px`;
+    windowBox.style.width = `${Math.max(2, sel.w * unit)}px`;
+    windowBox.style.height = `${Math.max(2, sel.h * unit)}px`;
+  };
+
+  /** A pointer position in photo pixels, so the window survives a stage resize. */
+  const toPhoto = (event) => {
+    const box = frame?.getBoundingClientRect();
+    const unit = job?.fit || 1;
+    if (!box) return { x: 0, y: 0 };
+    return {
+      x: (event.clientX - box.left) / unit,
+      y: (event.clientY - box.top) / unit,
+    };
+  };
+
+  const close = () => {
+    if (!job) return;
+    URL.revokeObjectURL(job.url);
+    job = null;
+    stroke = null;
+    if (overlay) overlay.hidden = true;
+    stage?.classList.remove('crop__stage--cut');
+    syncBrush();
+    setStatus('');
+  };
+
+  // ---------- background removal (u2netp, Apache-2.0, run by onnxruntime-web) ----------
+  const loadRuntime = () =>
+    new Promise((resolve, reject) => {
+      if (window.ort) {
+        resolve(window.ort);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = `${ORT_BASE}ort.wasm.min.js`;
+      script.async = true;
+      script.onload = () =>
+        window.ort ? resolve(window.ort) : reject(new Error('The cut-out runtime did not start.'));
+      script.onerror = () =>
+        reject(new Error('The cut-out runtime could not be downloaded — check the connection.'));
+      document.head.appendChild(script);
     });
 
-    // Dropping onto the card fills that card's input, then uploads it.
+  const loadSession = async (key, config) => {
+    const ort = await loadRuntime();
+    if (!sessions.has(key)) {
+      ort.env.wasm.wasmPaths = ORT_BASE;
+      // The host sends no COOP/COEP headers, so the threaded build would refuse to start.
+      ort.env.wasm.numThreads = 1;
+      ort.env.logLevel = 'error';
+      const promise = (async () => {
+        // Self-hosted first, so a copied-in model never needs the internet.
+        let url = config.file;
+        if (config.fallback) {
+          try {
+            const head = await fetch(url, { method: 'HEAD' });
+            if (!head.ok) url = config.fallback;
+          } catch {
+            url = config.fallback;
+          }
+        }
+        setStatus(
+          url === config.fallback
+            ? 'Downloading the detailed model — 90 MB, once per browser…'
+            : 'Loading the model…',
+        );
+        return ort.InferenceSession.create(url, {
+          executionProviders: ['wasm'],
+          graphOptimizationLevel: 'all',
+        });
+      })().catch((error) => {
+        sessions.delete(key);
+        throw error;
+      });
+      sessions.set(key, promise);
+    }
+    return sessions.get(key);
+  };
+
+  /**
+   * Runs the model over **the window**, letterboxed into the model's square input, and returns just
+   * that window with everything behind the subject knocked out. Feeding the model the window rather
+   * than the whole photo is what keeps cables and thin parts: a 2500 px photo squeezed into 1024 px
+   * loses them, a 900 px window does not.
+   */
+  const cutOut = async (current, key, config) => {
+    const started = performance.now();
+    const rect = current.sel;
+    if (!rect || rect.w < 4 || rect.h < 4) throw new Error('Drag a window over the photo first.');
+    const session = await loadSession(key, config);
+    const ort = window.ort;
+    const scale = Math.min(1, CUT_MAX / Math.max(rect.w, rect.h));
+    const size = config.size;
+
+    // Letterbox the window into the model's square input, so nothing is stretched.
+    const fit = Math.min(size / rect.w, size / rect.h);
+    const drawnW = Math.max(1, Math.round(rect.w * fit));
+    const drawnH = Math.max(1, Math.round(rect.h * fit));
+    const dx = Math.round((size - drawnW) / 2);
+    const dy = Math.round((size - drawnH) / 2);
+
+    const input = document.createElement('canvas');
+    input.width = size;
+    input.height = size;
+    const inputContext = input.getContext('2d', { willReadFrequently: true });
+    inputContext.fillStyle = '#808080';
+    inputContext.fillRect(0, 0, size, size);
+    inputContext.drawImage(picture, rect.x, rect.y, rect.w, rect.h, dx, dy, drawnW, drawnH);
+    const { data } = inputContext.getImageData(0, 0, size, size);
+    const count = size * size;
+    const flats = new Float32Array(count * 3);
+    for (let pixel = 0; pixel < count; pixel += 1) {
+      const at = pixel * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        flats[channel * count + pixel] =
+          (data[at + channel] / 255 - config.mean[channel]) / config.spread[channel];
+      }
+    }
+
+    const startedRun = performance.now();
+    const results = await session.run({
+      [session.inputNames[0]]: new ort.Tensor('float32', flats, [1, 3, size, size]),
+    });
+    const ran = performance.now() - startedRun;
+    const scores = results[session.outputNames[0]].data;
+
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 0; i < scores.length; i += 1) {
+      if (scores[i] < low) low = scores[i];
+      if (scores[i] > high) high = scores[i];
+    }
+    const span = high - low || 1;
+
+    // The mask at the model's resolution, softened so the edge is not a hard staircase.
+    const mask = document.createElement('canvas');
+    mask.width = size;
+    mask.height = size;
+    const maskContext = mask.getContext('2d');
+    const maskImage = maskContext.createImageData(size, size);
+    for (let i = 0; i < size * size; i += 1) {
+      const value = (scores[i] - low) / span;
+      const alpha = Math.min(1, Math.max(0, (value - 0.35) / 0.35));
+      maskImage.data[i * 4] = 255;
+      maskImage.data[i * 4 + 1] = 255;
+      maskImage.data[i * 4 + 2] = 255;
+      maskImage.data[i * 4 + 3] = Math.round(alpha * 255);
+    }
+    maskContext.putImageData(maskImage, 0, 0);
+
+    const outW = Math.max(1, Math.round(rect.w * scale));
+    const outH = Math.max(1, Math.round(rect.h * scale));
+    const composite = document.createElement('canvas');
+    composite.width = outW;
+    composite.height = outH;
+    const canvasContext = composite.getContext('2d');
+    canvasContext.drawImage(picture, rect.x, rect.y, rect.w, rect.h, 0, 0, outW, outH);
+    canvasContext.globalCompositeOperation = 'destination-in';
+    canvasContext.drawImage(mask, dx, dy, drawnW, drawnH, 0, 0, outW, outH);
+    return {
+      canvas: composite,
+      scale,
+      rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+      took: performance.now() - started,
+      ran,
+      model: key,
+    };
+  };
+
+  const sameRect = (cut) => {
+    if (!cut || !job || !job.sel) return false;
+    const rect = job.sel;
+    return (
+      Math.abs(cut.rect.x - rect.x) < 1 &&
+      Math.abs(cut.rect.y - rect.y) < 1 &&
+      Math.abs(cut.rect.w - rect.w) < 1 &&
+      Math.abs(cut.rect.h - rect.h) < 1
+    );
+  };
+
+  const hasCrop = Boolean(overlay && stage && frame && picture && windowBox && useButton);
+
+  // Robot photos need the 90 MB model to keep motors and wheels; logos are fine with the small one.
+  // Remember an explicit pick per kind so it does not snap back on the next photo.
+  const modelPicks = { logo: 'fast', robot: 'detailed' };
+
+  const open = (form, file) => {
+    if (!hasCrop || overlay === null || stage === null || picture === null || frame === null) {
+      send(form, file);
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      send(form, file);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    const probe = new Image();
+    probe.onload = () => {
+      if (!probe.naturalWidth || !probe.naturalHeight) {
+        URL.revokeObjectURL(url);
+        send(form, file);
+        return;
+      }
+      close();
+      const kind = form.querySelector('input[name=kind]')?.value === 'logo' ? 'logo' : 'robot';
+      job = {
+        form,
+        file,
+        url,
+        kind,
+        width: probe.naturalWidth,
+        height: probe.naturalHeight,
+        // Nothing selected yet: the first drag draws the window, so there is no shape to argue with.
+        sel: null,
+        fit: 1,
+        cut: null,
+        showCut: false,
+        busy: false,
+      };
+      picture.src = url;
+      picture.hidden = false;
+      if (cutCanvas) cutCanvas.hidden = true;
+      stage.dataset.kind = kind;
+      const modelSelect = overlay?.querySelector('[data-crop-model]');
+      if (modelSelect) modelSelect.value = modelPicks[kind];
+      keepButton?.setAttribute('aria-pressed', 'true');
+      cutButton?.setAttribute('aria-pressed', 'false');
+      if (cutButton) cutButton.disabled = false;
+      setStatus('');
+      overlay.hidden = false;
+      // Measured straight away (reading clientWidth flushes layout) and again next frame, in case
+      // the panel is still settling — a background tab may never paint that frame.
+      syncBrush();
+      render();
+      requestAnimationFrame(render);
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      send(form, file);
+    };
+    probe.src = url;
+  };
+
+  /** Shows the original photo again, keeping the cut-out around in case it is wanted back. */
+  keepButton?.addEventListener('click', () => {
+    if (!job) return;
+    job.showCut = false;
+    keepButton.setAttribute('aria-pressed', 'true');
+    cutButton?.setAttribute('aria-pressed', 'false');
+    stage?.classList.remove('crop__stage--cut');
+    syncBrush();
+    setStatus(job.cut ? 'Showing the original photo — the cut-out is one press away.' : '');
+    render();
+  });
+
+  /** Runs the model for the window as it stands now and shows the result. */
+  const showCut = async (current) => {
+    const { key, config } = chosenModel();
+    const fresh = !sessions.has(key);
+    setStatus(
+      fresh
+        ? config.fallback
+          ? 'Preparing the detailed model — 90 MB, once per browser…'
+          : 'Preparing the cut-out model — 4.6 MB, once per browser…'
+        : 'Cutting out the window…',
+    );
+    current.cut = await cutOut(current, key, config);
+    if (job !== current) return;
+    current.showCut = true;
+    stage?.classList.add('crop__stage--cut');
+    cutButton?.setAttribute('aria-pressed', 'true');
+    keepButton?.setAttribute('aria-pressed', 'false');
+    render();
+    syncBrush();
+    const seconds = (current.cut.ran / 1000).toFixed(1);
+    setStatus(
+      `Showing the cut-out (${config.size} px model, ${seconds} s) — press Keep for the original, or Use photo to keep it.`,
+    );
+  };
+
+  cutButton?.addEventListener('click', async () => {
+    if (!job || job.busy) return;
+    const current = job;
+    job.busy = true;
+    cutButton.disabled = true;
+    try {
+      await showCut(current);
+    } catch (error) {
+      if (job === current) {
+        setStatus(error instanceof Error ? error.message : 'The cut-out could not be made.');
+      }
+    } finally {
+      if (job === current) {
+        current.busy = false;
+        cutButton.disabled = false;
+      }
+    }
+  });
+
+  // Picking another model throws the old mask away, so the next Cut out runs the new one.
+  overlay?.querySelector('[data-crop-model]')?.addEventListener('change', () => {
+    const kind = stage?.dataset.kind;
+    const select = overlay?.querySelector('[data-crop-model]');
+    if (select && (kind === 'logo' || kind === 'robot')) modelPicks[kind] = select.value;
+    if (!job) return;
+    job.cut = null;
+    job.showCut = false;
+    stage?.classList.remove('crop__stage--cut');
+    keepButton?.setAttribute('aria-pressed', 'true');
+    cutButton?.setAttribute('aria-pressed', 'false');
+    setStatus('Model changed — press Cut out to try it.');
+    render();
+  });
+
+  // Dragging draws the window, moves it, or resizes it by a corner. Everything is kept in photo
+  // pixels, so a stage resize (or a phone turning over) leaves the same part of the photo selected.
+  let drag = null;
+
+  const setSel = (next) => {
+    if (!job) return;
+    const clampX = (value) => Math.min(job.width, Math.max(0, value));
+    const clampY = (value) => Math.min(job.height, Math.max(0, value));
+    const w = Math.min(job.width, Math.max(0, next.w));
+    const h = Math.min(job.height, Math.max(0, next.h));
+    job.sel = {
+      x: Math.min(job.width - w, clampX(next.x)),
+      y: Math.min(job.height - h, clampY(next.y)),
+      w,
+      h,
+    };
+    placeWindow();
+  };
+
+  stage?.addEventListener('pointerdown', (event) => {
+    if (!job || job.busy) return;
+    // With a brush in hand the stage paints; the window is hidden while a cut-out is showing anyway.
+    if (job.showCut && beginStroke(event)) return;
+    if (job.showCut || !frame) return;
+    event.preventDefault();
+    const start = toPhoto(event);
+    const previous = job.sel ? { ...job.sel } : null;
+    const grip = event.target.closest?.('[data-crop-grip]');
+    if (grip) {
+      drag = { mode: 'size', corner: grip.dataset.cropGrip, previous, sel: previous };
+    } else if (windowBox && !windowBox.hidden && windowBox.contains(event.target)) {
+      drag = { mode: 'move', start, previous, sel: previous };
+    } else {
+      drag = { mode: 'new', start, previous, sel: previous };
+    }
+    // A synthetic pointer (a test harness, a stale id) has nothing to capture, so failing is fine.
+    try {
+      stage.setPointerCapture(event.pointerId);
+    } catch {
+      /* the drag still works while the pointer stays over the stage */
+    }
+  });
+
+  stage?.addEventListener('pointermove', (event) => {
+    if (stroke) {
+      continueStroke(event);
+      return;
+    }
+    placeRing(event);
+    if (!drag || !job) return;
+    const point = toPhoto(event);
+    if (drag.mode === 'new') {
+      setSel({
+        x: Math.min(drag.start.x, point.x),
+        y: Math.min(drag.start.y, point.y),
+        w: Math.abs(point.x - drag.start.x),
+        h: Math.abs(point.y - drag.start.y),
+      });
+      return;
+    }
+    if (drag.mode === 'move') {
+      setSel({
+        x: drag.sel.x + (point.x - drag.start.x),
+        y: drag.sel.y + (point.y - drag.start.y),
+        w: drag.sel.w,
+        h: drag.sel.h,
+      });
+      return;
+    }
+    const corner = drag.corner ?? '';
+    let left = drag.sel.x;
+    let top = drag.sel.y;
+    let right = drag.sel.x + drag.sel.w;
+    let bottom = drag.sel.y + drag.sel.h;
+    if (corner.includes('w')) left = point.x;
+    if (corner.includes('e')) right = point.x;
+    if (corner.includes('n')) top = point.y;
+    if (corner.includes('s')) bottom = point.y;
+    setSel({
+      x: Math.min(left, right),
+      y: Math.min(top, bottom),
+      w: Math.abs(right - left),
+      h: Math.abs(bottom - top),
+    });
+  });
+
+  const endDrag = () => {
+    if (!drag || !job) {
+      drag = null;
+      return;
+    }
+    const unit = job.fit || 1;
+    // A tap, or a window too small to see, leaves the selection as it was rather than eating it.
+    const sel = job.sel;
+    if (!sel || sel.w * unit < MIN_WINDOW || sel.h * unit < MIN_WINDOW) {
+      job.sel = drag.previous;
+      placeWindow();
+    }
+    drag = null;
+    if (job.cut && !sameRect(job.cut)) dropCut();
+  };
+  stage?.addEventListener('pointerup', endDrag);
+  stage?.addEventListener('pointercancel', endDrag);
+
+  // The stage is measured, so a resize re-fits the photo and re-places the window over it.
+  window.addEventListener('resize', () => {
+    if (job) render();
+  });
+
+  // ---------- touch-up brushes ----------
+  // A model can leave the floor under the robot or eat a wheel, so the cut-out is paintable: one
+  // brush clears what is left, the other paints the original photo back.
+  let brush = 'none';
+  let stroke = null;
+
+  const brushSize = () => Number(sizeInput?.value) || 48;
+
+  /** A pointer position on the cut-out, in its own pixels, plus how many of them a stage pixel is. */
+  const toCut = (event) => {
+    const box = frame?.getBoundingClientRect();
+    const composite = job?.cut?.canvas;
+    const unit = box && composite?.width ? box.width / composite.width : 1;
+    return {
+      x: (event.clientX - (box?.left ?? 0)) / unit,
+      y: (event.clientY - (box?.top ?? 0)) / unit,
+      unit,
+    };
+  };
+
+  /** The brushes only mean something while a cut-out is on screen. */
+  const syncBrush = () => {
+    const ready = Boolean(job?.cut && job.showCut);
+    if (!ready) brush = 'none';
+    brushButtons.forEach((button) => {
+      button.disabled = !ready;
+      button.setAttribute('aria-pressed', String(button.dataset.cropBrush === brush));
+    });
+    if (sizeInput) sizeInput.disabled = !ready || brush === 'none';
+    if (ring) ring.hidden = true;
+  };
+
+  const brushStatus = () =>
+    brush === 'erase'
+      ? 'Erase brush — drag over the cut-out to clear what the model left behind.'
+      : 'Restore brush — drag to paint the original photo back in.';
+
+  /** One stroke segment, as a round-capped line so a fast drag leaves no gaps. */
+  const paintStroke = (from, to) => {
+    const cut = job?.cut;
+    if (!cut) return;
+    const target = cut.canvas;
+    const context = target.getContext('2d');
+    const radius = Math.max(1, brushSize() / 2);
+    if (!cut.mask) {
+      cut.mask = document.createElement('canvas');
+      cut.scratch = document.createElement('canvas');
+    }
+    // The stroke goes into its own mask first: erase subtracts it, restore clips the photo to it.
+    const mask = cut.mask;
+    if (mask.width !== target.width || mask.height !== target.height) {
+      mask.width = target.width;
+      mask.height = target.height;
+    }
+    const maskContext = mask.getContext('2d');
+    maskContext.clearRect(0, 0, mask.width, mask.height);
+    maskContext.fillStyle = '#fff';
+    maskContext.strokeStyle = '#fff';
+    maskContext.lineWidth = radius * 2;
+    maskContext.lineCap = 'round';
+    maskContext.lineJoin = 'round';
+    maskContext.beginPath();
+    maskContext.moveTo(from.x, from.y);
+    maskContext.lineTo(to.x, to.y);
+    maskContext.stroke();
+    maskContext.beginPath();
+    maskContext.arc(to.x, to.y, radius, 0, Math.PI * 2);
+    maskContext.fill();
+
+    context.globalCompositeOperation = 'source-over';
+    if (brush === 'erase') {
+      context.globalCompositeOperation = 'destination-out';
+      context.drawImage(mask, 0, 0);
+    } else if (cut.scratch && picture) {
+      // The window's slice of the original photo, kept only where the brush touched.
+      const scratch = cut.scratch;
+      if (scratch.width !== target.width || scratch.height !== target.height) {
+        scratch.width = target.width;
+        scratch.height = target.height;
+      }
+      const scratchContext = scratch.getContext('2d');
+      const rect = cut.rect;
+      scratchContext.globalCompositeOperation = 'source-over';
+      scratchContext.clearRect(0, 0, scratch.width, scratch.height);
+      scratchContext.drawImage(
+        picture,
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        0,
+        0,
+        scratch.width,
+        scratch.height,
+      );
+      scratchContext.globalCompositeOperation = 'destination-in';
+      scratchContext.drawImage(mask, 0, 0);
+      scratchContext.globalCompositeOperation = 'source-over';
+      context.drawImage(scratch, 0, 0);
+    }
+    context.globalCompositeOperation = 'source-over';
+    blitCut();
+  };
+
+  /** A circle under the pointer, so the brush's footprint is visible before the first stroke. */
+  const placeRing = (event) => {
+    if (!ring || !job) return;
+    const box = frame?.getBoundingClientRect();
+    if (brush === 'none' || !job.showCut || !box) {
+      ring.hidden = true;
+      return;
+    }
+    const point = toCut(event);
+    const size = Math.max(6, brushSize() * point.unit);
+    ring.hidden = false;
+    ring.style.left = `${event.clientX - box.left}px`;
+    ring.style.top = `${event.clientY - box.top}px`;
+    ring.style.width = `${size}px`;
+    ring.style.height = `${size}px`;
+  };
+
+  const beginStroke = (event) => {
+    if (!job?.cut || brush === 'none' || !frame) return false;
+    event.preventDefault();
+    const point = toCut(event);
+    stroke = { x: point.x, y: point.y };
+    paintStroke(stroke, stroke);
+    try {
+      stage?.setPointerCapture(event.pointerId);
+    } catch {
+      /* the stroke still works while the pointer stays over the stage */
+    }
+    return true;
+  };
+
+  const continueStroke = (event) => {
+    if (!stroke) return;
+    const point = toCut(event);
+    paintStroke(stroke, point);
+    stroke = { x: point.x, y: point.y };
+    placeRing(event);
+  };
+
+  brushButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      const next = button.dataset.cropBrush ?? 'none';
+      // Pressing the brush that is already on puts it down, so the window can be dragged again.
+      brush = brush === next ? 'none' : next;
+      syncBrush();
+      setStatus(brush === 'none' ? '' : brushStatus());
+    }),
+  );
+  ['pointerup', 'pointercancel'].forEach((type) =>
+    stage?.addEventListener(type, () => {
+      stroke = null;
+    }),
+  );
+  stage?.addEventListener('pointerleave', () => {
+    if (ring) ring.hidden = true;
+  });
+
+  /** The window moved, so the mask no longer describes what is inside it. */
+  const dropCut = () => {
+    if (!job) return;
+    job.cut = null;
+    job.showCut = false;
+    stage?.classList.remove('crop__stage--cut');
+    keepButton?.setAttribute('aria-pressed', 'true');
+    cutButton?.setAttribute('aria-pressed', 'false');
+    syncBrush();
+    setStatus('The window changed — press Cut out again to cut the new one.');
+    render();
+  };
+
+  useButton?.addEventListener('click', async () => {
+    if (!job || !stage) return;
+    if (job.showCut && job.cut && !sameRect(job.cut)) dropCut();
+    const region = source();
+    if (!region || !region.el || region.w < 1 || region.h < 1) return;
+    const form = job.form;
+    const file = job.file;
+    const kind = form.querySelector('input[name=kind]')?.value ?? 'robot';
+    // Only ever scaled down: the window decides the shape, lib.php keeps the box anyway.
+    const cap = MAX_EDGE[kind] ?? MAX_EDGE.robot;
+    const scale = Math.min(1, cap / Math.max(region.w, region.h));
+    const outW = Math.max(1, Math.round(region.w * scale));
+    const outH = Math.max(1, Math.round(region.h * scale));
+    // A cut-out is only worth having if it stays transparent, so it is always a PNG.
+    const type = region.cut || ALPHA.test(file.type) ? 'image/png' : 'image/jpeg';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      close();
+      send(form, file);
+      return;
+    }
+    if (type === 'image/jpeg') {
+      // JPEG has no alpha channel, so a cropped photo gets the app's backing colour.
+      context.fillStyle = '#1e2023';
+      context.fillRect(0, 0, outW, outH);
+    }
+    context.drawImage(region.el, region.x, region.y, region.w, region.h, 0, 0, outW, outH);
+
+    canvas.toBlob(
+      (blob) => {
+        close();
+        if (!blob) {
+          send(form, file);
+          return;
+        }
+        send(form, new File([blob], type === 'image/png' ? 'crop.png' : 'crop.jpg', { type }));
+      },
+      type,
+      0.9,
+    );
+  });
+
+  cancels.forEach((button) => button.addEventListener('click', close));
+  overlay?.addEventListener('pointerdown', (event) => {
+    if (event.target === overlay) close();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && job) close();
+  });
+
+  // ---------- picking, photographing and dropping ----------
+  const boundCards = new WeakSet();
+  forms.forEach((form) => {
+    const input = form.querySelector('input[type=file]');
+    if (!input) return;
+
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      open(form, file);
+    });
+
+    // Dropping onto the card fills the card's first form, then goes through the same crop step.
     const card = form.closest('[data-drop]');
-    if (!card) return;
+    if (!card || boundCards.has(card)) return;
+    boundCards.add(card);
     ['dragenter', 'dragover'].forEach((type) =>
       card.addEventListener(type, (event) => {
         event.preventDefault();
@@ -678,15 +1656,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     card.addEventListener('drop', (event) => {
       event.preventDefault();
       const file = event.dataTransfer?.files?.[0];
-      if (!file || !file.type.startsWith('image/')) {
-        label.textContent = idle;
-        return;
-      }
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      input.files = transfer.files;
-      label.textContent = 'Uploading…';
-      form.submit();
+      if (!file || !file.type.startsWith('image/')) return;
+      open(card.querySelector('form[data-upload]') ?? form, file);
     });
   });
 })();

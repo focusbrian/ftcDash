@@ -1,4 +1,10 @@
-import { parseRobotPlan, serializeRobotPlan, type RobotPlan } from './autoplan';
+import {
+  allianceForSlot,
+  parseRobotPlan,
+  serializeRobotPlan,
+  type Alliance,
+  type RobotPlan,
+} from './autoplan';
 
 /**
  * The browser's shelf of single-robot autons: what a team keeps instead of a pile of downloaded
@@ -149,13 +155,41 @@ export function removeAuton(entries: SavedAuton[], name: string): SavedAuton[] {
   return entries.filter((entry) => nameKey(entry.name) !== key);
 }
 
+/** The saved auton a name would replace, if the shelf already holds one. */
+export function findAuton(entries: SavedAuton[], rawName: string): SavedAuton | null {
+  const key = nameKey(rawName);
+  if (key.length === 0) return null;
+  return entries.find((entry) => nameKey(entry.name) === key) ?? null;
+}
+
 /** True when saving under this name would replace something. */
 export function autonNameTaken(entries: SavedAuton[], rawName: string): boolean {
-  const key = nameKey(rawName);
-  return key.length > 0 && entries.some((entry) => nameKey(entry.name) === key);
+  return findAuton(entries, rawName) !== null;
 }
 
 /** Reads a shelf entry back as a program for the column it is going into. */
 export function loadAuton(entry: SavedAuton, slot: number): RobotPlan | null {
   return parseRobotPlan(entry.text, slot);
+}
+
+/**
+ * The shelf narrowed to a search — a name, or a team number — and an alliance. The name compare is
+ * the same normalised one used when saving, so `left  SIDE` finds "Left side"; a number matches the
+ * team the auton was written for (`10136` or `#10136`). The alliance is the one the auton was saved
+ * from, which is what its card said when it was written.
+ */
+export function filterAutons(
+  entries: SavedAuton[],
+  query: string,
+  alliance: Alliance | 'all' = 'all',
+): SavedAuton[] {
+  const needle = autonName(query).toLowerCase();
+  const digits = needle.replace(/^#/, '');
+  return entries.filter((entry) => {
+    if (alliance !== 'all' && allianceForSlot(entry.slot) !== alliance) return false;
+    if (needle.length === 0) return true;
+    if (entry.name.toLowerCase().includes(needle)) return true;
+    const team = loadAuton(entry, entry.slot)?.teamNumber ?? null;
+    return team !== null && String(team).includes(digits);
+  });
 }

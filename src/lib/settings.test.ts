@@ -15,6 +15,11 @@ import {
 } from './settings';
 
 describe('parseSettings', () => {
+  it('defaults to automatic and preserves only supported event data sources', () => {
+    expect(parseSettings('{}').apiSource).toBe('auto');
+    expect(parseSettings('{"apiSource":"first"}').apiSource).toBe('first');
+    expect(parseSettings('{"apiSource":"unknown"}').apiSource).toBe('auto');
+  });
   it('defaults to two minutes without overriding a saved refresh interval', () => {
     expect(parseSettings(null).refreshSeconds).toBe(120);
     expect(parseSettings('{}').refreshSeconds).toBe(120);

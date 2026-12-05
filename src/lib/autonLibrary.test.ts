@@ -3,6 +3,8 @@ import type { RobotPlan, Waypoint } from './autoplan';
 import {
   autonName,
   autonNameTaken,
+  filterAutons,
+  findAuton,
   loadAuton,
   MAX_AUTON_NAME,
   MAX_SAVED_AUTONS,
@@ -24,7 +26,7 @@ function robot(overrides: Partial<RobotPlan> = {}): RobotPlan {
   return {
     alliance: 'red',
     teamNumber: 10136,
-    speed: 40,
+    speed: 24,
     shotCycle: 0.4,
     path: [wp(0, -40), wp(0, 0)],
     ...overrides,
@@ -40,6 +42,71 @@ describe('auton names', () => {
     expect(autonName('  Left   side  ')).toBe('Left side');
     expect(autonName('   ')).toBe('');
     expect(autonName('x'.repeat(MAX_AUTON_NAME + 20))).toHaveLength(MAX_AUTON_NAME);
+  });
+
+  it('finds the entry a name would replace, however the name is typed', () => {
+    const entries = saved([], 'Left side', '2026-11-25T10:00:00.000Z');
+    expect(findAuton(entries, '  left   SIDE ')?.name).toBe('Left side');
+    expect(autonNameTaken(entries, 'left side')).toBe(true);
+    expect(findAuton(entries, 'Right side')).toBeNull();
+    expect(findAuton(entries, '   ')).toBeNull();
+  });
+});
+
+describe('loading a saved auton', () => {
+  const shelf = saved(
+    saved(
+      saved(saved([], 'Left side 4 ball', '2026-11-25T09:00:00.000Z', 0), 'Right side 4 ball', '2026-11-25T10:00:00.000Z', 1),
+      'Blue far 2 ball',
+      '2026-11-25T11:00:00.000Z',
+      3,
+    ),
+    'Blue near',
+    '2026-11-25T12:00:00.000Z',
+    2,
+  );
+
+  it('narrows by name, ignoring case and extra spacing', () => {
+    expect(filterAutons(shelf, '  LEFT   side ').map((entry) => entry.name)).toEqual([
+      'Left side 4 ball',
+    ]);
+    expect(filterAutons(shelf, 'ball').map((entry) => entry.name)).toHaveLength(3);
+    expect(filterAutons(shelf, '')).toHaveLength(4);
+    expect(filterAutons(shelf, 'nothing')).toEqual([]);
+  });
+
+  it('narrows by the alliance the auton was saved from', () => {
+    expect(filterAutons(shelf, '', 'red').map((entry) => entry.name)).toEqual([
+      'Right side 4 ball',
+      'Left side 4 ball',
+    ]);
+    expect(filterAutons(shelf, '', 'blue').map((entry) => entry.name)).toEqual([
+      'Blue near',
+      'Blue far 2 ball',
+    ]);
+    expect(filterAutons(shelf, '', 'all')).toHaveLength(4);
+  });
+
+  it('applies the name and the colour together', () => {
+    expect(filterAutons(shelf, 'blue', 'red')).toEqual([]);
+    expect(filterAutons(shelf, 'far', 'blue').map((entry) => entry.name)).toEqual(['Blue far 2 ball']);
+  });
+
+  it('finds an auton by the team it was written for', () => {
+    // The fixture robot carries team 10136 wherever it was saved from.
+    expect(filterAutons(shelf, '10136').map((entry) => entry.name)).toHaveLength(4);
+    expect(filterAutons(shelf, '#10136').map((entry) => entry.name)).toHaveLength(4);
+    expect(filterAutons(shelf, '136').map((entry) => entry.name)).toHaveLength(4);
+    expect(filterAutons(shelf, '10136', 'blue').map((entry) => entry.name)).toEqual([
+      'Blue near',
+      'Blue far 2 ball',
+    ]);
+    expect(filterAutons(shelf, '9999')).toEqual([]);
+  });
+
+  it('ignores the team of an auton that no longer carries one', () => {
+    const teamless = saved([], 'No team', '2026-11-25T13:00:00.000Z', 0, robot({ teamNumber: null }));
+    expect(filterAutons(teamless, '10136')).toEqual([]);
   });
 });
 
@@ -59,7 +126,7 @@ describe('the saved auton shelf', () => {
     expect(read[0]?.slot).toBe(1);
   });
 
-  it('keeps the program, not the column’s alliance, when it is loaded elsewhere', () => {
+  it('keeps the program, not the columnâ€™s alliance, when it is loaded elsewhere', () => {
     const entries = saved([], 'Left side', '2026-11-25T12:00:00.000Z', 0, robot({ alliance: 'red' }));
     const loaded = loadAuton(entries[0]!, 2);
 
@@ -73,10 +140,10 @@ describe('the saved auton shelf', () => {
   it('overwrites an auton saved under the same name and puts it first', () => {
     let entries = saved([], 'Left side', '2026-11-25T10:00:00.000Z', 0);
     entries = saved(entries, 'Other', '2026-11-25T11:00:00.000Z', 0);
-    entries = saved(entries, '  left   SIDE ', '2026-11-25T12:00:00.000Z', 0, robot({ speed: 60 }));
+    entries = saved(entries, '  left   SIDE ', '2026-11-25T12:00:00.000Z', 0, robot({ speed: 30 }));
 
     expect(entries.map((entry) => entry.name)).toEqual(['left SIDE', 'Other']);
-    expect(loadAuton(entries[0]!, 0)?.speed).toBe(60);
+    expect(loadAuton(entries[0]!, 0)?.speed).toBe(30);
   });
 
   it('ignores a blank name', () => {
@@ -157,23 +224,23 @@ describe('autons bundled into an exported plan', () => {
 
 describe('merging an imported shelf', () => {
   it('adds what is new and keeps the newer saving of a name', () => {
-    const mine = saved([], 'Shared', '2026-11-25T10:00:00.000Z', 0, robot({ speed: 40 }));
+    const mine = saved([], 'Shared', '2026-11-25T10:00:00.000Z', 0, robot({ speed: 24 }));
     const theirs = saved(
-      saved([], 'Shared', '2026-11-25T12:00:00.000Z', 0, robot({ speed: 60 })),
+      saved([], 'Shared', '2026-11-25T12:00:00.000Z', 0, robot({ speed: 30 })),
       'Only theirs',
       '2026-11-25T09:00:00.000Z',
     );
 
     const merged = mergeAutons(mine, theirs);
     expect(merged.map((entry) => entry.name)).toEqual(['Shared', 'Only theirs']);
-    expect(loadAuton(merged[0]!, 0)?.speed).toBe(60);
+    expect(loadAuton(merged[0]!, 0)?.speed).toBe(30);
   });
 
   it('keeps the local save when the import is older', () => {
-    const mine = saved([], 'Shared', '2026-11-25T12:00:00.000Z', 0, robot({ speed: 40 }));
-    const older = saved([], 'Shared', '2026-11-25T09:00:00.000Z', 0, robot({ speed: 60 }));
+    const mine = saved([], 'Shared', '2026-11-25T12:00:00.000Z', 0, robot({ speed: 24 }));
+    const older = saved([], 'Shared', '2026-11-25T09:00:00.000Z', 0, robot({ speed: 30 }));
 
-    expect(loadAuton(mergeAutons(mine, older)[0]!, 0)?.speed).toBe(40);
+    expect(loadAuton(mergeAutons(mine, older)[0]!, 0)?.speed).toBe(24);
     expect(mergeAutons(mine, older)).toHaveLength(1);
   });
 });

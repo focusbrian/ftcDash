@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { gql } from '../api/client';
-import { normalizeEvent } from '../api/normalize';
-import { EVENT_QUERY } from '../api/queries';
-import { toaEventData } from '../api/orangeAlliance';
-import { firstEventData } from '../api/first';
-import type { RawEvent } from '../api/raw';
+import { loadEvent } from '../api/eventSource';
+import type { ApiSource } from '../lib/settings';
 import type { EventData } from '../types';
 
 export interface EventDataState {
@@ -18,13 +14,14 @@ export interface EventDataState {
   refresh: () => void;
 }
 
-export function useEventData(season: number, code: string | null): EventDataState {
+export function useEventData(season: number, code: string | null, apiSource: ApiSource = 'auto'): EventDataState {
   const [data, setData] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<string | null>(null);
   const [request, setRequest] = useState({ token: 0, silent: false });
   const dataRef = useRef<EventData | null>(null);
+  const dataSourceRef = useRef<ApiSource | null>(null);
 
   const reload = useCallback(() => {
     setRequest((current) => ({ token: current.token + 1, silent: false }));
@@ -37,6 +34,7 @@ export function useEventData(season: number, code: string | null): EventDataStat
   useEffect(() => {
     if (!code) {
       dataRef.current = null;
+      dataSourceRef.current = null;
       setData(null);
       setLoading(false);
       setError(null);
@@ -46,8 +44,7 @@ export function useEventData(season: number, code: string | null): EventDataStat
 
     const controller = new AbortController();
     const current = dataRef.current;
-    const sameEvent = current?.code === code && current.season === season;
-    // A background refresh of the event already on screen: no spinner, no cleared content.
+    const sameEvent = current?.code === code && current.season === season && dataSourceRef.current === apiSource;
     const silent = request.silent && sameEvent;
 
     if (!silent) {
@@ -55,64 +52,40 @@ export function useEventData(season: number, code: string | null): EventDataStat
       setError(null);
       if (!sameEvent) {
         dataRef.current = null;
+        dataSourceRef.current = null;
         setData(null);
         setSource(null);
       }
     }
 
-    gql<{ eventByCode: RawEvent | null }>(EVENT_QUERY, { season, code }, controller.signal)
-      .then(({ eventByCode }) => {
+    loadEvent(season, code, apiSource, controller.signal)
+      .then((result) => {
         if (controller.signal.aborted) return;
-        if (!eventByCode) {
-          throw new Error(`No event "${code}" found in FTC Scout for the ${season} season.`);
-        }
-        const next = normalizeEvent(eventByCode, season);
-        dataRef.current = next;
-        setData(next);
+        dataRef.current = result.data;
+        dataSourceRef.current = apiSource;
+        setData(result.data);
         setError(null);
-        setSource(null);
+        setSource(result.source);
       })
-      .catch(async (failure: unknown) => {
+      .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
-        if (failure instanceof DOMException && failure.name === 'AbortError') return;
-        try {
-          const fallback = await toaEventData(season, code, controller.signal);
-          if (controller.signal.aborted) return;
-          dataRef.current = fallback.data;
-          setData(fallback.data);
-          setError(null);
-          setSource(`Orange Alliance${fallback.stale ? ' (stale cache)' : ''} · updated ${new Date(fallback.updatedAt).toLocaleString()}. OPR breakdowns are unavailable.`);
-        } catch (fallbackError) {
-          if (controller.signal.aborted) return;
-          const primary = failure instanceof Error ? failure.message : 'Failed to load event data.';
-          const secondary = fallbackError instanceof Error ? fallbackError.message : 'Fallback failed.';
-          try {
-            const fallback = await firstEventData(season, code, controller.signal);
-            if (controller.signal.aborted) return;
-            dataRef.current = fallback.data;
-            setData(fallback.data);
-            setError(null);
-            setSource(`FIRST${fallback.stale ? ' (stale cache)' : ''} · updated ${new Date(fallback.updatedAt).toLocaleString()}. Event OPR is calculated from match scores.`);
-          } catch (firstError) {
-            if (controller.signal.aborted) return;
-            const tertiary = firstError instanceof Error ? firstError.message : 'FIRST fallback failed.';
-            if (silent) {
-              setSource((previous) => `${previous ?? 'FTC Scout'} · Refresh failed; showing previous data. ${primary} ${secondary} ${tertiary}`);
-              return;
-            }
-            dataRef.current = null;
-            setData(null);
-            setSource(null);
-            setError(`${primary} ${secondary} ${tertiary}`);
-          }
+        const message = failure instanceof Error ? failure.message : 'Failed to load event data.';
+        if (silent) {
+          setSource((previous) => `${previous ?? 'FTC Scout'} · Refresh failed; showing previous data. ${message}`);
+          return;
         }
+        dataRef.current = null;
+        dataSourceRef.current = null;
+        setData(null);
+        setSource(null);
+        setError(message);
       })
       .finally(() => {
         if (!controller.signal.aborted && !silent) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [season, code, request]);
+  }, [season, code, apiSource, request]);
 
   return { data, loading, error, source, reload, refresh };
 }

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   AUTO_SCROLL_LABELS,
   AUTO_SCROLL_VIEWS,
+  API_SOURCES,
+  API_SOURCE_LABELS,
   REFRESH_OPTIONS,
   SCROLL_SPEED_OPTIONS,
   autoScrollDescription,
@@ -9,6 +11,7 @@ import {
   refreshLabel,
   scrollSpeedLabel,
   type AppSettings,
+  type ApiSource,
   type AutoScrollView,
 } from '../lib/settings';
 
@@ -16,6 +19,7 @@ interface Props {
   settings: AppSettings;
   lastUpdated: Date | null;
   disabled: boolean;
+  onSelectApiSource: (source: ApiSource) => void;
   onSelectRefresh: (seconds: number) => void;
   onRefresh: () => void;
   onFollowLatestChange: (enabled: boolean) => void;
@@ -59,6 +63,7 @@ export function SettingsMenu({
   settings,
   lastUpdated,
   disabled,
+  onSelectApiSource,
   onSelectRefresh,
   onRefresh,
   onFollowLatestChange,
@@ -106,38 +111,60 @@ export function SettingsMenu({
 
       {open ? (
         <div className="settings" id={panelId} role="dialog" aria-label="Settings">
-          <p className="settings__title">Match list refresh</p>
-          <div className="settings__options">
-            {REFRESH_OPTIONS.map((option) => (
+          <p className="settings__title">Event data source</p>
+          <div className="settings__options settings__options--sources" role="group" aria-label="Event data source">
+            {API_SOURCES.map((source) => (
               <button
-                key={option}
+                key={source}
                 type="button"
-                className={
-                  option === settings.refreshSeconds
-                    ? 'settings__option settings__option--active'
-                    : 'settings__option'
-                }
-                aria-pressed={option === settings.refreshSeconds}
-                onClick={() => onSelectRefresh(option)}
+                className={source === settings.apiSource ? 'settings__option settings__option--active' : 'settings__option'}
+                aria-pressed={source === settings.apiSource}
+                onClick={() => onSelectApiSource(source)}
               >
-                {refreshLabel(option)}
+                {API_SOURCE_LABELS[source]}
               </button>
             ))}
           </div>
           <p className="settings__hint">
-            {refreshDescription(settings.refreshSeconds)} Last update {formatClock(lastUpdated)}.
+            {settings.apiSource === 'auto'
+              ? 'Tries FTC Scout, then Orange Alliance, then FIRST.'
+              : 'Tests only this source for events; failures do not fall back. Other statistics may still use FTC Scout.'}
           </p>
-          <button
-            type="button"
-            className="button button--small"
-            disabled={disabled}
-            onClick={() => {
-              onRefresh();
-              setOpen(false);
-            }}
-          >
-            Refresh now
-          </button>
+
+          <div className="settings__section">
+            <p className="settings__title">Match list refresh</p>
+            <div className="settings__options">
+              {REFRESH_OPTIONS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={
+                    option === settings.refreshSeconds
+                      ? 'settings__option settings__option--active'
+                      : 'settings__option'
+                  }
+                  aria-pressed={option === settings.refreshSeconds}
+                  onClick={() => onSelectRefresh(option)}
+                >
+                  {refreshLabel(option)}
+                </button>
+              ))}
+            </div>
+            <p className="settings__hint">
+              {refreshDescription(settings.refreshSeconds)} Last update {formatClock(lastUpdated)}.
+            </p>
+            <button
+              type="button"
+              className="button button--small"
+              disabled={disabled}
+              onClick={() => {
+                onRefresh();
+                setOpen(false);
+              }}
+            >
+              Refresh now
+            </button>
+          </div>
 
           <div className="settings__section">
             <label className="switch" htmlFor={followId}>

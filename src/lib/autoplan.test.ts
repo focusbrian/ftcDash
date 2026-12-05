@@ -4,6 +4,7 @@ import {
   AUTO_SECONDS,
   DEFAULT_HEADING_SNAP,
   DEFAULT_SHOT_CYCLE,
+  DEFAULT_SPEED,
   FIELD_SIZE,
   FLOWERS,
   GARDEN,
@@ -32,9 +33,11 @@ import {
   hiveCellOnSide,
   initialRaisedSide,
   isParked,
+  awayFromNearestWall,
   headingBetween,
   launches,
   lerpHeading,
+  mirroredPlan,
   normalizeHeading,
   otherSide,
   parseAutoPlan,
@@ -69,7 +72,7 @@ function robot(overrides: Partial<RobotPlan> = {}): RobotPlan {
   return {
     alliance: 'blue',
     teamNumber: null,
-    speed: 40,
+    speed: 24,
     shotCycle: 0.5,
     path: [wp(0, -60), wp(0, 0)],
     ...overrides,
@@ -161,6 +164,66 @@ describe('field geometry', () => {
   it('keeps points inside the field', () => {
     expect(clampToField({ x: 200, y: -200 })).toEqual({ x: HALF_FIELD, y: -HALF_FIELD });
     expect(clampToField({ x: FIELD_SIZE, y: 0 })).toEqual({ x: HALF_FIELD, y: 0 });
+  });
+});
+
+describe('swap alliance', () => {
+  const base = (): AutoPlan => ({
+    ...defaultPlan(),
+    robots: [
+      {
+        ...defaultRobot(0),
+        teamNumber: 10136,
+        speed: 48,
+        path: [wp(-50, 0, 1, 2, 0), wp(-20, 30, 0, 0, Math.PI / 2)],
+      },
+      defaultRobot(1),
+      defaultRobot(2),
+      { ...defaultRobot(3), teamNumber: 23392, path: [wp(40, -40, 0, 0, Math.PI)] },
+    ],
+  });
+
+  const at = (plan: AutoPlan, slot: number): RobotPlan => {
+    const robot = plan.robots[slot];
+    if (!robot) throw new Error(`no robot at slot ${slot}`);
+    return robot;
+  };
+
+  it('turns each path 180° about the centre of the field', () => {
+    const swapped = mirroredPlan(base());
+    expect(at(swapped, 2).path).toEqual([
+      { x: 50, y: 0, heading: Math.PI, wait: 1, shots: 2, after: 0 },
+      { x: 20, y: -30, heading: Math.PI * 1.5, wait: 0, shots: 0, after: 0 },
+    ]);
+    expect(at(swapped, 1).path).toEqual([
+      { x: -40, y: 40, heading: 0, wait: 0, shots: 0, after: 0 },
+    ]);
+  });
+
+  it('leaves the robots themselves on their own alliance', () => {
+    const swapped = mirroredPlan(base());
+    expect(at(swapped, 0).teamNumber).toBe(10136);
+    expect(at(swapped, 0).speed).toBe(48);
+    expect(at(swapped, 0).path).toEqual([]);
+    expect(at(swapped, 3).teamNumber).toBe(23392);
+  });
+
+  it('comes back to where it started when applied twice', () => {
+    const plan = base();
+    const twice = mirroredPlan(mirroredPlan(plan));
+    for (const slot of [0, 1, 2, 3]) {
+      const before = at(plan, slot).path;
+      const after = at(twice, slot).path;
+      expect(after).toHaveLength(before.length);
+      after.forEach((point, index) => {
+        const original = before[index];
+        expect(original).toBeDefined();
+        expect(point.x).toBeCloseTo(original?.x ?? 0);
+        expect(point.y).toBeCloseTo(original?.y ?? 0);
+        expect(Math.cos(point.heading)).toBeCloseTo(Math.cos(original?.heading ?? 0));
+        expect(Math.sin(point.heading)).toBeCloseTo(Math.sin(original?.heading ?? 0));
+      });
+    }
   });
 });
 
@@ -456,12 +519,18 @@ describe('parseAutoPlan', () => {
 
   it('keeps speed and cycle inside the usable range', () => {
     const plan = parseAutoPlan(
-      JSON.stringify({ robots: [{ speed: 1, shotCycle: 0 }, { speed: 40, shotCycle: 0.3 }] }),
+      JSON.stringify({ robots: [{ speed: 1, shotCycle: 0 }, { speed: 30, shotCycle: 0.3 }] }),
     );
     expect(plan.robots[0]?.speed).toBe(MIN_SPEED);
     expect(plan.robots[0]?.shotCycle).toBe(MIN_SHOT_CYCLE);
-    expect(plan.robots[1]?.speed).toBe(40);
-    expect(plan.robots[1]?.shotCycle).toBe(DEFAULT_SHOT_CYCLE);
+    expect(plan.robots[1]?.speed).toBe(30);
+    expect(plan.robots[1]?.shotCycle).toBe(0.3);
+  });
+
+  it('starts a robot at 18 in/s and one ball every two seconds', () => {
+    expect(defaultRobot(0).speed).toBe(DEFAULT_SPEED);
+    expect(defaultRobot(0).shotCycle).toBe(DEFAULT_SHOT_CYCLE);
+    expect(MAX_SPEED).toBe(36);
   });
 
   it('accepts a team number but refuses a silly one', () => {
@@ -687,10 +756,41 @@ describe('waypoint facing', () => {
     expect(Math.abs(halfway - Math.PI)).toBeLessThan(0.05);
   });
 
-  it('faces a new waypoint along the drive into it', () => {
+  it('faces a waypoint along the drive into it, which is how plans without a facing load', () => {
     expect(headingBetween({ x: 0, y: 0 }, { x: 10, y: 0 })).toBeCloseTo(0);
     expect(headingBetween({ x: 0, y: 0 }, { x: 0, y: 10 })).toBeCloseTo(Math.PI / 2);
     expect(headingBetween({ x: 10, y: 10 }, { x: 0, y: 10 })).toBeCloseTo(Math.PI);
+  });
+
+  it('turns a start waypoint away from the wall it is nearest', () => {
+    expect(awayFromNearestWall({ x: -60, y: 4 })).toBeCloseTo(0);
+    expect(awayFromNearestWall({ x: 60, y: 4 })).toBeCloseTo(Math.PI);
+    expect(awayFromNearestWall({ x: 4, y: -60 })).toBeCloseTo(Math.PI / 2);
+    expect(awayFromNearestWall({ x: 4, y: 60 })).toBeCloseTo((3 * Math.PI) / 2);
+  });
+
+  it('leaves a start waypoint in the middle of the field facing along +x', () => {
+    // Every wall is the same distance away there, so the plain facing wins.
+    expect(awayFromNearestWall({ x: 0, y: 0 })).toBeCloseTo(0);
+  });
+
+  it('always points in from the nearest wall, corners included', () => {
+    const corners: [number, number][] = [
+      [-HALF_FIELD, -HALF_FIELD],
+      [HALF_FIELD, -HALF_FIELD],
+      [-HALF_FIELD, HALF_FIELD],
+      [60, 10],
+      [-10, -60],
+    ];
+    for (const [x, y] of corners) {
+      const heading = awayFromNearestWall({ x, y });
+      // One step along that facing must not end up nearer the glass than it started.
+      const step = 4;
+      const moved = { x: x + Math.cos(heading) * step, y: y + Math.sin(heading) * step };
+      const nearestWall = (p: { x: number; y: number }) =>
+        Math.min(p.x + HALF_FIELD, HALF_FIELD - p.x, p.y + HALF_FIELD, HALF_FIELD - p.y);
+      expect(nearestWall(moved)).toBeGreaterThanOrEqual(nearestWall({ x, y }));
+    }
   });
 
   describe('pose snap', () => {

@@ -5,11 +5,13 @@ import {
   loadSettings,
   saveSettings,
   type AppSettings,
+  type ApiSource,
   type AutoScrollView,
 } from '../lib/settings';
 
 export interface SettingsState {
   settings: AppSettings;
+  setApiSource: (source: ApiSource) => void;
   setRefreshSeconds: (seconds: number) => void;
   setFollowLatest: (enabled: boolean) => void;
   setHideUnhighlighted: (enabled: boolean) => void;
@@ -33,6 +35,8 @@ export function useSettings(): SettingsState {
     (seconds: number) => commit({ refreshSeconds: seconds }),
     [commit],
   );
+
+  const setApiSource = useCallback((source: ApiSource) => commit({ apiSource: source }), [commit]);
 
   const setFollowLatest = useCallback(
     (enabled: boolean) => commit({ followLatest: enabled }),
@@ -62,6 +66,7 @@ export function useSettings(): SettingsState {
 
   return {
     settings,
+    setApiSource,
     setRefreshSeconds,
     setFollowLatest,
     setHideUnhighlighted,

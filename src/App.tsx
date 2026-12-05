@@ -10,6 +10,7 @@ import { LinkBuilder } from './components/LinkBuilder';
 import { MatchDetail } from './components/MatchDetail';
 import { MatchList } from './components/MatchList';
 import { PredictRanking } from './components/PredictRanking';
+import { ScoutDashboardView } from './components/ScoutDashboardView';
 import { SettingsMenu } from './components/SettingsMenu';
 import { FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
 import { TeamList } from './components/TeamList';
@@ -59,7 +60,18 @@ export default function App() {
   const [highlightTeams, setHighlightTeams] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [draftedTeams, setDraftedTeams] = useState<number[]>([]);
-  const { events, loading: eventsLoading, error: eventsError, source: eventsSource } = useEventList(season);
+  const {
+    settings,
+    setApiSource,
+    setRefreshSeconds,
+    setFollowLatest,
+    setHideUnhighlighted,
+    toggleAutoScrollView,
+    setScrollSpeed,
+  } = useSettings();
+  const { events, loading: eventsLoading, error: eventsError, source: eventsSource } = useEventList(season, settings.apiSource);
+  // The scouting board loads its own event, and the dashboard is not on screen with it, so the app
+  // does not fetch that event a second time.
   const {
     data: event,
     loading: eventLoading,
@@ -67,7 +79,7 @@ export default function App() {
     source: eventSource,
     reload,
     refresh,
-  } = useEventData(season, code);
+  } = useEventData(season, view === 'scouting' ? null : code, settings.apiSource);
   const {
     assets,
     error: assetError,
@@ -81,14 +93,6 @@ export default function App() {
     () => overlayAssets(sharedAssets.assets, assets),
     [sharedAssets.assets, assets],
   );
-  const {
-    settings,
-    setRefreshSeconds,
-    setFollowLatest,
-    setHideUnhighlighted,
-    toggleAutoScrollView,
-    setScrollSpeed,
-  } = useSettings();
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const scheduleListRef = useRef<HTMLDivElement | null>(null);
 
@@ -456,6 +460,7 @@ export default function App() {
               settings={settings}
               lastUpdated={lastUpdated}
               disabled={!code || eventLoading}
+              onSelectApiSource={setApiSource}
               onSelectRefresh={setRefreshSeconds}
               onRefresh={reload}
               onFollowLatestChange={setFollowLatest}
@@ -514,6 +519,22 @@ export default function App() {
           error={eventsError}
           source={eventsSource}
         />
+      ) : view === 'scouting' ? (
+        <ScoutDashboardView
+          season={season}
+          code={code}
+          apiSource={settings.apiSource}
+          assets={effectiveAssets}
+          onSeasonChange={handleSeasonChange}
+          onSelectEvent={handleSelectEvent}
+          onOpenTeam={(teamNumber, teamCode, teamSeason) => {
+            setSeason(teamSeason);
+            setCode(teamCode);
+            setTeamNumber(teamNumber);
+            setView('dashboard');
+          }}
+          onBack={() => setView('home')}
+        />
       ) : view === 'home' ? (
         <HomePage
           season={season}
@@ -554,7 +575,8 @@ export default function App() {
 
           <section className="schedule">
             <header className="schedule__head">
-              <h1>{event?.name ?? (code ? 'Loading event…' : 'No event selected')}</h1>
+              <h1>{event?.name ?? (eventError ? 'Could not load event' : code ? 'Loading event…' : 'No event selected')}</h1>
+              {eventError ? <p className="schedule__meta" role="alert">{eventError}</p> : null}
               {eventSource ? <p className="schedule__meta" role="status">{eventSource}</p> : null}
               {eventsSource ? <p className="schedule__meta" role="status">Event list: {eventsSource}</p> : null}
               {event ? (

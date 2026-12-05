@@ -219,6 +219,11 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   no photo yet stands in as the same kitbot at 30% opacity, so the line-up is always there to be
   filled and a placeholder is never mistaken for the real robot.
 - **Settings:** the gear in the header opens the settings menu, which is remembered in this browser.
+  - **Event data source** defaults to Automatic (FTC Scout, then Orange Alliance, then FIRST). Choose
+    a specific source to test it directly: event lists and event data use only that source and show
+    errors rather than falling back. This setting also applies to the scouting board. Other data,
+    including season OPR history and world rankings, may still use FTC Scout. Server-side fallback
+    caches still apply, and a stale response is labeled. Return to Automatic for normal fallback.
   - **Match list refresh** sets how often the match list re-fetches — Off, 10s, 15s, 30s, 1m or 2m
     (default 2m). Refreshes run in the background: scores update in place without unmounting the
     page, resetting your scroll position or dropping the selected match, and they are skipped while
@@ -415,10 +420,11 @@ with the nav on top; the waypoint timetable and the Plan card sit below and scro
 - **Four robots**, two per alliance: the red cards sit to the left of the map and the blue cards to
   the right, so the page reads like the field. Each slot has its own team number, speed, shot cycle
   and program; the alliance comes from the slot, so a hand-edited file cannot put a blue robot in a
-  red column. Click the field to drop a waypoint on the selected robot, drag a handle to move one,
-  right-click (or double-click) to delete it, and use **Undo** to step back a whole gesture. **Start
-  pose** snaps the first waypoint to one of the two legal starting positions for that alliance, and
-  the dashed squares on the map show all four.
+  red column. Speed runs 6–36 in/s and starts at 18, the cycle 0.1–3 s/ball and starts at 2 — the
+  drivetrain and launcher speeds this year's robots actually run. Click the field to drop a waypoint
+  on the selected robot, drag a handle to move one, right-click (or double-click) to delete it, and
+  use **Undo** to step back a whole gesture. **Start pose** snaps the first waypoint to one of the two
+  legal starting positions for that alliance, and the dashed squares on the map show all four.
 - **Team number.** Type it on the robot card and the page looks the name up in FTC Scout and puts the
   team's logo — from the shipped library or your own uploads — in a disc inside the robot's footprint
   on the map. The disc keeps a square or wide logo from spilling over the robot outline, and a team
@@ -431,8 +437,10 @@ with the nav on top; the waypoint timetable and the Plan card sit below and scro
   move the waits in 0.25 s and the balls by one.
 - **Facing is per waypoint.** Each stop has its own heading in degrees (0 faces across the field
   towards blue, 90 faces the rear wall); the robot turns to it while driving the leg in, so a plan can
-  pull in sideways and still aim the launcher. New waypoints default to facing the direction they were
-  driven from, and it is set on the map rather than in the table.
+  pull in sideways and still aim the launcher. A new waypoint keeps the facing of the stop before it,
+  so a run of stops holds its aim; the first waypoint of a robot has nothing to inherit, so it squares
+  up to the nearest wall and points away from it — drop a start against the glass and the robot looks
+  into the field. Facing is set on the map rather than in the table.
 - **Tap a waypoint to stand the robot on it.** A press that does not travel is a tap, not a drag: it
   selects that robot and puts the clock at the moment the robot arrives there, paused, so the pose,
   the raised CELL and the timetable row all show that instant. A press only becomes a move once the
@@ -497,13 +505,23 @@ with the nav on top; the waypoint timetable and the Plan card sit below and scro
   plan between machines — it opens a picker first, so any saved autons can ride along in the same
   file. **Import…** reads such a file and puts its bundled autons back on the shelf, keeping whichever
   copy of a name was saved later.
-- **A shelf of single-robot autons.** Each robot card has **Save auton…**, which asks for a name and
-  keeps that one program in this browser (`ftcdash.autons.v1`), and **Load auton…**, which lists what
-  is saved — name, the column it came from, stops, balls and when it was saved — so any of them can be
-  dropped onto any robot. Saving under a name that already exists replaces it; the × beside an entry
-  deletes it. A saved auton remembers the slot it was written for, but loading it into another column
-  keeps the program and takes that column's alliance. No files are downloaded or picked for a single
-  robot; the shelf holds the last 24.
+- **A shelf of single-robot autons.** Each robot card has **Save**, which asks for a name and keeps
+  that one program in this browser (`ftcdash.autons.v1`), and **Load**, which lists what is saved —
+  name, the column it came from, stops, balls and when it was saved — so any of them can be dropped
+  onto any robot. The load list searches as you type — by auton name or by the team number the
+  program was written for (`10136` or `#10136`) — and narrows to **All / Red / Blue**, the alliance
+  the auton was saved from, with a running "2 of 4 autons" count. Naming one that is already on the
+  shelf turns the save button into **Replace…** and the dialog lists the shelf, so an entry can be
+  picked instead of typed; either way a confirmation names what is about to go and asks before it
+  does, and nothing is overwritten until **Overwrite**. The × beside an entry deletes it. A saved
+  auton remembers the slot it was written for, but loading it into another column keeps the program
+  and takes that column's alliance. No files are downloaded or picked for a single robot; the shelf
+  holds the last 24.
+- **Swap alliance** turns the whole plan 180° about the centre of the field: every waypoint moves to
+  its mirrored position with its facing turned half a turn, and each robot hands its program to the
+  matching robot on the other side (Red 1 ↔ Blue 1, Red 2 ↔ Blue 2). The robots themselves — team
+  number, speed, shoot cycle — stay on their own alliance, so a red auton becomes the blue one that
+  mirrors it without shuffling the teams. It is a normal undo step.
 
 Field geometry (141.2 in. inside the perimeter, the shared HIVE frame with one tilting CELL per
 alliance, four FLOWERS, the LOADING ZONEs and GARDENs, and the starting poses) lives in
@@ -530,13 +548,59 @@ deploying are unchanged.
    away; dropping an image on a card does the same. The season picker is labelled with the game
    (`2026–27`, `2025–26 · Decode`, …) and reloads the page for that season, since each season has its
    own robot photo.
-5. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
+5. **On a phone** each card also shows a **Camera** button, which opens the camera instead of the file
+   picker (`capture="environment"`; desktop browsers hide it, since they have nothing to launch).
+   Either way the picture is cropped before it uploads: **drag a window over the photo** — the corners
+   resize it, dragging inside moves it, dragging anywhere else starts a new one — then **Use photo**
+   sends exactly what is inside it. The window keeps whatever shape you draw; there is no locked ratio,
+   because a robot is rarely 3:2 and the dashboard draws these with `object-fit`. Nothing is drawn when
+   the dialog opens, so the first drag is always yours, and **Use photo** with no window sends the whole
+   photo. Only the longest edge is capped on the way in (1024 px for a robot, 128 px for a logo, never
+   scaled up), so the shape survives. **Cancel** (or Escape) drops the picture and leaves the team as it
+   was.
+6. **Cut out** (next to **Keep** under the photo) removes the background before the upload, for the
+   cut-out robot photos the dashboard likes. It runs U²-Net **in the browser** through
+   onnxruntime-web: the photo never leaves the device, and the runtime (`vendor/ort/`, ~11 MB of wasm)
+   downloads once and is then cached for a year. It only ever looks at **what is inside the window** —
+   handing a 2500 px photo to a 1024 px model is what loses cables and thin parts, while a 900 px
+   window keeps them. Press **Cut out** to see the transparent result against a checkerboard, **Keep**
+   to go back to the original, and **Use photo** to upload whichever is showing; a cut-out is always
+   sent as a PNG, and lib.php keeps the alpha when it re-encodes. Moving, resizing or redrawing the
+   window afterwards throws the mask away and says so, since it no longer describes what is inside.
+   **Model** picks which weights do the work — robot photos start on **Detailed**, logos on **Fast**:
+
+   | Model | Weights | Licence | Time here |
+   |---|---|---|---|
+   | **Fast** (default for logos) | `u2netp` — 4.6 MB, `public/models/u2netp.onnx` | Apache-2.0 | ~1 s |
+   | **Detailed** (default for robots) | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~8 s |
+
+   The detailed one is looked for at `models/isnet-general-use-fp16.onnx` first and, if it is not
+   there, fetched once from Hugging Face (`chillenow/isnet-general-use-onnx`) and cached by the browser
+   — it is the model IMG.LY's `@imgly/background-removal` wraps, used here directly so the page stays
+   out of that package's AGPL licence. Copy the file into `public_html/models/` (or `public/models/` in
+   the repo) to serve it yourself; the zip leaves it out because 90 MB is a lot to upload. On a real
+   pit photo the gap is stark — `u2netp` erases the metal rail, the motors and the wheels of a busy
+   robot, while `isnet` keeps them — which is why the robot card preselects **Detailed** (a one-off
+   90 MB download the first time, cached afterwards; picking **Fast** sticks for the rest of the visit).
+   No model gets every edge right, so the result is paintable: **Touch up → Erase** clears background
+   it kept (the floor, a stand, the rail under the wheels) and **Restore** paints the original photo
+   back where it ate something that should have stayed. Both draw straight into the cut-out, so the
+   strokes travel to the uploaded PNG; **Size** sets the brush in the cut-out's own pixels and a ring
+   under the pointer shows the footprint first. Pressing the brush that is on puts it down again — that
+   is also how the window becomes draggable. Changing the window afterwards still throws the cut-out
+   away, paint and all, and **Use photo** sends whichever of the two is showing.
+7. **Download** sits next to **Replace** on every card that has a picture and saves it as
+   `<team>-logo.png` or `<team>-robot-2026.png` instead of the hashed name on disk. **Download all …
+   (.zip)** in the Library panel bundles the lot as `<team>/logo.png` and `<team>/robot-<season>.png`,
+   with a folder plan a human can read; anything in `media/` the manifest has forgotten travels too,
+   under `unlisted/`.
+8. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
 
 How it behaves:
 
 - Uploads are decoded and re-encoded through GD (which strips anything hidden in the file), scaled to
-  fit 128 px for logos and 480 px for robots, then written as `media/<team>-<kind>[-<season>]-<random>.png`
+  fit 128 px for logos and 1024 px for robots, then written as `media/<team>-<kind>[-<season>]-<random>.png`
   or `.jpg`. PNG/JPEG/WebP/GIF are accepted; SVG is refused (it can carry script).
 - The JSON keeps only the path (`media/10136-logo-c13f864b.png`), so the manifest stays tiny and the
   browser caches each image forever — replacing an image writes a new file and deletes the old one.
@@ -546,17 +610,21 @@ How it behaves:
   `shared-assets.json?v=<timestamp>` because a host proxy in front of Apache (InMotion serves sites
   through nginx) keeps handing back the copy it cached, ignoring the file's `no-cache` header — a
   fresh URL is the only reliable way to see the current library.
-- **If a change does not appear after a deploy,** the host is serving a cached `index.html`, so the
-  browser runs the previous build (and that build asks for the old manifest). Test it by opening
-  `https://your-site/?v=2` — a query string bypasses the cached entry. Then either purge the cache in
-  cPanel or ask InMotion support to purge the nginx cache for the domain; `.htaccess` already sends
-  `no-store` and `X-Accel-Expires: 0` so new responses should not be stored. As a safety net,
-  `scripts/package.mjs` ships the current bundle under the previous bundle names listed in
-  `LEGACY_BUNDLES`, so a visitor on a stale page still runs the current code — remove those entries
-  once the cache has been purged.
+- **If a change does not appear after a deploy,** the host is serving a cached page. `ftcdash.com`
+  answers with `X-Proxy-Cache: HIT` on nginx, and that cache ignores `Cache-Control` — it honours
+  `X-Accel-Expires: 0`, which `.htaccess` now sends for `index.html`, `shared-assets.json` and the
+  `scouting/*.php` pages. To check what the host is really serving, add a query string
+  (`https://your-site/?v=2`, `https://your-site/scouting/?v=2`) — a URL the cache has never seen — then
+  purge the cache in cPanel or ask InMotion support to purge the nginx cache for the domain. A browser
+  can also hold the old `index.html`; a hard reload fixes that.
+- **A cached `index.html` runs the old bundle, not yours.** It only ever asks for the bundle name it
+  was built with, so `scripts/package.mjs` ships the current code under the names in `LEGACY_BUNDLES`
+  (and `LEGACY_STYLES` for the stylesheet). **That list has to grow with each deploy that changes the
+  hash** — `index-FsUMZYnF.js` was the entry name from before the scouting tool, and until it joined
+  the list a stale page kept loading a build where `#/scouting` did not exist at all.
 - **Redeploys are safe.** `package-site.cmd` leaves `shared-assets.json` out of the zip (the PHP page
-  owns it on the server), and extracting a new build never deletes `media/` or `admin/data/`. Pass
-  `--with-assets` if you do want the committed copy shipped.
+  owns it on the server), and extracting a new build never deletes `media/`, `admin/data/` or
+  `scouting/data/`. Pass `--with-assets` if you do want the committed copy shipped.
 - **The library survives a deploy that replaces the manifest.** The page also keeps its own copy in
   `admin/data/library.json` — a file no build ships — and republishes `shared-assets.json` from it
   whenever the manifest has lost images, saying how many it put back. That covers the usual accident:
@@ -570,12 +638,109 @@ How it behaves:
   `admin/data/.htaccess` denies to the web; sessions are `HttpOnly`/`SameSite=Strict`, every form carries
   a CSRF token, five bad passwords lock sign-in for 30 seconds, and `media/.htaccess` turns off script
   execution so an upload can never run. Delete `admin/data/config.php` to re-run the password setup.
+  The `?download=all` bundle is behind the same gate — signed out it just returns the sign-in page —
+  and it reads `media/` without touching it.
 - **If uploads fail,** the page names the folders it cannot write. In cPanel → File Manager →
   Permissions, set `public_html/media` (and `public_html/admin/data`) to 755, or 775 on locked-down
   plans. Uploads are also capped at 8 MB by the page and by `upload_max_filesize`.
 
-GitHub Pages cannot run PHP, so the workflow deletes `dist/admin` and `dist/media` before publishing —
-use the `#/admin` JSON workflow above there.
+GitHub Pages cannot run PHP, so the workflow deletes `dist/admin`, `dist/media` and `dist/scouting`
+before publishing — use the `#/admin` JSON workflow above there, and `#/scouting` for the read-only
+half of the scouting tools.
+
+## Scouting (`/scouting/` and `#/scouting`)
+
+A two-part tool for scouting robots at an event: a phone-sized form to record what a robot did, and a
+dashboard that puts those records next to the event's OPR. Neither is linked from the app; type the
+URL.
+
+**The form, `/scouting/`** (a PHP page, so `https://your-site/scouting/`):
+
+> Its pages send `no-store` and `X-Accel-Expires: 0` because a cached copy of the form is worse than
+> no form: it looks right and is out of date. If a phone still shows an older version, load
+> `/scouting/?v=2` once — that URL has never been cached.
+
+1. **Event** — a search field over the season's events (code or name, matched as you type). It opens on
+   the events nearest today, each shown with its date, so the one being scouted is usually first.
+   `?event=USMISOQ` and `?season=2025` also work, so one phone can be bookmarked to the event for the day.
+2. **Match** — the event's schedule, each entry showing both alliances' robot numbers, with **−** and
+   **+** beside it to walk one match at a time. Changing match keeps the scout on the **same station**
+   (Red Two stays Red Two), because that is the same job on the next field.
+3. **Robot** — the four robots of that match, with alliance, station, name and the robot photo from the
+   shared asset library. Robots that already have a report are ticked.
+4. **The form** — as soon as a robot is chosen, the event, match and robot pickers fold into one bar
+   (`USMISOQ · Q1 · Red One` over `7085 F.L.A.G. Fight Like a Girl`, coloured by alliance) that keeps the
+   match **−**/**+**. **Change** on that bar brings the pickers and the robot grid back; choosing a robot
+   folds them away again, and stepping a match from the bar keeps the station and the fold. The form is
+   four steps, one duty each, with **Back** / **Next** under the card and a dot on every step that
+   already holds something:
+   - **Setup** — the auton **start position** on a mini map of the field: backstage across the top,
+     audience along the bottom, so a tap lands on BW/BE/AW/AE. It is always open; the corner chosen is
+     shown beside the label.
+   - **Auton** — big Make/Miss targets per artifact (one tap each, with **Undo** for the last mis-tap),
+     then the Leave and Park toggles.
+   - **Teleop** — the same Make/Miss targets, the Park toggle and the Defense rating.
+   - **Review** — the card as it will be sent: every count with its own **−**/**+**, every toggle and the
+     start position as a chip you can change in place, plus **Penalties**, the notes and the optional scout
+     name the phone remembers. Each block has a button that jumps back to its step for the big buttons.
+     **Submit report** writes it; the page then moves to the next robot in the match that has no report.
+
+| Phase | Fields |
+|---|---|
+| Setup | Start position (tap the mini map: BW/BE/AW/AE) |
+| Auton | Pollen made/missed, Nectar made/missed, Leave, Park |
+| Teleop | Pollen made/missed, Nectar made/missed, Park, Defense (1–5) |
+| Review | Start, both phases (editable), Penalties, notes, scout name |
+
+The field list lives in `public/scouting/lib.php` (`fsc_schema()`) and is handed to the page as JSON, so
+adding a counter or a toggle there changes the form *and* what the server accepts — nothing else needs
+editing. Reports are one JSON file, `public/scouting/data/reports.json`, written under an exclusive lock
+so several phones can save at once; `data/.htaccess` keeps the file itself off the web. Numbers are
+clamped server-side (0–99 for counters, 1–5 for defense) and unknown keys are dropped.
+
+**The dashboard, `#/scouting`** (in the app): pick the season and search for the event (the same picker
+the dashboard header uses, so a team number finds its events too), and every team in it is listed with
+its logo, number and name, the same OPR the event page shows (auto / teleop / total) and the scouted
+averages — leave and park rates, the most common start position, Pollen and Nectar made/missed per
+report, park rate, defense and penalties. Averages are per phase: a report that only filled teleop cannot
+dilute the auton numbers.
+
+The chosen season and event live in the URL — `#/2026/scouting` before an event is picked, then
+`#/2026/USMISOQ/scouting` — so a refresh reopens the same board and the link can be sent to another
+scout. Typing either form works; `#/scouting` on its own still opens the board on the current season.
+
+- **Auton / Teleop / Both** picks which phase's columns to show; *Both* puts the ten of them side by
+  side for a pick list, labelled `(A)` and `(T)`.
+- **Any column sorts** — click a header to sort, click again to reverse. OPR, averages and report
+  counts start biggest-first; team number, rank and start position start from the top. Unscouted robots
+  always sink to the bottom rather than counting as zero.
+- **A row expands in place** — no card, no popup: the detail opens as the next row down, spanning the
+  table. Logo, robot photo, the rank and OPR tiles, an *OPR this event* sparkline and a *Scouted per
+  match* sparkline (Pollen and Nectar per report, in match order), the averages in words, and the notes
+  newest-first. On a phone the expanded row stays pinned to the left while the table scrolls.
+  **Full team page →** jumps to the dashboard's real team page for the season OPR chart, world/regional
+  rank and awards.
+- **Draft** turns the rows into an alliance-selection board: click a robot to cross it off (struck
+  through, greyed), click again to put it back, and **Clear** resets the board. The crossings are stored
+  per event in the same place as the dashboard's own selection board (`ftcdash.selection.v1.<season>.<code>`),
+  so the two stay in step. The button carries the count while anything is crossed off.
+
+The page uses the full window width rather than the config column, because it is one wide table.
+
+The app reads the reports from `scouting/reports.php`, which is CORS-open and read-only:
+
+```
+GET /scouting/reports.php?event=USMISOQ  →  { "event": "USMISOQ", "count": 12, "reports": [ … ] }
+```
+
+The app looks for it on the same origin when it is served from `ftcdash.com` and falls back to
+`https://ftcdash.com` everywhere else (GitHub Pages, dev); set `VITE_SCOUTING_ORIGIN` to point it
+somewhere else. On a static copy of the site the request fails and the view says so, which is the only
+visible sign that this half needs the PHP host.
+
+Anyone with the URL can add a report — the tool is unlinked, not authenticated. If that matters at your
+event, put `/scouting/` behind cPanel's directory privacy (or an `.htaccess`) and leave `reports.php`
+readable.
 
 ## Theme
 
@@ -617,6 +782,16 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
                compression, copied into dist/ for cPanel hosts)
   admin/       index.php + lib.php — the PHP asset library (uploads, key gate); data/ holds the
                password hash and the library's own copy of the manifest at runtime, denied to the web
+  scouting/    index.php + lib.php + view.php - the phone-sized scouting form, and reports.php, the
+               read-only JSON the #/scouting dashboard reads; data/ holds reports.json (git-ignored)
+               and its own deny-all .htaccess
+  models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
+               browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner.
+               The optional 90 MB isnet-general-use model is not shipped; drop it here (or in
+               public_html/models/) and the admin page uses that copy instead of the Hugging Face one
+  vendor/ort/  onnxruntime-web's wasm build (ort.wasm.min.js + the simd-threaded wasm), copied from
+               node_modules by hand — refresh it from `node_modules/onnxruntime-web/dist` after a
+               version bump; nothing in src/ imports it
   media/       uploaded logos and robot photos, written by admin/ at runtime (git-ignored)
 start.cmd      Windows launcher: finds Node, installs dependencies, opens the app
 package-site.cmd  Windows packager: builds for a base path and writes ftcdash-site.zip for cPanel

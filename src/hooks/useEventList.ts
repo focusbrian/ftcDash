@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
-import { gql } from '../api/client';
-import { EVENTS_QUERY } from '../api/queries';
-import { toaEvents } from '../api/orangeAlliance';
-import { firstEvents } from '../api/first';
-import type { RawEventSummary } from '../api/raw';
+import { loadEventList } from '../api/eventSource';
+import type { ApiSource } from '../lib/settings';
 import type { EventSummary } from '../types';
 
-const EVENT_LIMIT = 2000;
 const cache = new Map<number, EventSummary[]>();
 
 export interface EventListState {
@@ -16,71 +12,38 @@ export interface EventListState {
   source: string | null;
 }
 
-export function useEventList(season: number): EventListState {
-  const [state, setState] = useState<EventListState>(() => {
-    const cached = cache.get(season);
-    return { events: cached ?? [], loading: !cached, error: null, source: null };
+export function useEventList(season: number, apiSource: ApiSource = 'auto'): EventListState {
+  const key = `${season}:${apiSource}`;
+  const [state, setState] = useState<EventListState & { key: string }>(() => {
+    const cached = apiSource === 'auto' ? cache.get(season) : undefined;
+    return { key, events: cached ?? [], loading: !cached, error: null, source: null };
   });
 
   useEffect(() => {
-    const cached = cache.get(season);
+    const cached = apiSource === 'auto' ? cache.get(season) : undefined;
     if (cached) {
-      setState({ events: cached, loading: false, error: null, source: null });
+      setState({ key, events: cached, loading: false, error: null, source: null });
       return;
     }
 
     const controller = new AbortController();
-    setState({ events: [], loading: true, error: null, source: null });
-
-    gql<{ eventsSearch: RawEventSummary[] }>(
-      EVENTS_QUERY,
-      { season, limit: EVENT_LIMIT },
-      controller.signal,
-    )
-      .then(({ eventsSearch }) => {
+    setState({ key, events: [], loading: true, error: null, source: null });
+    loadEventList(season, apiSource, controller.signal)
+      .then((result) => {
         if (controller.signal.aborted) return;
-        const events = eventsSearch.map((event) => ({
-          code: event.code,
-          name: event.name,
-          start: event.start,
-          end: event.end,
-          type: event.type,
-          hasMatches: event.hasMatches,
-        }));
-        cache.set(season, events);
-        setState({ events, loading: false, error: null, source: null });
+        if (apiSource === 'auto' && result.source === null) cache.set(season, result.data);
+        setState({ key, events: result.data, loading: false, error: null, source: result.source });
       })
-      .catch(async (error: unknown) => {
+      .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        try {
-          const fallback = await toaEvents(season, controller.signal);
-          if (controller.signal.aborted) return;
-          setState({
-            events: fallback.data, loading: false, error: null,
-            source: `Orange Alliance${fallback.stale ? ' (stale cache)' : ''} · updated ${new Date(fallback.updatedAt).toLocaleString()}`,
-          });
-        } catch (fallbackError) {
-          if (controller.signal.aborted) return;
-          const primary = error instanceof Error ? error.message : 'Failed to load events.';
-          const secondary = fallbackError instanceof Error ? fallbackError.message : 'Fallback failed.';
-          try {
-            const fallback = await firstEvents(season, controller.signal);
-            if (controller.signal.aborted) return;
-            setState({
-              events: fallback.data, loading: false, error: null,
-              source: `FIRST${fallback.stale ? ' (stale cache)' : ''} · updated ${new Date(fallback.updatedAt).toLocaleString()}`,
-            });
-          } catch (firstError) {
-            if (controller.signal.aborted) return;
-            const tertiary = firstError instanceof Error ? firstError.message : 'FIRST fallback failed.';
-            setState({ events: [], loading: false, error: `${primary} ${secondary} ${tertiary}`, source: null });
-          }
-        }
+        setState({
+          key, events: [], loading: false,
+          error: error instanceof Error ? error.message : 'Failed to load events.', source: null,
+        });
       });
 
     return () => controller.abort();
-  }, [season]);
+  }, [season, apiSource, key]);
 
-  return state;
+  return state.key === key ? state : { events: [], loading: true, error: null, source: null };
 }

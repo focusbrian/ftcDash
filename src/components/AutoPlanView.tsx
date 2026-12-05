@@ -49,6 +49,7 @@ import {
   hiveCellOnSide,
   initialRaisedSide,
   launches,
+  mirroredPlan,
   normalizeHeading,
   parseAutoPlan,
   planIssues,
@@ -67,7 +68,7 @@ import {
   snapHeading,
   snapPoint,
   startPose,
-  headingBetween,
+  awayFromNearestWall,
   FIRST_TIP_BALLS,
   HEADING_SNAP_OPTIONS,
   TIP_BALLS,
@@ -492,8 +493,9 @@ export function AutoPlanView({ assets, onBack, backLabel = 'Back to dashboard' }
     const point = snapPoint(p, plan.snap);
     changeRobot(activeIndex, (robot) => {
       const previous = robot.path[robot.path.length - 1];
-      // A new waypoint faces the way the robot drives into it, unless that is the start.
-      const heading = previous ? headingBetween(previous, point) : normalizeHeading(0);
+      // A new waypoint keeps the last one's facing, so a run of stops keeps its aim; the first
+      // waypoint has no predecessor, so it squares up to the nearest wall instead.
+      const heading = previous ? previous.heading : awayFromNearestWall(point);
       return { ...robot, path: [...robot.path, { ...point, heading, wait: 0, shots: 0, after: 0 }] };
     });
     setError(null);
@@ -917,7 +919,7 @@ export function AutoPlanView({ assets, onBack, backLabel = 'Back to dashboard' }
               setAutonDialog({ mode: 'save', slot });
             }}
           >
-            Save auton…
+            Save
           </button>
           <button
             type="button"
@@ -929,7 +931,7 @@ export function AutoPlanView({ assets, onBack, backLabel = 'Back to dashboard' }
               setAutonDialog({ mode: 'load', slot });
             }}
           >
-            Load auton…
+            Load
           </button>
         </div>
 
@@ -1584,7 +1586,8 @@ export function AutoPlanView({ assets, onBack, backLabel = 'Back to dashboard' }
                   Wait is the settle before the first artifact, After is the hold once the last one has
                   gone; − and + move each in 0.25 s, and max loads all {MAX_BALLS} artifacts. Tap a
                   waypoint on the map to jump the clock to it, drag it to move it, and turn its handle to
-                  face the robot.
+                  face the robot — a new stop keeps the facing of the one before it, and the first turns
+                  away from the nearest wall.
                 </p>
               </div>
             </section>
@@ -1634,6 +1637,19 @@ export function AutoPlanView({ assets, onBack, backLabel = 'Back to dashboard' }
                   onClick={undo}
                 >
                   Undo
+                </button>
+                <button
+                  type="button"
+                  className="button button--small button--ghost"
+                  disabled={plan.robots.every((robot) => robot.path.length === 0)}
+                  title="Turn every path 180° about the centre of the field and hand each robot the plan of its opposite number on the other alliance"
+                  onClick={() => {
+                    commit(mirroredPlan(planRef.current));
+                    setError(null);
+                    setNote('Swapped alliances — every path turned 180° about the centre of the field.');
+                  }}
+                >
+                  Swap alliance
                 </button>
                 <button
                   type="button"
@@ -1714,8 +1730,9 @@ export function AutoPlanView({ assets, onBack, backLabel = 'Back to dashboard' }
                 </p>
               </div>
               <p className="config__hint autoplan__save-hint">
-                The plan saves in this browser as you edit ({AUTO_PLAN_KEY}). <strong>Save auton…</strong>{' '}
-                on a robot card keeps that one program on a named shelf here, and{' '}
+                The plan saves in this browser as you edit ({AUTO_PLAN_KEY}). <strong>Save</strong> on a
+                robot card keeps that one program on a named shelf here and <strong>Load</strong> puts one
+                back, <strong>Swap alliance</strong> turns the whole plan 180° onto the other side, and{' '}
                 <strong>Export JSON</strong> keeps or shares the whole four-robot plan.
               </p>
             </section>

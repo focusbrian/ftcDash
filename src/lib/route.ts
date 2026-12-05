@@ -1,4 +1,4 @@
-export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto' | 'link-builder';
+export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto' | 'link-builder' | 'scouting';
 
 export interface Route {
   view: RouteView;
@@ -43,6 +43,12 @@ export function parseRoute(hash: string): Route {
     return { view: 'auto', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
   }
 
+  // And unlinked: the scouting dashboard, which reads the reports the /scouting/ tool writes.
+  // `#/scouting` on its own still works; the board writes its event into the URL once it has one.
+  if (segments[0] === 'scouting') {
+    return { view: 'scouting', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
+  }
+
   const season = Number(segments[0]);
   const code = segments[1] ? segments[1].toUpperCase() : null;
   const matchIndex = segments.indexOf('m');
@@ -64,6 +70,19 @@ export function parseRoute(hash: string): Route {
     };
   }
 
+  // Same shape for the scout board: `#/2026/scouting`, `#/2026/USMISOQ/scouting`, so a refresh or a
+  // shared link lands on the event the board was showing.
+  const scoutSegment = segments[segments.length - 1]?.toLowerCase();
+  if (scoutSegment === 'scouting' && segments.length <= 3) {
+    return {
+      view: 'scouting',
+      season: Number.isInteger(season) && season > 2000 ? season : defaultSeason(),
+      code: segments.length === 3 ? code : null,
+      matchId: null,
+      teamNumber: null,
+    };
+  }
+
   return {
     view: 'dashboard',
     season: Number.isInteger(season) && season > 2000 ? season : defaultSeason(),
@@ -77,6 +96,10 @@ export function buildHash(route: Route): string {
   if (route.view === 'config') return '#/config';
   if (route.view === 'admin') return '#/admin';
   if (route.view === 'link-builder') return '#/link-builder';
+  // The scout board keeps its event, so a refresh or a pasted link reopens the same event.
+  if (route.view === 'scouting') {
+    return route.code ? `#/${route.season}/${route.code}/scouting` : `#/${route.season}/scouting`;
+  }
   // The planner remembers which event it was opened from; with none, the plain form still works.
   if (route.view === 'auto') {
     return route.code ? `#/${route.season}/${route.code}/auto` : '#/auto';

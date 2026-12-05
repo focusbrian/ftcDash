@@ -1,4 +1,6 @@
 export interface AppSettings {
+  /** Source for event lists and event data; automatic mode tries each provider in order. */
+  apiSource: ApiSource;
   /** Auto-refresh interval for the match list, in seconds. 0 disables it. */
   refreshSeconds: number;
   /** Keep the most recently played match open in the detail panel. */
@@ -13,6 +15,15 @@ export interface AppSettings {
 
 /** The left-column lists that can take part in the auto-scroll cycle. */
 export type AutoScrollView = 'matches' | 'ranking' | 'predict';
+export type ApiSource = 'auto' | 'ftcScout' | 'orangeAlliance' | 'first';
+
+export const API_SOURCES: ApiSource[] = ['auto', 'ftcScout', 'orangeAlliance', 'first'];
+export const API_SOURCE_LABELS: Record<ApiSource, string> = {
+  auto: 'Automatic',
+  ftcScout: 'FTC Scout',
+  orangeAlliance: 'Orange Alliance',
+  first: 'FIRST',
+};
 
 export const AUTO_SCROLL_VIEWS: AutoScrollView[] = ['matches', 'ranking', 'predict'];
 
@@ -42,6 +53,7 @@ export function dwellMsFor(speed: number): number {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  apiSource: 'auto',
   refreshSeconds: 120,
   followLatest: false,
   hideUnhighlighted: false,
@@ -85,6 +97,7 @@ export function parseSettings(raw: string | null): AppSettings {
       : DEFAULT_SETTINGS.scrollSpeed;
 
   return {
+    apiSource: API_SOURCES.find((source) => source === record.apiSource) ?? DEFAULT_SETTINGS.apiSource,
     refreshSeconds,
     followLatest:
       typeof record.followLatest === 'boolean' ? record.followLatest : DEFAULT_SETTINGS.followLatest,

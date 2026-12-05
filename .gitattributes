@@ -1,0 +1,4 @@
+# The vite build, the vendored onnxruntime and the model are shipped byte for byte: never let git
+# rewrite their line endings.
+public/vendor/** -text
+public/models/** -text
