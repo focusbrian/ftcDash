@@ -1,0 +1,624 @@
+{
+    "schedule": [
+        {
+            "description": "Upper Bracket  Round 1 Match 1",
+            "tournamentLevel": "PLAYOFF",
+            "series": 1,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:00:00",
+            "actualStartTime": "2026-11-14T17:16:57.452",
+            "postResultTime": "2026-11-14T17:21:28.721",
+            "videoURL": null,
+            "scoreRedFinal": 96,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 78,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 25099,
+                    "displayTeamNumber": "25099",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale ByteSyzed"
+                },
+                {
+                    "teamNumber": 18965,
+                    "displayTeamNumber": "18965",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale Wat Wat Bot"
+                },
+                {
+                    "teamNumber": 30434,
+                    "displayTeamNumber": "30434",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Irish Codebreakers"
+                },
+                {
+                    "teamNumber": 7305,
+                    "displayTeamNumber": "7305",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Clague GearCats "
+                }
+            ]
+        },
+        {
+            "description": "Upper Bracket  Round 1 Match 2",
+            "tournamentLevel": "PLAYOFF",
+            "series": 2,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:06:00",
+            "actualStartTime": "2026-11-14T17:22:07.576",
+            "postResultTime": "2026-11-14T17:26:32.258",
+            "videoURL": null,
+            "scoreRedFinal": 120,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 38,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 7254,
+                    "displayTeamNumber": "7254",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Voltage Valkyries"
+                },
+                {
+                    "teamNumber": 14066,
+                    "displayTeamNumber": "14066",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Hazards"
+                },
+                {
+                    "teamNumber": 23624,
+                    "displayTeamNumber": "23624",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "WarBots"
+                },
+                {
+                    "teamNumber": 7253,
+                    "displayTeamNumber": "7253",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Raging Robots"
+                }
+            ]
+        },
+        {
+            "description": "Upper Bracket  Round 2 Match 3",
+            "tournamentLevel": "PLAYOFF",
+            "series": 3,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:12:00",
+            "actualStartTime": "2026-11-14T17:29:27.267",
+            "postResultTime": "2026-11-14T17:33:26.313",
+            "videoURL": null,
+            "scoreRedFinal": 132,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 66,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 3,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 7252,
+                    "displayTeamNumber": "7252",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Vicious Volts"
+                },
+                {
+                    "teamNumber": 31799,
+                    "displayTeamNumber": "31799",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "The Regenesis Project"
+                },
+                {
+                    "teamNumber": 25099,
+                    "displayTeamNumber": "25099",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale ByteSyzed"
+                },
+                {
+                    "teamNumber": 18965,
+                    "displayTeamNumber": "18965",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale Wat Wat Bot"
+                }
+            ]
+        },
+        {
+            "description": "Upper Bracket  Round 2 Match 4",
+            "tournamentLevel": "PLAYOFF",
+            "series": 4,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:18:00",
+            "actualStartTime": "2026-11-14T17:34:11.18",
+            "postResultTime": "2026-11-14T17:38:37.529",
+            "videoURL": null,
+            "scoreRedFinal": 146,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 53,
+            "scoreBlueFinal": 101,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 23106,
+                    "displayTeamNumber": "23106",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "GForce"
+                },
+                {
+                    "teamNumber": 10136,
+                    "displayTeamNumber": "10136",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Frost RoboFalcons"
+                },
+                {
+                    "teamNumber": 7253,
+                    "displayTeamNumber": "7253",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Raging Robots"
+                },
+                {
+                    "teamNumber": 7254,
+                    "displayTeamNumber": "7254",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Voltage Valkyries"
+                }
+            ]
+        },
+        {
+            "description": "Lower Bracket  Round 3 Match 5",
+            "tournamentLevel": "PLAYOFF",
+            "series": 5,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:24:00",
+            "actualStartTime": "2026-11-14T17:42:17.681",
+            "postResultTime": "2026-11-14T17:46:20.53",
+            "videoURL": null,
+            "scoreRedFinal": 69,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 26,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 25099,
+                    "displayTeamNumber": "25099",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale ByteSyzed"
+                },
+                {
+                    "teamNumber": 23624,
+                    "displayTeamNumber": "23624",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "WarBots"
+                },
+                {
+                    "teamNumber": 18965,
+                    "displayTeamNumber": "18965",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale Wat Wat Bot"
+                },
+                {
+                    "teamNumber": 14066,
+                    "displayTeamNumber": "14066",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Hazards"
+                }
+            ]
+        },
+        {
+            "description": "Lower Bracket  Round 3 Match 6",
+            "tournamentLevel": "PLAYOFF",
+            "series": 6,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:30:00",
+            "actualStartTime": "2026-11-14T17:46:48.223",
+            "postResultTime": "2026-11-14T17:50:52.712",
+            "videoURL": null,
+            "scoreRedFinal": 103,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 107,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": false,
+            "blueWins": true,
+            "teams": [
+                {
+                    "teamNumber": 7305,
+                    "displayTeamNumber": "7305",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Clague GearCats "
+                },
+                {
+                    "teamNumber": 30434,
+                    "displayTeamNumber": "30434",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Irish Codebreakers"
+                },
+                {
+                    "teamNumber": 7254,
+                    "displayTeamNumber": "7254",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Voltage Valkyries"
+                },
+                {
+                    "teamNumber": 7253,
+                    "displayTeamNumber": "7253",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Raging Robots"
+                }
+            ]
+        },
+        {
+            "description": "Upper Bracket  Round 4 Match 7",
+            "tournamentLevel": "PLAYOFF",
+            "series": 7,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:36:00",
+            "actualStartTime": "2026-11-14T17:52:28.404",
+            "postResultTime": "2026-11-14T17:59:28.495",
+            "videoURL": null,
+            "scoreRedFinal": 128,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 165,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 53,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": false,
+            "blueWins": true,
+            "teams": [
+                {
+                    "teamNumber": 7252,
+                    "displayTeamNumber": "7252",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Vicious Volts"
+                },
+                {
+                    "teamNumber": 31799,
+                    "displayTeamNumber": "31799",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "The Regenesis Project"
+                },
+                {
+                    "teamNumber": 23106,
+                    "displayTeamNumber": "23106",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "GForce"
+                },
+                {
+                    "teamNumber": 10136,
+                    "displayTeamNumber": "10136",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Frost RoboFalcons"
+                }
+            ]
+        },
+        {
+            "description": "Lower Bracket  Round 4 Match 8",
+            "tournamentLevel": "PLAYOFF",
+            "series": 8,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T17:42:00",
+            "actualStartTime": "2026-11-14T18:01:38.176",
+            "postResultTime": "2026-11-14T18:06:07.62",
+            "videoURL": null,
+            "scoreRedFinal": 146,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 114,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 26,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 18965,
+                    "displayTeamNumber": "18965",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale Wat Wat Bot"
+                },
+                {
+                    "teamNumber": 25099,
+                    "displayTeamNumber": "25099",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Avondale ByteSyzed"
+                },
+                {
+                    "teamNumber": 7305,
+                    "displayTeamNumber": "7305",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Clague GearCats "
+                },
+                {
+                    "teamNumber": 30434,
+                    "displayTeamNumber": "30434",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Irish Codebreakers"
+                }
+            ]
+        },
+        {
+            "description": "Lower Bracket  Round 5 Match 9",
+            "tournamentLevel": "PLAYOFF",
+            "series": 9,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T18:00:00",
+            "actualStartTime": "2026-11-14T18:22:05.442",
+            "postResultTime": "2026-11-14T18:27:49.752",
+            "videoURL": null,
+            "scoreRedFinal": 102,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 0,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 36,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 7252,
+                    "displayTeamNumber": "7252",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Vicious Volts"
+                },
+                {
+                    "teamNumber": 31799,
+                    "displayTeamNumber": "31799",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "The Regenesis Project"
+                },
+                {
+                    "teamNumber": 30434,
+                    "displayTeamNumber": "30434",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": true,
+                    "dq": true,
+                    "onField": true,
+                    "teamName": "Irish Codebreakers"
+                },
+                {
+                    "teamNumber": 7305,
+                    "displayTeamNumber": "7305",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Clague GearCats "
+                }
+            ]
+        },
+        {
+            "description": "Final Bracket  Round 6 Match 10",
+            "tournamentLevel": "PLAYOFF",
+            "series": 10,
+            "matchNumber": 1,
+            "startTime": "2026-11-14T18:18:00",
+            "actualStartTime": "2026-11-14T18:47:14.614",
+            "postResultTime": "2026-11-14T18:51:16.965",
+            "videoURL": null,
+            "scoreRedFinal": 205,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 53,
+            "scoreBlueFinal": 122,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 31,
+            "scoreBlueDriveControlled": null,
+            "scoreBlueEndgame": null,
+            "redWins": true,
+            "blueWins": false,
+            "teams": [
+                {
+                    "teamNumber": 23106,
+                    "displayTeamNumber": "23106",
+                    "station": "Red1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "GForce"
+                },
+                {
+                    "teamNumber": 10136,
+                    "displayTeamNumber": "10136",
+                    "station": "Red2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Frost RoboFalcons"
+                },
+                {
+                    "teamNumber": 7252,
+                    "displayTeamNumber": "7252",
+                    "station": "Blue1",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "Vicious Volts"
+                },
+                {
+                    "teamNumber": 31799,
+                    "displayTeamNumber": "31799",
+                    "station": "Blue2",
+                    "surrogate": false,
+                    "noShow": false,
+                    "dq": false,
+                    "onField": true,
+                    "teamName": "The Regenesis Project"
+                }
+            ]
+        }
+    ]
+}

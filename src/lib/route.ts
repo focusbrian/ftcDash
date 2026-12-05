@@ -1,4 +1,4 @@
-export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto';
+export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto' | 'link-builder';
 
 export interface Route {
   view: RouteView;
@@ -27,6 +27,10 @@ export function parseRoute(hash: string): Route {
 
   if (segments[0] === 'config') {
     return { view: 'config', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
+  }
+
+  if (segments[0] === 'link-builder') {
+    return { view: 'link-builder', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
   }
 
   // Unlinked on purpose: the shared-asset editor is reached by typing the hash.
@@ -72,6 +76,7 @@ export function parseRoute(hash: string): Route {
 export function buildHash(route: Route): string {
   if (route.view === 'config') return '#/config';
   if (route.view === 'admin') return '#/admin';
+  if (route.view === 'link-builder') return '#/link-builder';
   // The planner remembers which event it was opened from; with none, the plain form still works.
   if (route.view === 'auto') {
     return route.code ? `#/${route.season}/${route.code}/auto` : '#/auto';

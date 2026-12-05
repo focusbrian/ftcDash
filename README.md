@@ -5,6 +5,10 @@ event, browse the match schedule on the left and click any match to see either t
 result** or, when the match has not been played (or scored) yet, an **OPR-based projection** with
 anticipated auto and teleop scores.
 
+The header shows how many minutes the event is ahead of or behind schedule, based on the most
+recently started match with both scheduled and actual start times. Hover over the indicator to see
+those times. Values are rounded to the nearest minute; a difference under 30 seconds is on time.
+
 You can also highlight every match a team plays (search by number or name), and upload team logos
 and robot photos from the configuration page so they appear in the match view.
 
@@ -26,7 +30,35 @@ npm test         # unit tests (Vitest)
 ```
 
 No API key or backend is needed: FTC Scout serves GraphQL with CORS enabled, so the browser talks to
-it directly.
+it directly. If FTC Scout does not respond within 20 seconds, the dashboard reports a timeout
+instead of loading indefinitely; try again when the service is available.
+
+On PHP hosts, the event list and event dashboard can fall back to The Orange Alliance when FTC Scout
+fails. Configure `TOA_API_KEY` in the PHP server environment, or place the key alone in a file named
+`ftcdash-toa-key` in the directory **above the web document root** (for cPanel, beside `public_html`).
+Restrict its permissions to the server user; never place it in the site directory, source control,
+or the browser. The PHP host needs PHP 8.1+, HTTPS stream support and write access to that directory.
+
+The endpoint caches responses in `ftcdash-toa-cache` beside the document root: active events and
+current-season lists for two minutes, finished events and old seasons for one day. Requests refresh
+expired entries; if a refresh fails, the last cached response is shown with its timestamp and a stale
+warning. FTC Scout is tried first on each event refresh. The event picker and dashboard identify the
+fallback source. Orange Alliance's total OPR is not a compatible auto/teleop split, so it is not
+used for projections.
+
+FIRST is tried after Orange Alliance. Configure `FIRST_API_USERNAME` and `FIRST_API_TOKEN` in the
+PHP server environment, or put each value in its own private file, `ftcdash-first-username` and
+`ftcdash-first-token`, beside the document root. Do not put credentials in the site directory,
+source control, browser, or response samples. FIRST's API is for **non-commercial use only**; see
+its [API information and terms](https://ftc-events.firstinspires.org/api).
+
+FIRST responses are cached in `ftcdash-first-cache` beside the document root, with the same
+two-minute active and one-day finished-event policy and stale warnings. FIRST does not publish
+OPR: event OPR is estimated from scored qualification alliances (or playoffs if no qualifications
+were played), excluding disqualified alliances, and may differ from FTC Scout. Forecast uncertainty
+uses the app's fallback estimate. Season OPR history and world rankings still require FTC Scout.
+Match IDs differ between providers, so selected matches reset when switching sources. Static hosts
+without PHP cannot use either fallback.
 
 If Node.js is not installed, `start.cmd` falls back to a portable copy in `.node\` (git-ignored);
 delete that folder once `node --version` works in a terminal.
@@ -128,7 +160,8 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   ranking points and OPR split, beside the robot photo (or the kitbot placeholder), then its season
   standing — worldwide, as FTC Scout ranks it, and within the event's region (Michigan, Ontario, …) —
   each counted out of the teams with a published OPR total that season. Below that are the
-  same two sparklines as the hover card — the whole season against its previous-season anchor, and the
+  current and highest published season OPR with their event names, and the same two sparklines as
+  the hover card — the whole season against its previous-season anchor, and the
   running estimate through this event — and both are readable: hover across either chart (or tab to it
   and use the arrow keys) to see the event name and date, or the match with its partners and
   opposition, plus that point's auto, teleop and total; click or tap to pin the bubble, which carries
@@ -167,10 +200,13 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   alliance card pops up a small summary beside the row with its event rank, matches played, OPR
   auto/teleop/total, and average ranking points. Two sparklines show how the team's OPR moved: one
   across every event of the season, and one running estimate after each qualification match of the
-  current event. The season line starts at the OPR the team finished last season with — drawn
-  dashed and hollow so it reads as an anchor, not a result — and an event FTC Scout has no OPR for
-  yet still keeps its place on the line, holding the last published value in parentheses (“(24.3)”)
-  in the tooltip and legend.
+  current event. Every plotted event or match has a marker. The season line starts at the OPR the
+  team finished last season with (a hollow anchor); an event FTC Scout has no OPR for keeps its
+  place, holding the last published value in parentheses (“(24.3)”) with a hollow marker. If there
+  is no earlier value, a neutral marker on the axis and dashes in the tooltip indicate unavailable
+  OPR, not zero. Lines leading to completed events are solid; carried values at unfinished events
+  have dashed incoming lines. Current and highest season OPR show their source events and exclude
+  carried estimates; when only a previous-season anchor exists, current OPR identifies that season.
 - **Detail (right):** scheduled time and status, the scoreline (real or projected), a Red/Blue win
   probability bar for projections, then per-alliance cards with the auto/teleop/total split and each
   team's OPR contribution, event rank, and surrogate/DQ/no-show flags. Picking another match fades
@@ -184,7 +220,7 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   filled and a placeholder is never mistaken for the real robot.
 - **Settings:** the gear in the header opens the settings menu, which is remembered in this browser.
   - **Match list refresh** sets how often the match list re-fetches — Off, 10s, 15s, 30s, 1m or 2m
-    (default 30s). Refreshes run in the background: scores update in place without unmounting the
+    (default 2m). Refreshes run in the background: scores update in place without unmounting the
     page, resetting your scroll position or dropping the selected match, and they are skipped while
     the tab is hidden. “Refresh now” forces an immediate update.
   - **Follow latest result** keeps the most recently played match open in the detail panel, including
@@ -241,6 +277,9 @@ browser does not zoom when one takes focus, and the layout honours the notch and
 When another site links here — a team homepage, the robot lab, an event page — add a `back` parameter
 and the header grows a button at the right that returns to that page, so the dashboard reads as part of
 the larger site. Nothing changes when the parameter is absent.
+
+Use the **Build an event link** link on the landing page (or open `#/link-builder`) to choose an event,
+enter a return address and optional button title, and copy the generated URL.
 
 The whole URL has two halves: **the query** (`?…`, read by the app) and **the hash** (`#/…`, the route
 inside the dashboard). The `back` parameter must live in the query, before the `#`:

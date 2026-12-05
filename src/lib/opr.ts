@@ -1,5 +1,6 @@
 import { matchShortLabel } from './format';
 import type { MatchView } from './model';
+import type { Match } from '../types';
 
 export interface OprPoint {
   auto: number;
@@ -101,6 +102,31 @@ function solve(design: number[][], targets: number[], size: number): Float64Arra
   }
 
   return rhs.map((value, i) => (Math.abs(matrix[i]![i]!) < 1e-9 ? 0 : value / matrix[i]![i]!));
+}
+
+/** Final event estimates from recorded, non-disqualified alliance scores. */
+export function eventOpr(matches: readonly Match[]): Map<number, { auto: number; teleop: number }> {
+  const played = matches.filter((match) => match.played);
+  const qualifiers = played.filter((match) => match.level === 'Quals');
+  const rows = (qualifiers.length ? qualifiers : played).flatMap((match) =>
+    match.sides.flatMap((side) => {
+      if (!side.scores || side.entries.some((entry) => entry.dq)) return [];
+      const teams = side.entries.filter((entry) => entry.onField && !entry.noShow).map((entry) => entry.teamNumber);
+      return teams.length ? [{ teams, scores: side.scores }] : [];
+    }),
+  );
+  const index = new Map<number, number>();
+  for (const row of rows) {
+    for (const team of row.teams) if (!index.has(team)) index.set(team, index.size);
+  }
+  if (!index.size) return new Map();
+  const design = rows.map((row) => row.teams.map((team) => index.get(team)!).filter((value, i, all) => all.indexOf(value) === i));
+  const auto = solve(design, rows.map((row) => row.scores.auto), index.size);
+  const teleop = solve(design, rows.map((row) => row.scores.teleop), index.size);
+  return new Map([...index].map(([team, i]) => [team, {
+    auto: Math.max(0, auto[i]!),
+    teleop: Math.max(0, teleop[i]!),
+  }]));
 }
 
 function downsample<T>(items: T[], limit: number): T[] {

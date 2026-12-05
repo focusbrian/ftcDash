@@ -15,6 +15,12 @@ import {
 } from './settings';
 
 describe('parseSettings', () => {
+  it('defaults to two minutes without overriding a saved refresh interval', () => {
+    expect(parseSettings(null).refreshSeconds).toBe(120);
+    expect(parseSettings('{}').refreshSeconds).toBe(120);
+    expect(parseSettings('{"refreshSeconds":30}').refreshSeconds).toBe(30);
+  });
+
   it('falls back to defaults for missing or broken data', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('not json')).toEqual(DEFAULT_SETTINGS);

@@ -6,6 +6,7 @@ import { EventChartsProvider } from './components/EventChartsContext';
 import { EventInfo } from './components/EventInfo';
 import { EventPicker } from './components/EventPicker';
 import { HomePage } from './components/HomePage';
+import { LinkBuilder } from './components/LinkBuilder';
 import { MatchDetail } from './components/MatchDetail';
 import { MatchList } from './components/MatchList';
 import { PredictRanking } from './components/PredictRanking';
@@ -22,10 +23,10 @@ import { useSettings } from './hooks/useSettings';
 import { useSharedAssets } from './hooks/useSharedAssets';
 import { useTeamAssets } from './hooks/useTeamAssets';
 import { overlayAssets } from './lib/assets';
-import { pickDefaultEvent } from './lib/events';
+import { pickDefaultEvent, scheduleTiming } from './lib/events';
 import { backLinkFrom } from './lib/backLink';
 import { latestPlayedMatchId } from './api/normalize';
-import { fmtDateRange, matchShortLabel } from './lib/format';
+import { fmtDateRange, fmtTime, matchShortLabel } from './lib/format';
 import { buildMatchView } from './lib/model';
 import type { MatchView } from './lib/model';
 import { applySeasonOpr, rankTeams } from './lib/teams';
@@ -58,11 +59,12 @@ export default function App() {
   const [highlightTeams, setHighlightTeams] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [draftedTeams, setDraftedTeams] = useState<number[]>([]);
-  const { events, loading: eventsLoading, error: eventsError } = useEventList(season);
+  const { events, loading: eventsLoading, error: eventsError, source: eventsSource } = useEventList(season);
   const {
     data: event,
     loading: eventLoading,
     error: eventError,
+    source: eventSource,
     reload,
     refresh,
   } = useEventData(season, code);
@@ -153,8 +155,10 @@ export default function App() {
     const onHashChange = () => {
       const route = parseRoute(window.location.hash);
       setView(route.view);
-      // Landing on the home page keeps whatever season was being browsed.
-      setSeason((current) => (route.view === 'home' ? current : route.season));
+      // These pages keep the season already being browsed.
+      setSeason((current) =>
+        route.view === 'home' || route.view === 'link-builder' ? current : route.season,
+      );
       setCode(route.code);
       setMatchId(route.matchId);
       setTeamNumber(route.teamNumber);
@@ -232,6 +236,17 @@ export default function App() {
 
   const detailPanelRef = useRef<HTMLElement | null>(null);
   const selectedMatchId = selectedView?.match.id ?? null;
+  const provider = eventSource?.startsWith('Orange Alliance') ? 'Orange Alliance'
+    : eventSource?.startsWith('FIRST') ? 'FIRST' : 'FTC Scout';
+  const previousProvider = useRef(provider);
+
+  useEffect(() => {
+    if (!event) return;
+    if (previousProvider.current !== provider) {
+      previousProvider.current = provider;
+      setMatchId(null);
+    }
+  }, [event, provider]);
 
   // Both panels should start at the top when they change, not inherit the previous panel's scroll.
   const openTeam = useCallback(
@@ -361,6 +376,7 @@ export default function App() {
   }, [views, selectMatch]);
 
   const playedCount = event?.matches.filter((match) => match.played).length ?? 0;
+  const timing = useMemo(() => event ? scheduleTiming(event.matches) : null, [event]);
 
   const charts = useMemo(() => ({ season, views }), [season, views]);
 
@@ -398,6 +414,11 @@ export default function App() {
             >
               Data from FTC Scout
             </a>
+            {eventSource?.startsWith('FIRST') || eventsSource?.startsWith('FIRST') ? (
+              <a className="brand__source" href="https://frc-events.firstinspires.org/services/API" target="_blank" rel="noreferrer noopener">
+                Data from FIRST
+              </a>
+            ) : null}
           </span>
         </div>
 
@@ -413,6 +434,20 @@ export default function App() {
             onSelect={handleSelectEvent}
             trailing={<EventInfo event={event} />}
           />
+        ) : null}
+
+        {view === 'dashboard' && event ? (
+          <div
+            className={`schedule-timing${timing ? ` schedule-timing--${timing.direction.replace(' ', '-')}` : ''}`}
+            role="status"
+            title={timing
+              ? `${matchShortLabel(timing.match)}: scheduled ${fmtTime(timing.match.scheduledStartTime, event.timezone)}, started ${fmtTime(timing.match.actualStartTime, event.timezone)}`
+              : 'No match has both a scheduled and actual start time.'}
+          >
+            <span>Schedule: </span>
+            <strong>{timing ? timing.direction === 'on time' ? 'on time' : `${timing.minutes} min ${timing.direction}` : 'timing unavailable'}</strong>
+            {timing ? <span> · as of {matchShortLabel(timing.match)}</span> : null}
+          </div>
         ) : null}
 
         <div className="topbar__actions">
@@ -469,6 +504,16 @@ export default function App() {
           onBack={() => setView(code ? 'dashboard' : 'home')}
           backLabel={code ? 'Back to dashboard' : 'Back to events'}
         />
+      ) : view === 'link-builder' ? (
+        <LinkBuilder
+          season={season}
+          seasons={seasons}
+          onSeasonChange={handleSeasonChange}
+          events={events}
+          loading={eventsLoading}
+          error={eventsError}
+          source={eventsSource}
+        />
       ) : view === 'home' ? (
         <HomePage
           season={season}
@@ -477,6 +522,7 @@ export default function App() {
           events={events}
           loading={eventsLoading}
           error={eventsError}
+          source={eventsSource}
         />
       ) : (
         <main className={`workspace workspace--${pane}`}>
@@ -509,6 +555,8 @@ export default function App() {
           <section className="schedule">
             <header className="schedule__head">
               <h1>{event?.name ?? (code ? 'Loading event…' : 'No event selected')}</h1>
+              {eventSource ? <p className="schedule__meta" role="status">{eventSource}</p> : null}
+              {eventsSource ? <p className="schedule__meta" role="status">Event list: {eventsSource}</p> : null}
               {event ? (
                 <p className="schedule__meta">
                   {event.code} · {fmtDateRange(event.start, event.end)} ·{' '}

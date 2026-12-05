@@ -1,0 +1,39 @@
+{
+    "events": [
+        {
+            "eventId": "7e672602-9116-ea4c-a0b6-c759b08c1996",
+            "code": "USMIRHQ",
+            "divisionCode": null,
+            "name": "Rochester Qualifier",
+            "remote": false,
+            "hybrid": false,
+            "fieldCount": 2,
+            "published": true,
+            "type": "2",
+            "typeName": "Qualifier",
+            "regionCode": "USMI",
+            "leagueCode": null,
+            "districtCode": "",
+            "venue": "Rochester High School",
+            "address": "1361 Walton Blvd",
+            "city": "Rochester Hills",
+            "stateprov": "MI",
+            "country": "USA",
+            "website": "https://firstinmichigan.us/FTC/events/",
+            "liveStreamUrl": "https://fimav.us/live/2026/USMIRHQ",
+            "volunteerUrl": "https://my.firstinspires.org/Volunteers/Wizard/Search/2?EventId=81824",
+            "coordinates": {
+                "type": "Point",
+                "coordinates": [
+                    -83.15591,
+                    42.68146
+                ]
+            },
+            "webcasts": null,
+            "timezone": "America/New_York",
+            "dateStart": "2026-11-13T00:00:00",
+            "dateEnd": "2026-11-14T00:00:00"
+        }
+    ],
+    "eventCount": 1
+}

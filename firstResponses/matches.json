@@ -1,0 +1,2860 @@
+{
+    "matches": [
+        {
+            "actualStartTime": "2026-11-14T08:15:58.931",
+            "description": "Practice 4",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 4,
+            "scoreRedFinal": 61,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 105,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 26,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7305,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16355,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23587,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13643,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.932"
+        },
+        {
+            "actualStartTime": "2026-11-14T08:25:07.763",
+            "description": "Practice 5",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 5,
+            "scoreRedFinal": 20,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 0,
+            "scoreBlueFinal": 24,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 0,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23606,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18964,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7045,
+                    "station": "Blue2",
+                    "dq": true,
+                    "onField": false
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.914"
+        },
+        {
+            "actualStartTime": "2026-11-14T08:34:04.881",
+            "description": "Practice 6",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 6,
+            "scoreRedFinal": 8,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 8,
+            "scoreBlueFinal": 0,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 0,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 10136,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30612,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 15078,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.911"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:06:29.148",
+            "description": "Practice 7",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 7,
+            "scoreRedFinal": 0,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 0,
+            "scoreBlueFinal": 0,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 0,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 32148,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25099,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14649,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.907"
+        },
+        {
+            "actualStartTime": "2026-11-14T08:49:59.717",
+            "description": "Practice 8",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 8,
+            "scoreRedFinal": 50,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 16,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 6,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 21857,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16808,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23106,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.899"
+        },
+        {
+            "actualStartTime": "2026-11-14T08:57:47.884",
+            "description": "Practice 9",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 9,
+            "scoreRedFinal": 74,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 91,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 25901,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 8478,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21766,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.971"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:07:14.949",
+            "description": "Practice 10",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 10,
+            "scoreRedFinal": 76,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 54,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 3,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 37873,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14815,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18964,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.968"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:11:59.011",
+            "description": "Practice 11",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 11,
+            "scoreRedFinal": 41,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 86,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 23,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23853,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13462,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.964"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:19:22.586",
+            "description": "Practice 12",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 12,
+            "scoreRedFinal": 42,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 8,
+            "scoreBlueFinal": 29,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 3,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 22134,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 15078,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13417,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.955"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:28:10.846",
+            "description": "Practice 13",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 13,
+            "scoreRedFinal": 129,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 37,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 3,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 17993,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16355,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32148,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.951"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:36:00.268",
+            "description": "Practice 14",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 14,
+            "scoreRedFinal": 99,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 42,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 8478,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16808,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13643,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23606,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.947"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:42:07.015",
+            "description": "Practice 15",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 15,
+            "scoreRedFinal": 116,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 37,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 14649,
+                    "station": "Red1",
+                    "dq": true,
+                    "onField": false
+                },
+                {
+                    "teamNumber": 23587,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30612,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25901,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.941"
+        },
+        {
+            "actualStartTime": "2026-11-14T09:50:09.192",
+            "description": "Practice 16",
+            "tournamentLevel": "PRACTICE",
+            "series": 0,
+            "matchNumber": 16,
+            "scoreRedFinal": 3,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 82,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": null,
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23106,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31722,
+                    "station": "Red2",
+                    "dq": true,
+                    "onField": false
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.928"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:00:31.028",
+            "description": "Qualification 1",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 1,
+            "scoreRedFinal": 99,
+            "scoreRedFoul": 5,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 43,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 5,
+            "postResultTime": "2026-11-14T11:05:01.023",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7045,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23587,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31722,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.721"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:07:19.536",
+            "description": "Qualification 2",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 2,
+            "scoreRedFinal": 80,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 47,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 11,
+            "postResultTime": "2026-11-14T11:11:14.941",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 13417,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 37873,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23606,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.67"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:12:38.133",
+            "description": "Qualification 3",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 3,
+            "scoreRedFinal": 30,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 10,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 3,
+            "postResultTime": "2026-11-14T11:16:33.115",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 14066,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21766,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32148,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14815,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.84"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:17:09.197",
+            "description": "Qualification 4",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 4,
+            "scoreRedFinal": 65,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 58,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 30,
+            "postResultTime": "2026-11-14T11:20:41.823",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 25099,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18964,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14649,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.835"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:21:42.485",
+            "description": "Qualification 5",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 5,
+            "scoreRedFinal": 50,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 101,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T11:25:35.398",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 21857,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 17993,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7253,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30612,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.818"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:27:23.685",
+            "description": "Qualification 6",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 6,
+            "scoreRedFinal": 83,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 63,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 23,
+            "postResultTime": "2026-11-14T11:31:06.041",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7305,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13643,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23106,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.797"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:32:01.928",
+            "description": "Qualification 7",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 7,
+            "scoreRedFinal": 52,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 78,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T11:35:51.842",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 31799,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25901,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23853,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16355,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.786"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:36:38.579",
+            "description": "Qualification 8",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 8,
+            "scoreRedFinal": 42,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 6,
+            "scoreBlueFinal": 58,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 20,
+            "postResultTime": "2026-11-14T11:40:47.042",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 16808,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32421,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 8478,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.771"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:41:20.353",
+            "description": "Qualification 9",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 9,
+            "scoreRedFinal": 56,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 54,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 33,
+            "postResultTime": "2026-11-14T11:45:00.457",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7254,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 22134,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 15078,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13462,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.759"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:45:50.556",
+            "description": "Qualification 10",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 10,
+            "scoreRedFinal": 41,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 101,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T11:52:33.543",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7253,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31722,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18964,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13417,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.751"
+        },
+        {
+            "actualStartTime": "2026-11-14T11:53:21.733",
+            "description": "Qualification 11",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 11,
+            "scoreRedFinal": 44,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 127,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T11:58:58.31",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 21766,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 37873,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23106,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.742"
+        },
+        {
+            "actualStartTime": "2026-11-14T12:00:05.079",
+            "description": "Qualification 12",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 12,
+            "scoreRedFinal": 85,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 146,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T12:04:01.804",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 30612,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25099,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.739"
+        },
+        {
+            "actualStartTime": "2026-11-14T12:04:36.354",
+            "description": "Qualification 13",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 13,
+            "scoreRedFinal": 60,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 16,
+            "scoreBlueFinal": 66,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 13,
+            "postResultTime": "2026-11-14T12:07:50.924",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 16808,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14066,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14649,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16355,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.735"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:01:19.87",
+            "description": "Qualification 14",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 14,
+            "scoreRedFinal": 52,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 81,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T13:06:13.079",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 13462,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32421,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.73"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:06:35.871",
+            "description": "Qualification 15",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 15,
+            "scoreRedFinal": 65,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 53,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 26,
+            "postResultTime": "2026-11-14T13:10:34.964",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 15078,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23853,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 8478,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.725"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:11:19.671",
+            "description": "Qualification 16",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 16,
+            "scoreRedFinal": 33,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 79,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 25,
+            "postResultTime": "2026-11-14T13:15:04.753",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 13643,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23587,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 22134,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.717"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:15:26.61",
+            "description": "Qualification 17",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 17,
+            "scoreRedFinal": 68,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 82,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 23,
+            "postResultTime": "2026-11-14T13:19:02.656",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 17993,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14815,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23606,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.831"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:19:45.074",
+            "description": "Qualification 18",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 18,
+            "scoreRedFinal": 39,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 16,
+            "scoreBlueFinal": 18,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "postResultTime": "2026-11-14T13:25:27.221",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 25901,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21857,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32148,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7045,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.71"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:26:01.358",
+            "description": "Qualification 19",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 19,
+            "scoreRedFinal": 149,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 104,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T13:30:05.35",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 31799,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7253,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21766,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.821"
+        },
+        {
+            "actualStartTime": "2026-11-14T16:29:52.707",
+            "description": "Qualification 20",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 20,
+            "scoreRedFinal": 50,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 73,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T16:34:15.369",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 30434,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30612,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23853,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13417,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.703"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:43:17.855",
+            "description": "Qualification 21",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 21,
+            "scoreRedFinal": 45,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 5,
+            "scoreBlueFinal": 54,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 13,
+            "postResultTime": "2026-11-14T13:47:28.741",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7305,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14066,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 8478,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 22134,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.808"
+        },
+        {
+            "actualStartTime": "2026-11-14T13:48:33.687",
+            "description": "Qualification 22",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 22,
+            "scoreRedFinal": 55,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 31,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 6,
+            "postResultTime": "2026-11-14T13:52:30.237",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 16355,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13643,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32421,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31722,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.696"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:02:08.623",
+            "description": "Qualification 23",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 23,
+            "scoreRedFinal": 63,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 8,
+            "scoreBlueFinal": 70,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "postResultTime": "2026-11-14T14:06:11.944",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 18965,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14649,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23606,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 15078,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.801"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:12:02.759",
+            "description": "Qualification 24",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 24,
+            "scoreRedFinal": 61,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 100,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T14:16:26.914",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 14815,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21857,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.687"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:18:40.842",
+            "description": "Qualification 25",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 25,
+            "scoreRedFinal": 63,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 66,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T14:22:52.732",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7045,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18964,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 37873,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.793"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:23:44.979",
+            "description": "Qualification 26",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 26,
+            "scoreRedFinal": 68,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 44,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 5,
+            "postResultTime": "2026-11-14T14:27:32.868",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 25099,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25901,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13462,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16808,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.681"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:29:34.427",
+            "description": "Qualification 27",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 27,
+            "scoreRedFinal": 43,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 25,
+            "scoreBlueFinal": 37,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 11,
+            "postResultTime": "2026-11-14T14:33:26.864",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23106,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32148,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23587,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 17993,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.789"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:38:05.216",
+            "description": "Qualification 28",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 28,
+            "scoreRedFinal": 60,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 54,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 3,
+            "postResultTime": "2026-11-14T14:42:20.357",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 32421,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21766,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 22134,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14649,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.678"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:43:29.119",
+            "description": "Qualification 29",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 29,
+            "scoreRedFinal": 61,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 89,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 26,
+            "postResultTime": "2026-11-14T14:47:27.876",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 16355,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14815,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.782"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:52:22.674",
+            "description": "Qualification 30",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 30,
+            "scoreRedFinal": 71,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 154,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 56,
+            "postResultTime": "2026-11-14T14:57:04.517",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 13643,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23853,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7253,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.675"
+        },
+        {
+            "actualStartTime": "2026-11-14T14:57:30.517",
+            "description": "Qualification 31",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 31,
+            "scoreRedFinal": 58,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 23,
+            "scoreBlueFinal": 60,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T15:01:05.475",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 13462,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18964,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.777"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:01:49.907",
+            "description": "Qualification 32",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 32,
+            "scoreRedFinal": 34,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 46,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 13,
+            "postResultTime": "2026-11-14T15:05:24.903",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23587,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30612,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16808,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23606,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.666"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:08:15.14",
+            "description": "Qualification 33",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 33,
+            "scoreRedFinal": 41,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 68,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T15:11:48.013",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 8478,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7045,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13417,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25099,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.713"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:12:18.542",
+            "description": "Qualification 34",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 34,
+            "scoreRedFinal": 56,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 122,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T15:16:07.218",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 32148,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 15078,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.763"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:17:30.278",
+            "description": "Qualification 35",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 35,
+            "scoreRedFinal": 39,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 52,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 13,
+            "postResultTime": "2026-11-14T15:22:19.103",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 37873,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31722,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 17993,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25901,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.827"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:28:42.486",
+            "description": "Qualification 36",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 36,
+            "scoreRedFinal": 83,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 70,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T15:33:31.685",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 14066,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23106,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21857,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.852"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:33:49.509",
+            "description": "Qualification 37",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 37,
+            "scoreRedFinal": 117,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 28,
+            "scoreBlueFinal": 85,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T15:39:38.457",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7254,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16355,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23587,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.707"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:40:05.905",
+            "description": "Qualification 38",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 38,
+            "scoreRedFinal": 62,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 50,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 11,
+            "postResultTime": "2026-11-14T15:43:47.008",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 18964,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13643,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 16808,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21766,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.755"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:46:32.952",
+            "description": "Qualification 39",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 39,
+            "scoreRedFinal": 89,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 142,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T15:50:09.771",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7253,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 22134,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25099,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.812"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:51:19.757",
+            "description": "Qualification 40",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 40,
+            "scoreRedFinal": 53,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 84,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 11,
+            "postResultTime": "2026-11-14T15:56:26.639",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 13462,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 32148,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23853,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 37873,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.848"
+        },
+        {
+            "actualStartTime": "2026-11-14T15:57:22.155",
+            "description": "Qualification 41",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 41,
+            "scoreRedFinal": 41,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 23,
+            "scoreBlueFinal": 71,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 33,
+            "postResultTime": "2026-11-14T16:02:29.075",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 32421,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 15078,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 13417,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23106,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.7"
+        },
+        {
+            "actualStartTime": "2026-11-14T16:03:01.457",
+            "description": "Qualification 42",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 42,
+            "scoreRedFinal": 105,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 68,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T16:06:38.826",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 14649,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31722,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 21857,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.747"
+        },
+        {
+            "actualStartTime": "2026-11-14T16:07:23.476",
+            "description": "Qualification 43",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 43,
+            "scoreRedFinal": 58,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 11,
+            "scoreBlueFinal": 45,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 26,
+            "postResultTime": "2026-11-14T16:11:03.537",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 30612,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 8478,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25901,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14815,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.804"
+        },
+        {
+            "actualStartTime": "2026-11-14T16:11:41.395",
+            "description": "Qualification 44",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 44,
+            "scoreRedFinal": 96,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 74,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 28,
+            "postResultTime": "2026-11-14T16:16:32.14",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 31799,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7045,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14066,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23606,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.844"
+        },
+        {
+            "actualStartTime": "2026-11-14T16:17:13.872",
+            "description": "Qualification 45",
+            "tournamentLevel": "QUALIFICATION",
+            "series": 0,
+            "matchNumber": 45,
+            "scoreRedFinal": 62,
+            "scoreRedFoul": 40,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 98,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T16:26:10.978",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 18965,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 17993,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.691"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:16:57.452",
+            "description": "Upper Bracket  Round 1 Match 1",
+            "tournamentLevel": "PLAYOFF",
+            "series": 1,
+            "matchNumber": 1,
+            "scoreRedFinal": 96,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 26,
+            "scoreBlueFinal": 78,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T17:21:28.721",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 25099,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.868"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:22:07.576",
+            "description": "Upper Bracket  Round 1 Match 2",
+            "tournamentLevel": "PLAYOFF",
+            "series": 2,
+            "matchNumber": 1,
+            "scoreRedFinal": 120,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 38,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "postResultTime": "2026-11-14T17:26:32.258",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7253,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14066,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.864"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:29:27.267",
+            "description": "Upper Bracket  Round 2 Match 3",
+            "tournamentLevel": "PLAYOFF",
+            "series": 3,
+            "matchNumber": 1,
+            "scoreRedFinal": 132,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 66,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 3,
+            "postResultTime": "2026-11-14T17:33:26.313",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7252,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25099,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.887"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:34:11.18",
+            "description": "Upper Bracket  Round 2 Match 4",
+            "tournamentLevel": "PLAYOFF",
+            "series": 4,
+            "matchNumber": 1,
+            "scoreRedFinal": 146,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 53,
+            "scoreBlueFinal": 101,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T17:38:37.529",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23106,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7253,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7254,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.86"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:42:17.681",
+            "description": "Lower Bracket  Round 3 Match 5",
+            "tournamentLevel": "PLAYOFF",
+            "series": 5,
+            "matchNumber": 1,
+            "scoreRedFinal": 69,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 3,
+            "scoreBlueFinal": 26,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 8,
+            "postResultTime": "2026-11-14T17:46:20.53",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 25099,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23624,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 14066,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 18965,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.879"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:46:48.223",
+            "description": "Lower Bracket  Round 3 Match 6",
+            "tournamentLevel": "PLAYOFF",
+            "series": 6,
+            "matchNumber": 1,
+            "scoreRedFinal": 103,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 33,
+            "scoreBlueFinal": 107,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T17:50:52.712",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7254,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7253,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.883"
+        },
+        {
+            "actualStartTime": "2026-11-14T17:52:28.404",
+            "description": "Upper Bracket  Round 4 Match 7",
+            "tournamentLevel": "PLAYOFF",
+            "series": 7,
+            "matchNumber": 1,
+            "scoreRedFinal": 128,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 165,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 53,
+            "postResultTime": "2026-11-14T17:59:28.495",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7252,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 23106,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.895"
+        },
+        {
+            "actualStartTime": "2026-11-14T18:01:38.176",
+            "description": "Lower Bracket  Round 4 Match 8",
+            "tournamentLevel": "PLAYOFF",
+            "series": 8,
+            "matchNumber": 1,
+            "scoreRedFinal": 146,
+            "scoreRedFoul": 20,
+            "scoreRedAuto": 36,
+            "scoreBlueFinal": 114,
+            "scoreBlueFoul": 0,
+            "scoreBlueAuto": 26,
+            "postResultTime": "2026-11-14T18:06:07.62",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 18965,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 25099,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.856"
+        },
+        {
+            "actualStartTime": "2026-11-14T18:22:05.442",
+            "description": "Lower Bracket  Round 5 Match 9",
+            "tournamentLevel": "PLAYOFF",
+            "series": 9,
+            "matchNumber": 1,
+            "scoreRedFinal": 102,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 31,
+            "scoreBlueFinal": 0,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 36,
+            "postResultTime": "2026-11-14T18:27:49.752",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 7252,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 30434,
+                    "station": "Blue1",
+                    "dq": true,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7305,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.872"
+        },
+        {
+            "actualStartTime": "2026-11-14T18:47:14.614",
+            "description": "Final Bracket  Round 6 Match 10",
+            "tournamentLevel": "PLAYOFF",
+            "series": 10,
+            "matchNumber": 1,
+            "scoreRedFinal": 205,
+            "scoreRedFoul": 0,
+            "scoreRedAuto": 53,
+            "scoreBlueFinal": 122,
+            "scoreBlueFoul": 20,
+            "scoreBlueAuto": 31,
+            "postResultTime": "2026-11-14T18:51:16.965",
+            "videoURL": null,
+            "teams": [
+                {
+                    "teamNumber": 23106,
+                    "station": "Red1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 10136,
+                    "station": "Red2",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 7252,
+                    "station": "Blue1",
+                    "dq": false,
+                    "onField": true
+                },
+                {
+                    "teamNumber": 31799,
+                    "station": "Blue2",
+                    "dq": false,
+                    "onField": true
+                }
+            ],
+            "modifiedOn": "2026-11-15T00:16:17.875"
+        }
+    ]
+}

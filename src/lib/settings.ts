@@ -42,7 +42,7 @@ export function dwellMsFor(speed: number): number {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  refreshSeconds: 30,
+  refreshSeconds: 120,
   followLatest: false,
   hideUnhighlighted: false,
   autoScrollViews: [],

@@ -3,17 +3,51 @@ import {
   filterEvents,
   groupEvents,
   pickDefaultEvent,
+  scheduleTiming,
   sortEventsForPicker,
   teamNumberQuery,
 } from './events';
 import { buildHash, parseRoute } from './route';
-import type { EventSummary } from '../types';
+import type { EventSummary, Match } from '../types';
 
 function event(code: string, start: string, end = start, hasMatches = true): EventSummary {
   return { code, name: `${code} Event`, start, end, type: 'Qualifier', hasMatches };
 }
 
 const TODAY = '2026-01-15';
+
+describe('scheduleTiming', () => {
+  function match(id: number, scheduledStartTime: string | null, actualStartTime: string | null): Match {
+    return {
+      id, matchNum: id, level: 'Quals', series: 0, description: '', played: true,
+      scheduledStartTime, actualStartTime, sides: [],
+    };
+  }
+
+  it('uses the latest actual start rather than match order or the latest scheduled time', () => {
+    const result = scheduleTiming([
+      match(2, '2026-11-14T11:10:00-05:00', '2026-11-14T16:08:00Z'),
+      match(1, '2026-11-14T11:00:00-05:00', '2026-11-14T16:05:00Z'),
+      match(3, '2026-11-14T11:20:00-05:00', null),
+    ]);
+    expect(result).toMatchObject({ match: { id: 2 }, minutes: 2, direction: 'ahead' });
+  });
+
+  it('reports behind and rounds to on time within 30 seconds', () => {
+    expect(scheduleTiming([match(1, '2026-11-14T11:00:00Z', '2026-11-14T11:04:31Z')]))
+      .toMatchObject({ minutes: 5, direction: 'behind' });
+    expect(scheduleTiming([match(1, '2026-11-14T11:00:00Z', '2026-11-14T10:59:31Z')]))
+      .toMatchObject({ minutes: 0, direction: 'on time' });
+  });
+
+  it('ignores missing and invalid times without inventing a schedule status', () => {
+    expect(scheduleTiming([
+      match(1, null, '2026-11-14T11:05:00Z'),
+      match(2, 'invalid', '2026-11-14T11:10:00Z'),
+      match(3, '2026-11-14T11:00:00Z', 'invalid'),
+    ])).toBeNull();
+  });
+});
 
 describe('pickDefaultEvent', () => {
   it('prefers an event happening today', () => {
@@ -164,6 +198,14 @@ describe('route', () => {
       buildHash({ view: 'config', season: 2026, code: 'USCMP', matchId: 3, teamNumber: null }),
     ).toBe('#/config');
     expect(parseRoute('#/config').view).toBe('config');
+  });
+
+  it('routes to the event link builder', () => {
+    const hash = buildHash({
+      view: 'link-builder', season: 2026, code: null, matchId: null, teamNumber: null,
+    });
+    expect(hash).toBe('#/link-builder');
+    expect(parseRoute(hash).view).toBe('link-builder');
   });
 
   it('routes to the unlinked admin page', () => {

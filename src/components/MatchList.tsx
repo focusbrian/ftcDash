@@ -42,8 +42,8 @@ export function MatchList({
   if (views.length === 0) {
     return (
       <p className="empty">
-        No matches have been published for this event yet. FTC Scout usually adds the schedule a
-        few days before the event starts.
+        No matches have been published for this event yet. Schedules usually appear a few days
+        before the event starts.
       </p>
     );
   }

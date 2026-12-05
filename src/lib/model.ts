@@ -42,7 +42,7 @@ export function buildMatchView(match: Match, teams: Map<number, TeamStrength>): 
   const projected = match.sides.length === 0 || match.sides.some((side) => side.scores === null);
 
   const sides: SideView[] = match.sides.map((side) => {
-    const onField = side.entries.filter((entry) => !entry.noShow);
+    const onField = side.entries.filter((entry) => entry.onField && !entry.noShow);
     const projection = projectAlliance(
       onField.map((entry) => entry.teamNumber),
       teams,

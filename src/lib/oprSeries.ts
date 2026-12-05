@@ -1,5 +1,6 @@
 import type { SeasonOprPoint } from './seasonOpr';
 import { fmtDate } from './format';
+import { todayKey } from './events';
 import type { OprPoint } from './opr';
 
 /** Colours shared with the record stars on the schedule cards. */
@@ -11,12 +12,13 @@ export const OPR_COLORS = {
 
 /** Structural shape of a sparkline point, so this module need not import the component. */
 export interface OprSparkPoint {
-  value: number;
+  value: number | null;
   label?: string;
   /** Second line under the label — the date, or the teams either side. */
   detail?: string;
   estimated?: boolean;
   baseline?: boolean;
+  completed?: boolean;
 }
 
 export interface OprSparkSeries {
@@ -37,6 +39,7 @@ export function seasonSparkSeries(points: readonly SeasonOprPoint[]): OprSparkSe
       detail: point.kind === 'prior' ? point.name : fmtDate(point.start),
       baseline: point.kind === 'prior',
       estimated: point.kind === 'estimate',
+      completed: point.end.slice(0, 10) < todayKey(),
     })),
   });
 

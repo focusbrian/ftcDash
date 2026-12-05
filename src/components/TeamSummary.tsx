@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkline } from './Sparkline';
+import { OprHighlights } from './OprHighlights';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { fmtPoints } from '../lib/format';
@@ -18,7 +19,7 @@ interface Props {
 }
 
 const CARD_WIDTH = 268;
-const ESTIMATED_HEIGHT = 380;
+const ESTIMATED_HEIGHT = 460;
 const GAP = 12;
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
@@ -80,10 +81,12 @@ export function TeamSummary({ state, hint, pinned = false, onClose }: Props) {
 
   const seasonEventCount = seasonOpr.points.filter((point) => point.kind !== 'prior').length;
   const pending = seasonOpr.points.filter((point) => point.kind === 'estimate').length;
+  const unavailable = seasonOpr.points.some((point) => point.kind === 'unavailable');
   const anchor = seasonOpr.points.find((point) => point.kind === 'prior') ?? null;
   const seasonNote = [
     anchor ? `${anchor.season} OPR as the start` : null,
     pending > 0 ? `${countLabel(pending, 'event', 'events')} without OPR yet` : null,
+    unavailable ? 'Gray markers: OPR unavailable' : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -134,6 +137,8 @@ export function TeamSummary({ state, hint, pinned = false, onClose }: Props) {
         {team.oprFromSeason ? (
           <p className="teamcard__note">OPR from the season so far — this event has none yet.</p>
         ) : null}
+
+        <OprHighlights history={seasonOpr} />
 
         <Sparkline
           title="OPR by event"

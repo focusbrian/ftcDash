@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 export interface SparkPoint {
-  value: number;
+  value: number | null;
   /** Tooltip text for the marker, e.g. the event name. */
   label?: string;
   /** Second line under the label, e.g. the date or the teams either side. */
@@ -10,6 +10,8 @@ export interface SparkPoint {
   estimated?: boolean;
   /** Anchor carried in from the previous season, not this one. */
   baseline?: boolean;
+  /** The event at this point has ended, even if its value is carried. */
+  completed?: boolean;
 }
 
 export interface SparkSeries {
@@ -38,6 +40,7 @@ const PAD = 3;
 
 /** Values that were not recorded at that position are parenthesised in the tooltip and legend. */
 function formatValue(point: SparkPoint): string {
+  if (point.value === null) return '—';
   const value = point.value.toFixed(1);
   return point.estimated ? `(${value})` : value;
 }
@@ -71,9 +74,11 @@ export function Sparkline({
     );
   }
 
-  const all = series.flatMap((entry) => entry.points.map((point) => point.value));
+  const all = series.flatMap((entry) =>
+    entry.points.flatMap((point) => point.value === null ? [] : [point.value]),
+  );
   const max = Math.max(1, ...all);
-  const min = Math.min(...all);
+  const min = all.length > 0 ? Math.min(...all) : 0;
   const span = max - min || 1;
 
   const xyOf = (value: number, at: number): [number, number] => {
@@ -136,11 +141,11 @@ export function Sparkline({
           <g key={entry.label}>
             {entry.points.map((point, at) => {
               const previous = entry.points[at - 1];
-              if (!previous) return null;
+              if (!previous || previous.value === null || point.value === null) return null;
               const [x1, y1] = xyOf(previous.value, at - 1);
               const [x2, y2] = xyOf(point.value, at);
-              // A segment touching a carried value is dashed, so estimates never look recorded.
-              const ghost = carried(point) || carried(previous);
+              // Dashed lines lead only to estimates at events that have not yet finished.
+              const ghost = Boolean(point.estimated && !point.completed);
               return (
                 <line
                   key={`line-${at}`}
@@ -154,10 +159,20 @@ export function Sparkline({
               );
             })}
             {entry.points.map((point, at) => {
-              const isLast = at === entry.points.length - 1;
-              // Mark the carried values and the latest one only, so the line stays legible.
-              if (!isLast && !carried(point)) return null;
-              const [x, y] = xyOf(point.value, at);
+              const [x, y] = xyOf(point.value ?? min, at);
+              if (point.value === null) {
+                // One neutral marker denotes an event with no known OPR, rather than inventing zero.
+                if (entry !== series[0]) return null;
+                return (
+                  <circle
+                    key={`dot-${at}`}
+                    className="spark__dot spark__dot--unavailable"
+                    cx={x}
+                    cy={y}
+                    r="2.4"
+                  />
+                );
+              }
               return carried(point) ? (
                 <circle
                   key={`dot-${at}`}
@@ -179,11 +194,11 @@ export function Sparkline({
                 />
               );
             })}
-            {active !== null && entry.points[active] ? (
+            {active !== null && entry.points[active]?.value != null ? (
               <circle
                 className="spark__dot spark__dot--active"
-                cx={xyOf(entry.points[active]!.value, active)[0]}
-                cy={xyOf(entry.points[active]!.value, active)[1]}
+                cx={xyOf(entry.points[active]!.value!, active)[0]}
+                cy={xyOf(entry.points[active]!.value!, active)[1]}
                 r="2.8"
                 fill={entry.color}
               />

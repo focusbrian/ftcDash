@@ -93,7 +93,7 @@ export interface RawTeamSeason {
 }
 
 export interface RawTeamOprEvent {
-  event: { code: string; name: string; start: string };
+  event: { code: string; name: string; start: string; end: string };
   stats: RawTeamStats | null;
 }
 

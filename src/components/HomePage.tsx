@@ -17,6 +17,7 @@ interface Props {
   events: EventSummary[];
   loading: boolean;
   error: string | null;
+  source?: string | null;
 }
 
 /** Rows per section before the "show everything" switch. */
@@ -38,7 +39,7 @@ function EventRow({ season, event }: { season: number; event: EventSummary }) {
           <span className="eventrow__name">{event.name}</span>
           <span className="eventrow__meta">
             {event.code} · {fmtDateRange(event.start, event.end)} · {eventTypeLabel(event.type)}
-            {event.hasMatches ? '' : ' · no results yet'}
+            {event.hasMatches === false ? ' · no results yet' : ''}
           </span>
         </span>
         <span className="eventrow__go" aria-hidden="true">
@@ -77,7 +78,7 @@ function Section({ title, events, season, limit }: SectionProps) {
 }
 
 /** The landing page: pick a season, find an event, or jump into the one running today. */
-export function HomePage({ season, seasons, onSeasonChange, events, loading, error }: Props) {
+export function HomePage({ season, seasons, onSeasonChange, events, loading, error, source }: Props) {
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
   const lookup = useTeamEventLookup(season, query);
@@ -129,6 +130,9 @@ export function HomePage({ season, seasons, onSeasonChange, events, loading, err
         <p className="home__intro">
           Pick an event for its schedule, real results as they post, and projected scores for the
           matches still to come.
+        </p>
+        <p className="home__intro">
+          Linking from another site? <a href="#/link-builder">Build an event link</a>.
         </p>
         {featured ? (
           <div className="home__cta">
@@ -184,6 +188,7 @@ export function HomePage({ season, seasons, onSeasonChange, events, loading, err
 
       {hint ? <p className="home__hint">{hint}</p> : null}
       {error ? <p className="home__hint home__hint--error">{error}</p> : null}
+      {source ? <p className="home__hint" role="status">Event list: {source}</p> : null}
 
       {loading ? (
         <p className="home__status">Loading events…</p>

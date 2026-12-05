@@ -7,18 +7,17 @@ export type SeasonOprKind =
   /** Published at that event. */
   | 'recorded'
   /** The last published OPR, standing in for an event FTC Scout has no OPR for yet. */
-  | 'estimate';
+  | 'estimate'
+  /** No OPR has been published for this event or an earlier one. */
+  | 'unavailable';
 
-export interface SeasonOprPoint {
-  kind: SeasonOprKind;
+interface SeasonOprEvent {
   /** Season the value is from — the previous one for a `prior` anchor. */
   season: number;
   code: string;
   name: string;
   start: string;
-  auto: number;
-  teleop: number;
-  total: number;
+  end: string;
 }
 
 interface OprValues {
@@ -26,6 +25,11 @@ interface OprValues {
   teleop: number;
   total: number;
 }
+
+export type SeasonOprPoint = SeasonOprEvent & (
+  | ({ kind: Exclude<SeasonOprKind, 'unavailable'> } & OprValues)
+  | { kind: 'unavailable'; auto: null; teleop: null; total: null }
+);
 
 function publishedOpr(entry: RawTeamOprEvent): OprValues | null {
   const opr = entry.stats?.opr;
@@ -61,15 +65,14 @@ export function seasonOprBaseline(
     code: latest.event.code,
     name: latest.event.name,
     start: latest.event.start,
+    end: latest.event.end,
     ...values,
   };
 }
 
 /**
- * One slot per event the team entered, oldest first. An event without a published OPR keeps the
- * most recent value in its place (marked `estimate`) so the series stays evenly spaced, and the
- * previous season's final OPR is prepended as a `prior` anchor when there is something to plot it
- * against.
+ * One slot per event the team entered, oldest first. Missing OPR is carried from the previous
+ * value when available, or marked unavailable. The prior season anchors a nonempty series.
  */
 export function seasonOprSeries(
   season: number,
@@ -78,7 +81,7 @@ export function seasonOprSeries(
 ): SeasonOprPoint[] {
   const ordered = [...events].sort((a, b) => a.event.start.localeCompare(b.event.start));
   const points: SeasonOprPoint[] = [];
-  let carry: OprValues | null = prior
+  let carry: OprValues | null = prior && prior.kind !== 'unavailable'
     ? { auto: prior.auto, teleop: prior.teleop, total: prior.total }
     : null;
   if (prior && ordered.length > 0) points.push(prior);
@@ -86,17 +89,33 @@ export function seasonOprSeries(
   for (const entry of ordered) {
     const opr = publishedOpr(entry);
     if (opr) carry = opr;
-    // Nothing has been published yet, so this event has no line to sit on.
-    if (!carry) continue;
-    points.push({
-      kind: opr ? 'recorded' : 'estimate',
+    const event = {
       season,
       code: entry.event.code,
       name: entry.event.name,
       start: entry.event.start,
-      ...carry,
-    });
+      end: entry.event.end,
+    };
+    points.push(carry
+      ? { ...event, kind: opr ? 'recorded' : 'estimate', ...carry }
+      : { ...event, kind: 'unavailable', auto: null, teleop: null, total: null });
   }
 
   return points;
+}
+
+/** Current and highest published OPR for this season, ignoring carried estimates. */
+export function seasonOprHighlights(points: readonly SeasonOprPoint[]): {
+  current: SeasonOprPoint | null;
+  highest: SeasonOprPoint | null;
+} {
+  const recorded = points.filter(
+    (point): point is SeasonOprPoint & { kind: 'recorded' } => point.kind === 'recorded',
+  );
+  const current = recorded.at(-1) ?? points.find((point) => point.kind === 'prior') ?? null;
+  const highest = recorded.reduce<(SeasonOprPoint & { kind: 'recorded' }) | null>(
+    (best, point) => best === null || point.total >= best.total ? point : best,
+    null,
+  );
+  return { current, highest };
 }

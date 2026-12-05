@@ -95,5 +95,5 @@ export interface EventSummary {
   start: string;
   end: string;
   type: string;
-  hasMatches: boolean;
+  hasMatches: boolean | null;
 }

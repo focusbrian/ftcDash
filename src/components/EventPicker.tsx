@@ -25,7 +25,7 @@ function seasonLabel(season: number): string {
 }
 
 function eventLabel(event: EventSummary): string {
-  const played = event.hasMatches ? '' : ' · no results yet';
+  const played = event.hasMatches === false ? ' · no results yet' : '';
   return `${event.code} — ${event.name} · ${fmtDate(event.start)}${played}`;
 }
 

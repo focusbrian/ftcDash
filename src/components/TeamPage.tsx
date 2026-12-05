@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
+import { OprHighlights } from './OprHighlights';
 import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { useTeamRank } from '../hooks/useTeamRank';
@@ -161,9 +162,14 @@ export function TeamPage({
   const auto = Math.max(0, team.oprAuto);
   const teleop = Math.max(0, team.oprTeleop);
 
-  const seasonNote = seasonOpr.points.find((point) => point.kind === 'prior')
-    ? `${event.season - 1} OPR as the start`
-    : undefined;
+  const seasonNote = [
+    seasonOpr.points.some((point) => point.kind === 'prior')
+      ? `${event.season - 1} OPR as the start`
+      : null,
+    seasonOpr.points.some((point) => point.kind === 'unavailable')
+      ? 'Gray markers: OPR unavailable'
+      : null,
+  ].filter(Boolean).join(' · ');
   const eventsPlayed = seasonOpr.points.filter((point) => point.kind !== 'prior').length;
 
   const handleFile = async (kind: AssetKind, file: File | undefined) => {
@@ -393,6 +399,8 @@ export function TeamPage({
         </p>
       ) : null}
 
+      <OprHighlights history={seasonOpr} />
+
       <div className="team-page__charts">
         <Sparkline
           title="OPR by event"
@@ -405,7 +413,7 @@ export function TeamPage({
           }
           empty={seasonOpr.status === 'loading' ? 'Loading season OPR…' : 'No season OPR published'}
           series={seasonSparkSeries(seasonOpr.points)}
-          note={seasonNote}
+          note={seasonNote || undefined}
           // The anchor point belongs to the previous season, so there is nothing here to open.
           actionFor={(index) => (seasonOpr.points[index]?.kind === 'prior' ? null : 'Open event')}
           onSelectPoint={(index) => {

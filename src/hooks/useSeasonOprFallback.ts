@@ -57,7 +57,9 @@ export function useSeasonOprFallback(
         continue;
       }
       const latest = series.at(-1);
-      if (latest) values.set(teamNumber, { auto: latest.auto, teleop: latest.teleop, total: latest.total });
+      if (latest && latest.kind !== 'unavailable') {
+        values.set(teamNumber, { auto: latest.auto, teleop: latest.teleop, total: latest.total });
+      }
     }
 
     setState({ key, values: new Map(values) });
@@ -77,7 +79,7 @@ export function useSeasonOprFallback(
         if (controller.signal.aborted) return;
         for (const [teamNumber, series] of loaded) {
           const latest = series?.at(-1);
-          if (latest) {
+          if (latest && latest.kind !== 'unavailable') {
             values.set(teamNumber, { auto: latest.auto, teleop: latest.teleop, total: latest.total });
           }
         }

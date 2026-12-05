@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { seasonOprBaseline, seasonOprSeries } from './seasonOpr';
+import { describe, expect, it, vi } from 'vitest';
+import { seasonOprBaseline, seasonOprHighlights, seasonOprSeries } from './seasonOpr';
+import { seasonSparkSeries } from './oprSeries';
 import type { RawTeamOprEvent } from '../api/raw';
 
 function entry(
@@ -8,7 +9,7 @@ function entry(
   opr?: { auto: number; teleop: number; total: number },
 ): RawTeamOprEvent {
   return {
-    event: { code, name: `Event ${code}`, start },
+    event: { code, name: `Event ${code}`, start, end: start },
     stats: opr
       ? {
           rank: 1,
@@ -97,8 +98,9 @@ describe('seasonOprSeries', () => {
     ]);
   });
 
-  it('drops events that have nothing to plot and skips the anchor without events', () => {
-    expect(seasonOprSeries(2026, [entry('AAA', '2026-11-07T14:00:00Z')], null)).toEqual([]);
+  it('keeps events without a known OPR and skips the anchor without events', () => {
+    expect(seasonOprSeries(2026, [entry('AAA', '2026-11-07T14:00:00Z')], null))
+      .toMatchObject([{ kind: 'unavailable', code: 'AAA', total: null }]);
 
     const prior = seasonOprBaseline(2025, [
       entry('OLD', '2026-01-10T14:00:00Z', { auto: 8, teleop: 16, total: 24 }),
@@ -112,5 +114,51 @@ describe('seasonOprSeries', () => {
     ], null);
 
     expect(points[0]).toMatchObject({ auto: 0, teleop: 19, total: 15 });
+  });
+});
+
+describe('seasonOprHighlights', () => {
+  it('finds the latest and highest recorded event, ignoring estimates and prior-season anchors', () => {
+    const prior = seasonOprBaseline(2025, [
+      entry('OLD', '2026-01-10', { auto: 50, teleop: 50, total: 100 }),
+    ]);
+    const points = seasonOprSeries(2026, [
+      entry('AAA', '2026-11-07', { auto: 10, teleop: 20, total: 30 }),
+      entry('BBB', '2026-12-05', { auto: 5, teleop: 10, total: 15 }),
+      entry('CCC', '2027-01-09'),
+    ], prior);
+    expect(seasonOprHighlights(points)).toMatchObject({
+      current: { code: 'BBB', total: 15 },
+      highest: { code: 'AAA', total: 30 },
+    });
+  });
+
+  it('uses the previous season only for current OPR when this season has none', () => {
+    const prior = seasonOprBaseline(2025, [
+      entry('OLD', '2026-01-10', { auto: 8, teleop: 16, total: 24 }),
+    ]);
+    expect(seasonOprHighlights(seasonOprSeries(2026, [entry('AAA', '2026-11-07')], prior)))
+      .toMatchObject({ current: { code: 'OLD', kind: 'prior' }, highest: null });
+    expect(seasonOprHighlights(seasonOprSeries(2026, [entry('AAA', '2026-11-07')], null)))
+      .toEqual({ current: null, highest: null });
+  });
+});
+
+describe('seasonSparkSeries', () => {
+  it('marks a carried event completed only after its end date', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 11, 5, 12));
+      const points = seasonOprSeries(2026, [
+        entry('AAA', '2026-11-07', { auto: 10, teleop: 20, total: 30 }),
+        entry('BBB', '2026-12-04'),
+        entry('CCC', '2026-12-05'),
+        entry('DDD', '2026-12-06'),
+      ], null);
+      expect(seasonSparkSeries(points)[0]?.points.map((point) => point.completed))
+        .toEqual([true, true, false, false]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

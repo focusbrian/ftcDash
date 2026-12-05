@@ -1,4 +1,27 @@
-import type { EventSummary } from '../types';
+import type { EventSummary, Match } from '../types';
+
+export function scheduleTiming(matches: readonly Match[]): {
+  match: Match;
+  minutes: number;
+  direction: 'ahead' | 'behind' | 'on time';
+} | null {
+  let latest: { match: Match; actual: number; scheduled: number } | null = null;
+  for (const match of matches) {
+    if (!match.actualStartTime || !match.scheduledStartTime) continue;
+    const actual = Date.parse(match.actualStartTime);
+    const scheduled = Date.parse(match.scheduledStartTime);
+    if (!Number.isFinite(actual) || !Number.isFinite(scheduled)) continue;
+    if (!latest || actual > latest.actual) latest = { match, actual, scheduled };
+  }
+  if (!latest) return null;
+  const difference = latest.actual - latest.scheduled;
+  const minutes = Math.round(Math.abs(difference) / 60_000);
+  return {
+    match: latest.match,
+    minutes,
+    direction: minutes === 0 ? 'on time' : difference < 0 ? 'ahead' : 'behind',
+  };
+}
 
 export function todayKey(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');

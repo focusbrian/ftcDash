@@ -4,7 +4,7 @@ export interface BackLink {
 }
 
 /** Longest label we render before the CSS trims it anyway. */
-const MAX_LABEL = 40;
+export const MAX_BACK_LABEL = 40;
 
 /**
  * Reads the optional `?back=<url>&backLabel=<text>` pair a host page can pass in.
@@ -27,6 +27,6 @@ export function backLinkFrom(search: string, base = 'https://example.invalid/'):
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
 
-  const label = params.get('backLabel')?.trim().slice(0, MAX_LABEL);
+  const label = params.get('backLabel')?.trim().slice(0, MAX_BACK_LABEL);
   return { href: url.toString(), label: label || 'Back' };
 }

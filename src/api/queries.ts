@@ -139,6 +139,7 @@ query TeamOprHistory($season: Int!, $number: Int!) {
         code
         name
         start
+        end
       }
       stats {
         __typename${statsFragments}

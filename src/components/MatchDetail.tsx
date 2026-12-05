@@ -152,7 +152,7 @@ export function MatchDetail({
         <div className="placeholder">
           <h2>No schedule yet</h2>
           <p>
-            FTC Scout has not published match data for {event.name} yet. Schedules usually appear a
+            No match data is available for {event.name} yet. Schedules usually appear a
             few days before an event starts.
           </p>
         </div>
