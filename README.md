@@ -128,6 +128,19 @@ Award Finalist" already carries its placing, and no ordinal is invented. Where F
 the team (or the proxy is not configured) the awards block falls back to FTC Scout's typed awards in
 `src/hooks/useTeamAwards.ts`.
 
+Advancing teams come from `/first/?season=&championship=` — the event code being viewed. The proxy
+looks that event up in the season's FIRST list, takes its `regionCode`, and reads the team list of
+every `Championship` event FIRST publishes in the same region, returning the union as
+`championshipTeams` plus the championship events' names. A region can run more than one (Michigan
+splits NW and SE), so the lists are unioned; a split championship also publishes each division as its
+own `Championship` entry, and those are dropped because their names contain the parent's. A
+championship event itself has no list to point at, and an event FIRST gives no region gets none
+either — neither shows a badge. The lists are cached for an hour, or a day for past seasons. The
+browser reads them once per event in `src/hooks/useChampionshipTeams.ts` and marks each matching team
+number with a gold trophy (`src/components/ChampionshipBadge.tsx`), whose tooltip — and accessible
+name — names the championship. It uses FIRST even when the event itself came from another source, and
+shows nothing when the FIRST proxy is unavailable.
+
 The `/admin/` page names teams from Orange Alliance instead — `/toa/?season=&search=` returns its own
 ranked team search in one request, cached for an hour — and falls back to FIRST's `search`, then to
 FTC Scout's `teamsSearch`, where Orange Alliance is not configured.

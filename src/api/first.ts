@@ -76,6 +76,9 @@ interface FirstData {
   playoffScores?: FirstScore[];
   /** Award assignments, for the season-awards request. */
   awards?: FirstAward[];
+  /** The region's championship events, for the championship team-list request. */
+  championships?: FirstChampionship[];
+  championshipTeams?: number[];
 }
 
 interface FirstAward {
@@ -85,6 +88,13 @@ interface FirstAward {
   eventName: string;
   eventStart: string;
   person: string | null;
+}
+
+/** A FIRST championship event, as the team-list request names it. */
+export interface FirstChampionship {
+  code: string;
+  name: string;
+  start: string;
 }
 
 export function firstSummary(event: FirstEvent): EventSummary {
@@ -217,12 +227,20 @@ export function firstEvent(data: FirstData, season: number): EventData {
   };
 }
 
-async function fetchFirst(season: number, code: string | null, signal?: AbortSignal, team?: number, awards?: number): Promise<FallbackData<FirstData>> {
+interface FirstQuery {
+  code?: string;
+  team?: number;
+  awards?: number;
+  championship?: string;
+}
+
+async function fetchFirst(season: number, query: FirstQuery, signal?: AbortSignal): Promise<FallbackData<FirstData>> {
   const url = new URL(`${import.meta.env.BASE_URL}first/`, window.location.origin);
   url.searchParams.set('season', String(season));
-  if (code) url.searchParams.set('code', code);
-  if (team !== undefined) url.searchParams.set('team', String(team));
-  if (awards !== undefined) url.searchParams.set('awards', String(awards));
+  if (query.code) url.searchParams.set('code', query.code);
+  if (query.team !== undefined) url.searchParams.set('team', String(query.team));
+  if (query.awards !== undefined) url.searchParams.set('awards', String(query.awards));
+  if (query.championship) url.searchParams.set('championship', query.championship);
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
@@ -264,7 +282,7 @@ async function fetchFirst(season: number, code: string | null, signal?: AbortSig
 }
 
 export async function firstEvents(season: number, signal?: AbortSignal): Promise<FallbackData<EventSummary[]>> {
-  const response = await fetchFirst(season, null, signal);
+  const response = await fetchFirst(season, {}, signal);
   if (!Array.isArray(response.data.events)) throw new Error('FIRST returned an invalid event list.');
   return { ...response, data: response.data.events.map(firstSummary) };
 }
@@ -279,9 +297,29 @@ export async function firstTeamEvents(season: number, team: number, signal?: Abo
  * request, with each assignment joined to its event's name and date.
  */
 export async function firstTeamAwards(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<FirstAward[]>> {
-  const response = await fetchFirst(season, null, signal, undefined, team);
+  const response = await fetchFirst(season, { awards: team }, signal);
   if (!Array.isArray(response.data.awards)) throw new Error('FIRST returned an invalid award list.');
   return { ...response, data: response.data.awards };
+}
+
+/**
+ * The teams on this event region's championship lists, from FIRST's own event and team records. The
+ * season's events are compared by region, so a split championship (Michigan runs NW and SE) unions
+ * its lists instead of picking one.
+ */
+export async function firstChampionshipTeams(
+  season: number,
+  code: string,
+  signal?: AbortSignal,
+): Promise<FallbackData<{ championships: FirstChampionship[]; teams: number[] }>> {
+  const response = await fetchFirst(season, { championship: code }, signal);
+  const { championships, championshipTeams } = response.data;
+  if (!Array.isArray(championships) || !Array.isArray(championshipTeams) ||
+      championships.some((event) => typeof event?.code !== 'string' || typeof event?.name !== 'string') ||
+      championshipTeams.some((team) => !Number.isInteger(team))) {
+    throw new Error('FIRST returned an invalid championship team list.');
+  }
+  return { ...response, data: { championships, teams: championshipTeams } };
 }
 
 export interface FirstTeamSeason {
@@ -295,7 +333,7 @@ export interface FirstTeamSeason {
  * answers with. FIRST keeps both, so one request covers the name and the event list.
  */
 export async function firstTeamSeason(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<FirstTeamSeason>> {
-  const response = await fetchFirst(season, null, signal, team);
+  const response = await fetchFirst(season, { team }, signal);
   if (!Array.isArray(response.data.teams) || !Array.isArray(response.data.events)) {
     throw new Error('FIRST returned an invalid team response.');
   }
@@ -316,6 +354,6 @@ export async function firstTeamSeason(season: number, team: number, signal?: Abo
 }
 
 export async function firstEventData(season: number, code: string, signal?: AbortSignal): Promise<FallbackData<EventData>> {
-  const response = await fetchFirst(season, code, signal);
+  const response = await fetchFirst(season, { code }, signal);
   return { ...response, data: firstEvent(response.data, season) };
 }

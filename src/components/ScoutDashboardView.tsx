@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
+import { ChampionshipBadge } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
 import { EventPicker } from './EventPicker';
 import { accuracy, favouriteStart, type ScoutReport, type ScoutSummary } from '../api/scouting';
@@ -345,7 +346,10 @@ export function ScoutDashboardView({
                               )}
                             </span>
                             <span className="scout__id">
-                              <span className="scout__number">{team.teamNumber}</span>
+                              <span className="scout__number">
+                                {team.teamNumber}
+                                <ChampionshipBadge teamNumber={team.teamNumber} compact />
+                              </span>
                               <span className="scout__name">{team.name || team.schoolName}</span>
                             </span>
                           </button>
@@ -605,7 +609,10 @@ function TeamDetail({ team, event, asset, summary, reports, apiSource, onClose, 
           {logo ? <img src={logo} alt="" /> : <span className="scout__logo--none">{team.teamNumber}</span>}
         </span>
         <div className="scout__drawer-id">
-          <span className="scout__number">{team.teamNumber}</span>
+          <span className="scout__number">
+            {team.teamNumber}
+            <ChampionshipBadge teamNumber={team.teamNumber} compact />
+          </span>
           <span className="scout__name">{team.name || 'Unknown team'}</span>
           {team.schoolName ? <span className="scout__name">{team.schoolName}</span> : null}
         </div>

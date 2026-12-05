@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkline } from './Sparkline';
+import { ChampionshipBadge } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
@@ -102,6 +103,7 @@ export function TeamSummary({ state, hint, pinned = false, onClose }: Props) {
       >
         <header className="teamcard__head">
           <span className="teamcard__num">{team.teamNumber}</span>
+          <ChampionshipBadge teamNumber={team.teamNumber} />
           <span className="teamcard__name">{team.name || 'Unknown team'}</span>
           {pinned ? (
             <button

@@ -1245,6 +1245,23 @@ select {
   border: 1px solid var(--accent);
 }
 
+/* A team FIRST lists on the season's championship team list for this event's region. */
+.champ {
+  display: inline-flex;
+  align-items: center;
+  color: var(--warn);
+  vertical-align: middle;
+}
+
+.champ svg {
+  display: block;
+}
+
+.team-page__num + .champ,
+.scout__number .champ {
+  margin-left: 5px;
+}
+
 /* Event records: gold for the high score, then quieter stars for auton and teleop. */
 .card__records {
   display: inline-flex;

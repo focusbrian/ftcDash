@@ -16,13 +16,15 @@ try {
     $team = $_GET['team'] ?? null;
     $search = $_GET['search'] ?? null;
     $awards = $_GET['awards'] ?? null;
+    $championship = $_GET['championship'] ?? null;
     if (!$season || $season < 2019 || $season > (int) gmdate('Y') + 1 ||
         ($code !== null && (!is_string($code) || !preg_match('/^[A-Za-z0-9]{1,32}$/', $code))) ||
         ($team !== null && (!is_string($team) || !preg_match('/^[1-9][0-9]{0,5}$/', $team))) ||
         ($awards !== null && (!is_string($awards) || !preg_match('/^[1-9][0-9]{0,5}$/', $awards))) ||
+        ($championship !== null && (!is_string($championship) || !preg_match('/^[A-Za-z0-9]{1,32}$/', $championship))) ||
         ($search !== null && (!is_string($search) || !preg_match('/^[^\x00-\x1F\x7F]{1,40}$/u', trim($search)))) ||
-        ($code !== null) + ($team !== null) + ($search !== null) + ($awards !== null) > 1) {
-        throw new InvalidArgumentException('Invalid season, event code, team number, awards, or search text.');
+        ($code !== null) + ($team !== null) + ($search !== null) + ($awards !== null) + ($championship !== null) > 1) {
+        throw new InvalidArgumentException('Invalid season, event code, team number, awards, championship, or search text.');
     }
     $documentRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
     if ($documentRoot === false || !is_dir($documentRoot)) {
@@ -47,7 +49,22 @@ try {
     };
     $cacheDir = ftcdash_cache_dir($documentRoot, 'ftcdash-first-cache');
     $ttl = $season < (int) gmdate('Y') - 1 ? 86400 : 120;
-    if (is_string($awards)) {
+    if (is_string($championship)) {
+        // Which of this event's teams appear on the region's championship team lists. The lists only
+        // change as teams advance, so they sit with the team lists rather than with live scores.
+        $eventCode = strtoupper($championship);
+        $seasonEvents = first_cached($cacheDir, 'season-' . $season, $ttl, static function () use ($fetch, $season): array {
+            return ['events' => first_list($fetch($season . '/events'), 'events')];
+        });
+        $championshipTtl = $season < (int) gmdate('Y') - 1 ? 86400 : 3600;
+        $cached = first_cached($cacheDir, 'championship-' . $season . '-' . $eventCode, $championshipTtl,
+            static function () use ($fetch, $season, $eventCode, $seasonEvents): array {
+                return first_championship_teams($fetch, $season, $eventCode, $seasonEvents['data']['events']);
+            });
+        $result = $cached['data'];
+        $cached = ['updated' => min($seasonEvents['updated'], $cached['updated']),
+            'stale' => $seasonEvents['stale'] || $cached['stale']];
+    } elseif (is_string($awards)) {
         // Award assignments change once the event is over, so they sit with the team lists rather
         // than with live scores. The season's events are already cached for event names and dates.
         $awardTeam = (int) $awards;

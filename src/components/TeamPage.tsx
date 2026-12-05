@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
+import { ChampionshipBadge } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamAwards } from '../hooks/useTeamAwards';
@@ -309,6 +310,7 @@ export function TeamPage({
           <div>
             <h2>
               <span className="team-page__num">{team.teamNumber}</span>
+              <ChampionshipBadge teamNumber={team.teamNumber} />
               {team.name || 'Unknown team'}
             </h2>
             {team.schoolName ? <p className="team-page__school">{team.schoolName}</p> : null}

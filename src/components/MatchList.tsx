@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import firstLogo from '../assets/first-logo.webp';
+import { ChampionshipBadge } from './ChampionshipBadge';
 import { TeamSummary } from './TeamSummary';
 import { useTeamHover } from '../hooks/useTeamHover';
 import { fmtPoints, fmtTime, groupByLevel, matchShortLabel, singleAllianceLabel } from '../lib/format';
@@ -163,6 +164,7 @@ export function MatchList({
                                 />
                               )}
                               {entry.teamNumber}
+                              <ChampionshipBadge teamNumber={entry.teamNumber} compact />
                             </span>
                           );
                         })}

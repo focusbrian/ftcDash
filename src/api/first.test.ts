@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { firstEvent, firstEvents, firstSummary, firstTeamAwards, firstTeamEvents, firstTeamSeason } from './first';
+import { firstEvent, firstEvents, firstSummary, firstChampionshipTeams, firstTeamAwards, firstTeamEvents, firstTeamSeason } from './first';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -103,6 +103,21 @@ describe('FIRST team lookup', () => {
   it('rejects an awards response without an award list', async () => {
     respond({ teams: [] });
     await expect(firstTeamAwards(2026, 10136)).rejects.toThrow('invalid award list');
+  });
+
+  it('reads the region championship team list for an event', async () => {
+    const championships = [{ code: 'USMINWCMP', name: 'Michigan - FiM Championship NW', start: '2026-12-10' }];
+    const fetcher = respond({ championships, championshipTeams: [7045, 10136] });
+    const result = await firstChampionshipTeams(2026, 'USMIRHQ');
+    expect(result.data).toEqual({ championships, teams: [7045, 10136] });
+    const url = fetcher.mock.calls[0]![0] as URL;
+    expect(url.searchParams.get('championship')).toBe('USMIRHQ');
+    expect(url.searchParams.has('code')).toBe(false);
+  });
+
+  it('rejects a championship response without a number list', async () => {
+    respond({ championships: [] });
+    await expect(firstChampionshipTeams(2026, 'USMIRHQ')).rejects.toThrow('invalid championship team list');
   });
 });
 const participant = (teamNumber: number, station: string) => ({

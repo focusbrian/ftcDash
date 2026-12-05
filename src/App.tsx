@@ -4,6 +4,7 @@ import { AutoPlanView } from './components/AutoPlanView';
 import { ConfigView } from './components/ConfigView';
 import { DataSourceInfo } from './components/DataSourceInfo';
 import { EventChartsProvider } from './components/EventChartsContext';
+import { ChampionshipProvider } from './components/ChampionshipContext';
 import { EventInfo } from './components/EventInfo';
 import { EventPicker } from './components/EventPicker';
 import { HomePage } from './components/HomePage';
@@ -386,6 +387,7 @@ export default function App() {
   const charts = useMemo(() => ({ season, views, apiSource: settings.apiSource }), [season, views, settings.apiSource]);
 
   return (
+    <ChampionshipProvider season={season} code={code}>
     <EventChartsProvider value={charts}>
       <div className="app">
       <header className="topbar">
@@ -796,5 +798,6 @@ export default function App() {
       )}
       </div>
     </EventChartsProvider>
+    </ChampionshipProvider>
   );
 }

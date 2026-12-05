@@ -175,6 +175,73 @@ function first_teams(callable $fetch, int $season, string $code): array
     return $teams;
 }
 
+/**
+ * The championship team lists a season's qualifier advances into: every Championship event FIRST
+ * publishes in the same region. A region can run more than one (Michigan splits NW and SE), so the
+ * numbers are unioned. A championship event itself, and any event FIRST gives no region, has no
+ * list to point at.
+ */
+function first_championship_teams(callable $fetch, int $season, string $code, array $events): array
+{
+    $self = null;
+    foreach ($events as $event) {
+        if (is_array($event) && is_string($event['code'] ?? null) && strcasecmp($event['code'], $code) === 0) {
+            $self = $event;
+            break;
+        }
+    }
+    $region = is_string($self['regionCode'] ?? null) ? $self['regionCode'] : '';
+    $selfCode = is_string($self['code'] ?? null) ? $self['code'] : '';
+    if ($region === '' || strcasecmp((string) ($self['typeName'] ?? ''), 'Championship') === 0) {
+        return ['championships' => [], 'championshipTeams' => []];
+    }
+    $candidates = [];
+    foreach ($events as $event) {
+        if (!is_array($event) || !is_string($event['code'] ?? null) ||
+            strcasecmp($event['code'], $selfCode) === 0 ||
+            !is_string($event['name'] ?? null) || !is_string($event['regionCode'] ?? null)) {
+            continue;
+        }
+        if (strcasecmp((string) ($event['typeName'] ?? ''), 'Championship') !== 0 ||
+            strcasecmp($event['regionCode'], $region) !== 0) {
+            continue;
+        }
+        $candidates[] = $event;
+    }
+    // A split championship also publishes each division as its own Championship entry, named after
+    // the championship ("… - Marie Curie Division"); those teams are already in the parent's list.
+    $championships = array_values(array_filter($candidates,
+        static function (array $event) use ($candidates): bool {
+            $name = strtolower($event['name']);
+            foreach ($candidates as $other) {
+                if ($other['code'] !== $event['code'] && str_contains($name, strtolower($other['name']))) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+    usort($championships, static fn (array $a, array $b): int =>
+        [(string) ($a['dateStart'] ?? ''), $a['code']] <=> [(string) ($b['dateStart'] ?? ''), $b['code']]);
+    $named = [];
+    $teams = [];
+    foreach ($championships as $championship) {
+        $named[] = [
+            'code' => strtoupper($championship['code']),
+            'name' => $championship['name'],
+            'start' => is_string($championship['dateStart'] ?? null) ? substr($championship['dateStart'], 0, 10) : '',
+        ];
+        foreach (first_teams($fetch, $season, $championship['code']) as $team) {
+            if (!is_array($team) || !is_int($team['teamNumber'] ?? null)) {
+                throw new RuntimeException('FIRST returned an invalid team.');
+            }
+            $teams[$team['teamNumber']] = true;
+        }
+    }
+    $numbers = array_keys($teams);
+    sort($numbers);
+    return ['championships' => $named, 'championshipTeams' => $numbers];
+}
+
 function first_schedule_times(array $schedule, ?string $timezone): array
 {
     $zone = $timezone !== null && $timezone !== '' ? new DateTimeZone($timezone) : null;

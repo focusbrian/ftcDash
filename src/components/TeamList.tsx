@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
+import { ChampionshipBadge } from './ChampionshipBadge';
 import { InfoIcon } from './InfoIcon';
 import { TeamSummary } from './TeamSummary';
 import { useTeamHover } from '../hooks/useTeamHover';
@@ -197,6 +198,7 @@ export function TeamList({
                 />
                 <span className="teamrow__id">
                   <span className="teamrow__num">{team.teamNumber}</span>
+                  <ChampionshipBadge teamNumber={team.teamNumber} />
                   <span className="teamrow__name">{team.name || 'Unknown team'}</span>
                 </span>
                 <OprCells team={team} rank={sort === 'opr' ? official : null} />

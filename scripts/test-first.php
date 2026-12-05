@@ -145,6 +145,47 @@ try {
         throw new RuntimeException('FIRST award did not fall back to the assignment name or a blank event.');
     }
 
+    $paths = [];
+    $fetch = static function (string $path) use (&$paths): array {
+        $paths[] = $path;
+        if (str_contains($path, 'eventCode=USMINWCMP')) {
+            return ['teams' => [['teamNumber' => 10136], ['teamNumber' => 7045]], 'pageCurrent' => 1, 'pageTotal' => 1];
+        }
+        if (str_contains($path, 'eventCode=USMISECMP')) {
+            return ['teams' => [['teamNumber' => 7045], ['teamNumber' => 7252]], 'pageCurrent' => 1, 'pageTotal' => 1];
+        }
+        throw new RuntimeException('Unexpected FIRST team list: ' . $path);
+    };
+    $seasonEvents = [
+        ['code' => 'USMIRHQ', 'name' => 'Rochester Qualifier', 'typeName' => 'Qualifier',
+            'regionCode' => 'USMI', 'dateStart' => '2026-11-13T00:00:00'],
+        ['code' => 'USMINWCMP', 'name' => 'Michigan - FiM Championship NW', 'typeName' => 'Championship',
+            'regionCode' => 'USMI', 'dateStart' => '2026-12-10T00:00:00'],
+        ['code' => 'USMISECMP', 'name' => 'Michigan - FiM Championship SE', 'typeName' => 'Championship',
+            'regionCode' => 'USMI', 'dateStart' => '2026-12-11T00:00:00'],
+        // A split championship also publishes each division as a Championship entry.
+        ['code' => 'USMISECMPMC', 'name' => 'Michigan - FiM Championship SE - Marie Curie Division',
+            'typeName' => 'Championship', 'regionCode' => 'USMI', 'dateStart' => '2026-12-11T00:00:00'],
+        ['code' => 'USOHCMP', 'name' => 'Ohio Championship', 'typeName' => 'Championship',
+            'regionCode' => 'USOH', 'dateStart' => '2026-12-18T00:00:00'],
+    ];
+    $championship = first_championship_teams($fetch, 2026, 'USMIRHQ', $seasonEvents);
+    if (array_column($championship['championships'], 'code') !== ['USMINWCMP', 'USMISECMP'] ||
+        $championship['championshipTeams'] !== [7045, 7252, 10136]) {
+        throw new RuntimeException('Region championship lists were not unioned: ' . json_encode($championship));
+    }
+    if ($paths !== ['2026/teams?eventCode=USMINWCMP&page=1', '2026/teams?eventCode=USMISECMP&page=1']) {
+        throw new RuntimeException('A division or another region was read as a championship list.');
+    }
+    $paths = [];
+    $none = first_championship_teams($fetch, 2026, 'USMISECMP', $seasonEvents);
+    if ($none !== ['championships' => [], 'championshipTeams' => []] || $paths !== []) {
+        throw new RuntimeException('A championship event was not treated as the list itself.');
+    }
+    if (first_championship_teams($fetch, 2026, 'USMIXQ', $seasonEvents)['championshipTeams'] !== []) {
+        throw new RuntimeException('An event FIRST does not list was given a championship.');
+    }
+
     $privateDir = $dir . '/private';    if (!mkdir($privateDir, 0700) || file_put_contents($privateDir . '/ftcdash-sample', " value \n") === false) {
         throw new RuntimeException('Cannot prepare the private credential directory.');
     }

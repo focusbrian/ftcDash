@@ -1,4 +1,5 @@
 import firstLogo from '../assets/first-logo.webp';
+import { ChampionshipBadge } from './ChampionshipBadge';
 import { Confetti } from './Confetti';
 import { TeamSummary } from './TeamSummary';
 import { fmtPoints } from '../lib/format';
@@ -93,6 +94,7 @@ export function AllianceCard({
                 </span>
                 <span className="team__name">{entry.name || 'Unknown team'}</span>
                 <span className="team__flags">
+                  <ChampionshipBadge teamNumber={entry.teamNumber} />
                   {entry.strength?.rank ? (
                     <span className="team__rank" title="Event rank">
                       #{entry.strength.rank}
