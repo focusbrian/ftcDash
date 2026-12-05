@@ -239,8 +239,12 @@ select {
 }
 
 .schedule-timing {
-  align-self: center;
-  padding: 5px 9px;
+  /* Same box as the picker and the buttons, so the whole row shares one baseline. */
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 9px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-raised);
@@ -257,14 +261,7 @@ select {
   color: var(--warn);
 }
 
-/* Shares the field-control row: same offset as the info button. */
-@media (min-width: 721px) {
-  .topbar__actions {
-    align-self: flex-start;
-    margin-top: var(--field-label-offset);
-  }
-}
-
+/* The header controls are all one row high, so nothing needs a label offset any more. */
 .settings-wrap {
   position: relative;
   display: flex;
@@ -421,27 +418,89 @@ select {
 
 /* ---------- picker ---------- */
 
+/* Compact at every width: one line showing the selected event, with the season and filters in a
+   drop-down. Fields inline were wide enough to crowd the header on a laptop. */
 .picker {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
-  flex: 1 1 520px;
-  max-width: 900px;
-}
-
-.picker__fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
-/* Collapsed event menu — only used by the phone layout. */
 .picker__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 360px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.picker__toggle:hover {
+  background: var(--bg-raised-2);
+}
+
+.picker__toggle-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.picker__toggle-icon {
+  display: inline-flex;
+  color: var(--text-dim);
+  transition: transform 140ms ease;
+}
+
+.picker--open .picker__toggle {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.picker--open .picker__toggle-icon {
+  transform: rotate(180deg);
+}
+
+.picker__fields {
   display: none;
+}
+
+.picker--open .picker__fields {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(360px, calc(100vw - 48px));
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+.picker--open .field--grow,
+.picker--open .field--wide {
+  flex: 0 0 auto;
 }
 
 /* ---------- event info ---------- */
@@ -452,11 +511,9 @@ select {
   flex: none;
 }
 
-/* Line the info button up with the field controls rather than the bottom of the picker block. */
 @media (min-width: 721px) {
   .eventinfo {
-    align-self: flex-start;
-    margin-top: var(--field-label-offset);
+    align-self: center;
   }
 }
 
@@ -532,11 +589,6 @@ select {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-/* Label line (9px text at 1.5) plus its gap — the offset from the topbar's top to the controls. */
-.topbar {
-  --field-label-offset: 18px;
 }
 
 .field--grow {
@@ -661,6 +713,63 @@ select {
   letter-spacing: -0.01em;
 }
 
+/* The name and the provenance disclosure share a line, so the icon never pushes the title down. */
+.schedule__title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule__info {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -2px;
+  border-radius: 50%;
+}
+
+.schedule__info[data-attention='true'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.schedule__info-panel {
+  width: 236px;
+  padding: 12px;
+}
+
+.schedule__info-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.schedule__info-rows dt {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.schedule__info-rows dd {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+/* The event's own code, dates and place, kept with the provenance it describes. */
+.schedule__info-event {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
 .schedule__meta,
 .schedule__stats {
   margin: 4px 0 0;
@@ -2269,6 +2378,15 @@ select {
   color: var(--warn);
 }
 
+/* Ranking points the team banked from this match: the alliance's total, per team. */
+.team__rp {
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-line);
+  color: var(--accent-strong);
+  cursor: help;
+}
+
 .team__opr {
   grid-column: 2 / -1;
   font-family: var(--mono);
@@ -2457,8 +2575,32 @@ select {
   gap: 16px;
 }
 
-.link-builder__form .picker {
+/* The link builder is a form, not a header: its picker shows the fields directly at every width. */
+.link-builder .picker {
   max-width: none;
+  display: block;
+}
+
+.link-builder .picker__toggle {
+  display: none;
+}
+
+.link-builder .picker__fields,
+.link-builder .picker--open .picker__fields {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.link-builder .field--grow,
+.link-builder .field--wide {
+  flex: 0 0 auto;
 }
 
 .link-builder__form .config__error,
@@ -2476,33 +2618,6 @@ select {
 
 .link-builder__result .field {
   flex: 1 1 300px;
-}
-
-@media (max-width: 720px) {
-  .link-builder .picker {
-    display: block;
-  }
-
-  .link-builder .picker__toggle {
-    display: none;
-  }
-
-  .link-builder .picker__fields,
-  .link-builder .picker--open .picker__fields {
-    position: static;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .link-builder .field--grow,
-  .link-builder .field--wide {
-    flex: 0 0 auto;
-  }
 }
 
 .config__assets {
@@ -3850,6 +3965,7 @@ select {
     top: calc(100% + 6px);
     left: 12px;
     right: 12px;
+    width: auto;
     z-index: 25;
     display: flex;
     flex-direction: column;
@@ -4278,7 +4394,7 @@ select {
 
 .team-page__match {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: baseline;
   gap: 4px 10px;
   width: 100%;
@@ -4305,11 +4421,26 @@ select {
 
 .team-page__match-score {
   grid-row: 1;
-  grid-column: 3;
+  grid-column: 4;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--text-dim);
+}
+
+/* Ranking points sit between who they played and the scoreline. */
+.team-page__match-rp {
+  grid-row: 1;
+  grid-column: 3;
+  justify-self: end;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--accent-strong);
+  cursor: help;
 }
 
 .team-page__match-detail {
@@ -5408,6 +5539,153 @@ select {
   }
 }
 
+
+/* ---------- cropping an upload ---------- */
+/* Shared by the editor screens: frame the photo, and optionally knock its background out. */
+.crop {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  overflow: auto;
+  background: rgba(4, 7, 5, 0.74);
+}
+
+.crop__panel {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.crop__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crop__title {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.crop__stage {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1px dashed var(--line-strong);
+}
+
+.crop__stage[data-cut] {
+  background: repeating-conic-gradient(#20261f 0% 25%, #151a14 0% 50%) 0 0 / 16px 16px;
+}
+
+.crop__frame {
+  position: relative;
+  flex: 0 0 auto;
+  line-height: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.crop__image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.crop__image[hidden] {
+  display: none;
+}
+
+.crop__window {
+  position: absolute;
+  border: 1px solid var(--accent);
+  cursor: move;
+  box-shadow: 0 0 0 9999px rgba(4, 7, 5, 0.55);
+}
+
+.crop__grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.85;
+  background:
+    linear-gradient(to right, transparent 33.33%, rgba(255, 255, 255, 0.25) 33.33%, rgba(255, 255, 255, 0.25) 33.9%, transparent 33.9%),
+    linear-gradient(to right, transparent 66.66%, rgba(255, 255, 255, 0.25) 66.66%, rgba(255, 255, 255, 0.25) 67.2%, transparent 67.2%),
+    linear-gradient(to bottom, transparent 33.33%, rgba(255, 255, 255, 0.25) 33.33%, rgba(255, 255, 255, 0.25) 33.9%, transparent 33.9%),
+    linear-gradient(to bottom, transparent 66.66%, rgba(255, 255, 255, 0.25) 66.66%, rgba(255, 255, 255, 0.25) 67.2%, transparent 67.2%);
+}
+
+.crop__grip {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 3px;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+}
+
+.crop__grip--nw { left: 0; top: 0; cursor: nwse-resize; }
+.crop__grip--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.crop__grip--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.crop__grip--se { left: 100%; top: 100%; cursor: nwse-resize; }
+
+.crop__tools {
+  display: flex;
+  gap: 8px;
+}
+
+.crop__tools button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.crop__hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.crop__hint strong {
+  color: var(--text-dim);
+}
+
+.crop__status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.crop__status--error {
+  color: #ff9aa3;
+}
+
+.crop__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 
 /* The auton shelf: one modal, either naming a program or listing the saved ones. */
 .autoplan__modal {

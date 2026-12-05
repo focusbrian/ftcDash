@@ -1,18 +1,5 @@
 import { useEffect, useState } from 'react';
-import { gql } from '../api/client';
-
-const TEAM_QUERY = `
-query TeamName($number: Int!) {
-  teamByNumber(number: $number) {
-    number
-    name
-    schoolName
-  }
-}`;
-
-interface TeamNameResult {
-  teamByNumber: { number: number; name: string; schoolName: string } | null;
-}
+import { lookUpTeam } from '../api/teamLookup';
 
 export interface TeamLookup {
   name: string | null;
@@ -34,12 +21,12 @@ export function useTeamLookup(teamNumber: number | null): TeamLookup {
     setLookup({ name: null, schoolName: null, loading: true });
 
     const timer = window.setTimeout(() => {
-      gql<TeamNameResult>(TEAM_QUERY, { number: teamNumber }, controller.signal)
-        .then((result) => {
+      lookUpTeam(teamNumber, controller.signal)
+        .then((team) => {
           if (controller.signal.aborted) return;
           setLookup({
-            name: result.teamByNumber?.name ?? null,
-            schoolName: result.teamByNumber?.schoolName ?? null,
+            name: team?.name ?? null,
+            schoolName: team?.schoolName ?? null,
             loading: false,
           });
         })

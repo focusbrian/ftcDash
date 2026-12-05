@@ -12,6 +12,8 @@ export interface RawScoreValues {
   dcPoints: number;
   totalPoints: number;
   totalPointsNp: number;
+  /** The season's bonus-RP flags (`patternRp`, `pollinator1Rp`, …); only 2025 onward publishes them. */
+  [flag: string]: unknown;
 }
 
 export interface RawScores extends Partial<RawScoreValues> {
@@ -84,6 +86,7 @@ export interface RawEventSummary {
   end: string;
   type: string;
   hasMatches: boolean;
+  regionCode?: string | null;
 }
 
 export interface RawTeamSeason {

@@ -4,7 +4,7 @@ export type Station = 'One' | 'Two' | 'NotOnField' | 'Solo';
 
 export type TournamentLevel = 'Quals' | 'Semis' | 'Finals' | 'DoubleElim';
 
-/** Per-team, per-event strength derived from FTC Scout's OPR regression. */
+/** Per-team, per-event strength derived from published or calculated OPR. */
 export interface TeamStrength {
   teamNumber: number;
   name: string;
@@ -18,10 +18,10 @@ export interface TeamStrength {
   sigma: number;
   hasOpr: boolean;
   /**
-   * True when this OPR is the team's most recent published OPR from earlier in the season (or the
-   * previous one) because the event has none yet — the number stands in, it was not earned here.
+   * True when this OPR is from an earlier event because the selected event has none yet.
    */
   oprFromSeason?: boolean;
+  oprSourceEvent?: string;
 }
 
 export interface MatchTeamEntry {
@@ -41,6 +41,13 @@ export interface RealScores {
   teleop: number;
   penalties: number;
   total: number;
+  /**
+   * Bonus ranking points this alliance earned from the season's thresholds. Null when the data
+   * source does not publish them, which is every source except FTC Scout from 2025 on.
+   */
+  bonusRp?: number | null;
+  /** Names of the bonuses that were earned, when the source publishes them (`swarm`, `pattern`, …). */
+  bonusRpNames?: string[];
 }
 
 export interface MatchSide {
@@ -96,4 +103,6 @@ export interface EventSummary {
   end: string;
   type: string;
   hasMatches: boolean | null;
+  /** FIRST region key when the provider publishes one, used to find a team's earlier events. */
+  region?: string | null;
 }

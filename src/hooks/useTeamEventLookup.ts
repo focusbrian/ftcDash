@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { gql } from '../api/client';
-import { TEAM_EVENTS_QUERY } from '../api/queries';
+import { lookUpTeamEvents } from '../api/teamLookup';
 import { teamNumberQuery } from '../lib/events';
-import type { RawTeamSeason } from '../api/raw';
+import type { ApiSource } from '../lib/settings';
 
 const DEBOUNCE_MS = 350;
 
@@ -17,7 +16,11 @@ export interface TeamEventLookup {
 const IDLE: TeamEventLookup = { teamNumber: null, status: 'idle', teamName: null, codes: [] };
 
 /** Resolves a team number typed into the event filter into the events that team attended. */
-export function useTeamEventLookup(season: number, query: string): TeamEventLookup {
+export function useTeamEventLookup(
+  season: number,
+  query: string,
+  source: ApiSource = 'auto',
+): TeamEventLookup {
   const teamNumber = teamNumberQuery(query);
   const [state, setState] = useState<TeamEventLookup>(IDLE);
 
@@ -31,19 +34,10 @@ export function useTeamEventLookup(season: number, query: string): TeamEventLook
     setState({ teamNumber, status: 'loading', teamName: null, codes: [] });
 
     const timer = window.setTimeout(() => {
-      gql<{ teamByNumber: RawTeamSeason | null }>(
-        TEAM_EVENTS_QUERY,
-        { season, number: teamNumber },
-        controller.signal,
-      )
-        .then(({ teamByNumber }) => {
+      lookUpTeamEvents(season, teamNumber, controller.signal, source)
+        .then(({ name, codes }) => {
           if (controller.signal.aborted) return;
-          setState({
-            teamNumber,
-            status: 'ready',
-            teamName: teamByNumber?.name ?? null,
-            codes: teamByNumber ? teamByNumber.events.map((entry) => entry.event.code) : [],
-          });
+          setState({ teamNumber, status: 'ready', teamName: name, codes });
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
@@ -56,7 +50,7 @@ export function useTeamEventLookup(season: number, query: string): TeamEventLook
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [season, teamNumber]);
+  }, [season, teamNumber, source]);
 
   return state;
 }

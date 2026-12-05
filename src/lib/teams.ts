@@ -5,6 +5,8 @@ export interface OprValues {
   auto: number;
   teleop: number;
   total: number;
+  eventName?: string;
+  eventSeason?: number;
 }
 
 export type SeasonOprFallback = Map<number, OprValues>;
@@ -34,6 +36,7 @@ export function applySeasonOpr(
       oprTeleop: opr.teleop,
       hasOpr: true,
       oprFromSeason: true,
+      oprSourceEvent: opr.eventName ? `${opr.eventName} (${opr.eventSeason})` : undefined,
     });
   }
   return merged;

@@ -4,11 +4,11 @@ import type { RawTeamOprEvent } from '../api/raw';
 export type SeasonOprKind =
   /** The previous season's final OPR, plotted before the first event as an anchor. */
   | 'prior'
-  /** Published at that event. */
+  /** Published or calculated from scores at that event. */
   | 'recorded'
-  /** The last published OPR, standing in for an event FTC Scout has no OPR for yet. */
+  /** The last OPR, standing in for an event without OPR yet. */
   | 'estimate'
-  /** No OPR has been published for this event or an earlier one. */
+  /** No OPR is available for this event or an earlier one. */
   | 'unavailable';
 
 interface SeasonOprEvent {
@@ -33,15 +33,15 @@ export type SeasonOprPoint = SeasonOprEvent & (
 
 function publishedOpr(entry: RawTeamOprEvent): OprValues | null {
   const opr = entry.stats?.opr;
-  if (!opr) return null;
+  if (!opr || ![opr.autoPoints, opr.dcPoints, opr.totalPointsNp].every(Number.isFinite)) return null;
   return {
-    auto: Math.max(0, opr.autoPoints ?? 0),
-    teleop: Math.max(0, opr.dcPoints ?? 0),
-    total: Math.max(0, opr.totalPointsNp ?? 0),
+    auto: Math.max(0, opr.autoPoints),
+    teleop: Math.max(0, opr.dcPoints),
+    total: Math.max(0, opr.totalPointsNp),
   };
 }
 
-/** The OPR the team finished a season with, or null when FTC Scout published none that season. */
+/** The last available OPR in the supplied season. */
 export function seasonOprBaseline(
   season: number,
   events: readonly RawTeamOprEvent[],
@@ -104,7 +104,7 @@ export function seasonOprSeries(
   return points;
 }
 
-/** Current and highest published OPR for this season, ignoring carried estimates. */
+/** Current and highest recorded or calculated OPR for this season, ignoring carried estimates. */
 export function seasonOprHighlights(points: readonly SeasonOprPoint[]): {
   current: SeasonOprPoint | null;
   highest: SeasonOprPoint | null;

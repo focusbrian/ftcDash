@@ -3,6 +3,7 @@ import firstLogo from '../assets/first-logo.webp';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
 import { OprHighlights } from './OprHighlights';
+import { useEventCharts } from './EventChartsContext';
 import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { useTeamRank } from '../hooks/useTeamRank';
@@ -11,6 +12,8 @@ import { awardLabel, placementLabel } from '../lib/awards';
 import { fmtDate, fmtPoints, matchShortLabel, singleAllianceLabel } from '../lib/format';
 import { OPR_COLORS, eventSparkSeries, seasonSparkSeries } from '../lib/oprSeries';
 import { rollingOprForTeam } from '../lib/opr';
+import { matchRankingPoints } from '../lib/rp';
+import { rankingPointsNote } from '../lib/rp';
 import { regionLabel } from '../lib/region';
 import { robotForSeason, type AssetKind, type TeamAsset } from '../lib/assets';
 import { fileToImageDataUrl, isImageFile, MAX_ASSET_SIZE } from '../lib/image';
@@ -41,6 +44,10 @@ interface TeamMatch {
   detail: string;
   outcome: 'win' | 'loss' | 'tie' | 'open';
   score: string;
+  /** Ranking points earned in this match, or null when it is not a scored qualification match. */
+  rp: number | null;
+  /** How the ranking points break down, for the row's tooltip. */
+  rpNote: string;
 }
 
 function RankTile({ label, slot }: { label: string; slot: RankSlot }) {
@@ -89,6 +96,8 @@ function teamMatches(views: readonly MatchView[], teamNumber: number): TeamMatch
       else outcome = own.total > other.total ? 'win' : 'loss';
     }
 
+    const points = matchRankingPoints(own, other, view.match.level);
+
     rows.push({
       id: view.match.id,
       label: `${matchShortLabel(view.match)}${singleAllianceLabel(view.match)}`,
@@ -100,6 +109,8 @@ function teamMatches(views: readonly MatchView[], teamNumber: number): TeamMatch
       score: other
         ? `${fmtPoints(own.total, view.projected ? 1 : 0)}–${fmtPoints(other.total, view.projected ? 1 : 0)}`
         : fmtPoints(own.total, view.projected ? 1 : 0),
+      rp: points ? points.total : null,
+      rpNote: points ? rankingPointsNote(points) : '',
     });
   }
 
@@ -128,7 +139,8 @@ export function TeamPage({
   onSelectMatch,
   onOpenEvent,
 }: Props) {
-  const seasonOpr = useTeamOprHistory(team.teamNumber, event.season);
+  const charts = useEventCharts();
+  const seasonOpr = useTeamOprHistory(team.teamNumber, event.season, charts?.apiSource);
   const awards = useTeamAwards(team.teamNumber, event.season);
   const rank = useTeamRank(team.teamNumber, event.season, event.regionCode);
   const regionName = regionLabel(event.regionCode);
@@ -394,8 +406,8 @@ export function TeamPage({
 
       {team.oprFromSeason ? (
         <p className="team-page__note">
-          This event has not published OPR yet, so the numbers above are the team’s most recent
-          season OPR.
+          This event has no OPR yet, so the numbers above are a prior-event estimate
+          {team.oprSourceEvent ? ` from ${team.oprSourceEvent}` : ''}.
         </p>
       ) : null}
 
@@ -445,14 +457,14 @@ export function TeamPage({
           {awards.awards.length > 0 ? (
             <ul className="team-page__awards">
               {awards.awards.map((award, at) => {
-                const place = placementLabel(award.type, award.placement);
+                const place = placementLabel(award);
                 return (
                   <li
-                    key={`${award.eventCode}-${award.type}-${award.placement}-${at}`}
+                    key={`${award.eventCode}-${award.type ?? award.label}-${award.placement}-${at}`}
                     className="team-page__award"
                   >
                     <span className="team-page__award-name">
-                      {awardLabel(award.type)}
+                      {awardLabel(award)}
                       {place ? <em>{place}</em> : null}
                       {award.divisionName ? <em>{award.divisionName}</em> : null}
                     </span>
@@ -485,6 +497,11 @@ export function TeamPage({
                     </span>
                     <span className="team-page__match-label">{match.label}</span>
                     <span className="team-page__match-detail">{match.detail}</span>
+                    {match.rp !== null ? (
+                      <span className="team-page__match-rp" title={match.rpNote}>
+                        {match.rp} RP
+                      </span>
+                    ) : null}
                     <span className="team-page__match-score">{match.score}</span>
                   </button>
                 </li>

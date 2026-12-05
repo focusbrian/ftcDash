@@ -51,6 +51,12 @@ describe('seasonOprBaseline', () => {
     expect(seasonOprBaseline(2025, [])).toBeNull();
     expect(seasonOprBaseline(2025, [entry('AAA', '2025-12-01T14:00:00Z')])).toBeNull();
   });
+
+  it('does not invent a missing OPR component', () => {
+    const incomplete = entry('AAA', '2025-12-01', { auto: 10, teleop: 20, total: 30 });
+    incomplete.stats!.opr!.dcPoints = Number.NaN;
+    expect(seasonOprBaseline(2025, [incomplete])).toBeNull();
+  });
 });
 
 describe('seasonOprSeries', () => {

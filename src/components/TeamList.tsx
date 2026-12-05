@@ -43,7 +43,7 @@ function OprCells({ team, rank }: { team: TeamStrength; rank: string | null }) {
       </span>
       <span className="teamrow__detail">
         {rank ? `${rank} · ` : ''}
-        {team.hasOpr ? (team.oprFromSeason ? `Season OPR · ${split}` : split) : 'No OPR published yet'}
+        {team.hasOpr ? (team.oprFromSeason ? `Prior-event OPR${team.oprSourceEvent ? ` (${team.oprSourceEvent})` : ''} · ${split}` : split) : 'No OPR published yet'}
         {team.rp === null ? '' : ` · RP ${fmtPoints(team.rp)}`}
         {team.matchesPlayed > 0
           ? ` · ${team.matchesPlayed} match${team.matchesPlayed === 1 ? '' : 'es'}`

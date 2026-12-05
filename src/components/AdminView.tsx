@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
+import { ImageCropDialog } from './ImageCropDialog';
 import { useTeamLookup } from '../hooks/useTeamLookup';
 import {
   clearSharedDraft,
@@ -100,6 +101,7 @@ export function AdminView({ published, onBack }: Props) {
   const [teamInput, setTeamInput] = useState('');
   const [robotSeason, setRobotSeason] = useState(() => defaultSeason());
   const [busy, setBusy] = useState<AssetKind | null>(null);
+  const [crop, setCrop] = useState<{ file: File; kind: AssetKind } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
@@ -136,13 +138,21 @@ export function AdminView({ published, onBack }: Props) {
     }
   };
 
-  const handleFile = async (kind: AssetKind, file: File | undefined) => {
+  const handleFile = (kind: AssetKind, file: File | undefined) => {
     if (!file || teamNumber === null) return;
     if (!isImageFile(file)) {
       setError('Choose an image file (PNG, JPEG, WebP, SVG, …).');
       return;
     }
 
+    setError(null);
+    setNote(null);
+    // The crop step comes first: it is where a photo becomes a logo-sized square or a cut-out robot.
+    setCrop({ file, kind });
+  };
+
+  const storeImage = async (kind: AssetKind, file: File) => {
+    if (teamNumber === null) return;
     setBusy(kind);
     setError(null);
     try {
@@ -458,6 +468,19 @@ export function AdminView({ published, onBack }: Props) {
           )}
         </section>
       </div>
+
+      {crop ? (
+        <ImageCropDialog
+          file={crop.file}
+          kind={crop.kind}
+          onCancel={() => setCrop(null)}
+          onUse={(cropped) => {
+            const kind = crop.kind;
+            setCrop(null);
+            void storeImage(kind, cropped);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { fmtPoints } from '../lib/format';
 import { useTeamHover } from '../hooks/useTeamHover';
 import type { AssetStore } from '../lib/assets';
 import type { SideView } from '../lib/model';
+import type { MatchRankingPoints } from '../lib/rp';
+import { rankingPointsNote } from '../lib/rp';
 
 interface Props {
   side: SideView;
@@ -13,6 +15,8 @@ interface Props {
   highlightTeams: readonly number[];
   onOpenTeam: (teamNumber: number) => void;
   celebrate?: boolean;
+  /** Ranking points this alliance earned, shared by every team that counts toward the ranking. */
+  rp?: MatchRankingPoints | null;
 }
 
 function Stat({ label, value, total }: { label: string; value: string; total?: boolean }) {
@@ -31,12 +35,15 @@ export function AllianceCard({
   highlightTeams,
   onOpenTeam,
   celebrate,
+  rp = null,
 }: Props) {
   // Remote seasons recorded alliance totals without an auto/teleop breakdown.
   const breakdownMissing = !projected && side.total > 0 && side.auto === 0 && side.teleop === 0;
   const digits = projected ? 1 : 0;
   const highlighted = new Set(highlightTeams);
   const { hovered, show, hide } = useTeamHover();
+  // The alliance earns the points; each team that counts toward the ranking banks the same number.
+  const rpNote = rp ? rankingPointsNote(rp) : '';
 
   return (
     <article className={`alliance alliance--${side.alliance.toLowerCase()}`}>
@@ -109,12 +116,17 @@ export function AllianceCard({
                       DNS
                     </span>
                   ) : null}
+                  {rp && !entry.surrogate && !entry.noShow && !entry.dq ? (
+                    <span className="team__rp" title={rpNote}>
+                      RP {rp.total}
+                    </span>
+                  ) : null}
                 </span>
                 <span
                   className="team__opr"
                   title={
                     entry.strength?.oprFromSeason
-                      ? 'No OPR at this event yet — using the team’s most recent season OPR (auto + teleop)'
+                      ? `No OPR at this event yet — using a prior-event estimate${entry.strength.oprSourceEvent ? ` from ${entry.strength.oprSourceEvent}` : ''} (auto + teleop)`
                       : "This team's OPR: auto + teleop"
                   }
                 >

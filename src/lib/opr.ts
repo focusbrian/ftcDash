@@ -110,7 +110,8 @@ export function eventOpr(matches: readonly Match[]): Map<number, { auto: number;
   const qualifiers = played.filter((match) => match.level === 'Quals');
   const rows = (qualifiers.length ? qualifiers : played).flatMap((match) =>
     match.sides.flatMap((side) => {
-      if (!side.scores || side.entries.some((entry) => entry.dq)) return [];
+      if (!side.scores || side.entries.some((entry) => entry.dq) ||
+          Math.abs(side.scores.total - side.scores.auto - side.scores.teleop - side.scores.penalties) > 0.01) return [];
       const teams = side.entries.filter((entry) => entry.onField && !entry.noShow).map((entry) => entry.teamNumber);
       return teams.length ? [{ teams, scores: side.scores }] : [];
     }),

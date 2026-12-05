@@ -17,6 +17,7 @@ import type {
   TeamStrength,
   TournamentLevel,
 } from '../types';
+import { bonusPointsFromFlags } from '../lib/rp';
 
 const ALLIANCE_ORDER: Alliance[] = ['Red', 'Blue', 'Solo'];
 
@@ -77,11 +78,14 @@ export function normalizeScores(
   }
 
   if (!side) return null;
+  const bonus = bonusPointsFromFlags(side);
   return {
     auto: side.autoPoints,
     teleop: side.dcPoints,
     penalties: Math.max(0, side.totalPoints - side.totalPointsNp),
     total: side.totalPoints,
+    bonusRp: bonus?.count ?? null,
+    bonusRpNames: bonus?.names ?? [],
   };
 }
 

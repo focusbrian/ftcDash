@@ -74,6 +74,17 @@ interface FirstData {
   playoff?: FirstMatch[];
   qualificationScores?: FirstScore[];
   playoffScores?: FirstScore[];
+  /** Award assignments, for the season-awards request. */
+  awards?: FirstAward[];
+}
+
+interface FirstAward {
+  awardId: number;
+  name: string | null;
+  eventCode: string;
+  eventName: string;
+  eventStart: string;
+  person: string | null;
 }
 
 export function firstSummary(event: FirstEvent): EventSummary {
@@ -89,6 +100,7 @@ export function firstSummary(event: FirstEvent): EventSummary {
     code: event.code.toUpperCase(), name: event.name,
     start: event.dateStart.slice(0, 10), end: event.dateEnd.slice(0, 10),
     type: types[event.typeName ?? ''] ?? 'Other', hasMatches: null,
+    region: event.regionCode,
   };
 }
 
@@ -205,10 +217,12 @@ export function firstEvent(data: FirstData, season: number): EventData {
   };
 }
 
-async function fetchFirst(season: number, code: string | null, signal?: AbortSignal): Promise<FallbackData<FirstData>> {
+async function fetchFirst(season: number, code: string | null, signal?: AbortSignal, team?: number, awards?: number): Promise<FallbackData<FirstData>> {
   const url = new URL(`${import.meta.env.BASE_URL}first/`, window.location.origin);
   url.searchParams.set('season', String(season));
   if (code) url.searchParams.set('code', code);
+  if (team !== undefined) url.searchParams.set('team', String(team));
+  if (awards !== undefined) url.searchParams.set('awards', String(awards));
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
@@ -217,7 +231,23 @@ async function fetchFirst(season: number, code: string | null, signal?: AbortSig
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 90_000);
   try {
     const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-    if (!response.ok) throw new Error(`FIRST fallback returned HTTP ${response.status}.`);
+    if (!response.ok) {
+      let reason: unknown;
+      try {
+        const body: unknown = await response.json();
+        if (body && typeof body === 'object' && 'reason' in body) reason = body.reason;
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+      }
+      const guidance = reason === 'configuration'
+        ? ' Check the FIRST username and token configuration on the server.'
+        : reason === 'authentication'
+          ? ' FIRST rejected access; check the username, token and API permissions.'
+          : reason === 'upstream'
+            ? ' The FIRST API could not be reached or returned an error.'
+            : reason === 'server' ? ' Check the PHP server error log for details.' : '';
+      throw new Error(`FIRST fallback returned HTTP ${response.status}.${guidance}`);
+    }
     const payload = await response.json() as FallbackData<FirstData>;
     if (!payload.data || typeof payload.updatedAt !== 'string' ||
         Number.isNaN(Date.parse(payload.updatedAt)) || typeof payload.stale !== 'boolean') {
@@ -237,6 +267,52 @@ export async function firstEvents(season: number, signal?: AbortSignal): Promise
   const response = await fetchFirst(season, null, signal);
   if (!Array.isArray(response.data.events)) throw new Error('FIRST returned an invalid event list.');
   return { ...response, data: response.data.events.map(firstSummary) };
+}
+
+export async function firstTeamEvents(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<EventSummary[]>> {
+  const response = await firstTeamSeason(season, team, signal);
+  return { ...response, data: response.data.events };
+}
+
+/**
+ * Awards a team won across the whole season, from FIRST's `/{season}/awards/{teamNumber}` — one
+ * request, with each assignment joined to its event's name and date.
+ */
+export async function firstTeamAwards(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<FirstAward[]>> {
+  const response = await fetchFirst(season, null, signal, undefined, team);
+  if (!Array.isArray(response.data.awards)) throw new Error('FIRST returned an invalid award list.');
+  return { ...response, data: response.data.awards };
+}
+
+export interface FirstTeamSeason {
+  /** FIRST's own record of the team, or null when it did not register that season. */
+  team: { number: number; name: string; schoolName: string | null } | null;
+  events: EventSummary[];
+}
+
+/**
+ * A team's record and the events it played, which is everything a team number typed into a search
+ * answers with. FIRST keeps both, so one request covers the name and the event list.
+ */
+export async function firstTeamSeason(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<FirstTeamSeason>> {
+  const response = await fetchFirst(season, null, signal, team);
+  if (!Array.isArray(response.data.teams) || !Array.isArray(response.data.events)) {
+    throw new Error('FIRST returned an invalid team response.');
+  }
+  const entry = response.data.teams.find((item) => item.teamNumber === team);
+  return {
+    ...response,
+    data: {
+      team: entry
+        ? {
+            number: entry.teamNumber,
+            name: entry.nameShort || entry.nameFull || `Team ${team}`,
+            schoolName: entry.schoolName,
+          }
+        : null,
+      events: response.data.events.map(firstSummary),
+    },
+  };
 }
 
 export async function firstEventData(season: number, code: string, signal?: AbortSignal): Promise<FallbackData<EventData>> {

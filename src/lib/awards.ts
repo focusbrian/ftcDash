@@ -1,7 +1,11 @@
 import type { RawTeamAward, RawTeamAwardType } from '../api/raw';
 
 export interface TeamAward {
-  type: RawTeamAwardType;
+  /** FTC Scout's typed award; absent when the provider publishes a plain name instead. */
+  type?: RawTeamAwardType;
+  /** The name as the source published it, used when there is no type. */
+  label?: string;
+  /** Ordinal within the award, 0 when the source does not say. */
   placement: number;
   divisionName: string | null;
   personName: string | null;
@@ -43,13 +47,15 @@ const UNPLACED = new Set<RawTeamAwardType>([
   'ConferenceFinalist',
 ]);
 
-export function awardLabel(type: RawTeamAwardType): string {
-  return LABELS[type] ?? type;
+export function awardLabel(award: TeamAward): string {
+  if (award.type) return LABELS[award.type] ?? award.type;
+  return award.label?.trim() || 'Award';
 }
 
 /** "1st", "2nd", "3rd", … for judged awards; empty for the unique alliance honours. */
-export function placementLabel(type: RawTeamAwardType, placement: number): string {
-  if (UNPLACED.has(type)) return '';
+export function placementLabel(award: TeamAward): string {
+  if (!award.type || UNPLACED.has(award.type)) return '';
+  const { placement } = award;
   if (!Number.isInteger(placement) || placement < 1) return '';
   const suffix =
     placement % 100 >= 11 && placement % 100 <= 13
@@ -71,7 +77,7 @@ export function sortAwards(awards: readonly TeamAward[]): TeamAward[] {
       b.eventStart.localeCompare(a.eventStart) ||
       a.placement - b.placement ||
       a.eventCode.localeCompare(b.eventCode) ||
-      awardLabel(a.type).localeCompare(awardLabel(b.type)),
+      awardLabel(a).localeCompare(awardLabel(b)),
   );
 }
 
@@ -84,5 +90,27 @@ export function normalizeAward(raw: RawTeamAward): TeamAward {
     eventCode: raw.event.code,
     eventName: raw.event.name,
     eventStart: raw.event.start,
+  };
+}
+
+/**
+ * A FIRST or Orange Alliance assignment, which arrives as a name rather than a typed award. The
+ * name is kept verbatim: "Inspire Award Finalist" already says the placing, so no ordinal is inferred.
+ */
+export function namedAward(raw: {
+  name: string | null;
+  person: string | null;
+  eventCode: string;
+  eventName: string;
+  eventStart: string;
+}): TeamAward {
+  return {
+    label: raw.name ?? undefined,
+    placement: 0,
+    divisionName: null,
+    personName: raw.person,
+    eventCode: raw.eventCode,
+    eventName: raw.eventName,
+    eventStart: raw.eventStart,
   };
 }

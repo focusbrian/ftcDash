@@ -8,6 +8,7 @@ import {
 } from '../lib/events';
 import { eventTypeLabel, fmtDateRange } from '../lib/format';
 import { buildHash } from '../lib/route';
+import type { ApiSource } from '../lib/settings';
 import type { EventSummary } from '../types';
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   loading: boolean;
   error: string | null;
   source?: string | null;
+  /** The provider the user picked, so a team search asks the same one. */
+  apiSource: ApiSource;
 }
 
 /** Rows per section before the "show everything" switch. */
@@ -78,10 +81,10 @@ function Section({ title, events, season, limit }: SectionProps) {
 }
 
 /** The landing page: pick a season, find an event, or jump into the one running today. */
-export function HomePage({ season, seasons, onSeasonChange, events, loading, error, source }: Props) {
+export function HomePage({ season, seasons, onSeasonChange, events, loading, error, source, apiSource }: Props) {
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
-  const lookup = useTeamEventLookup(season, query);
+  const lookup = useTeamEventLookup(season, query, apiSource);
 
   const groups = useMemo(() => groupEvents(events), [events]);
   const featured = useMemo(() => pickDefaultEvent(events), [events]);

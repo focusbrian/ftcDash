@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { gql } from '../api/client';
+import { firstTeamAwards } from '../api/first';
 import { TEAM_AWARDS_QUERY } from '../api/queries';
-import { normalizeAward, sortAwards, type TeamAward } from '../lib/awards';
+import { namedAward, normalizeAward, sortAwards, type TeamAward } from '../lib/awards';
 import type { RawTeamAwards } from '../api/raw';
 
 export interface TeamAwards {
@@ -15,6 +16,30 @@ const EMPTY: TeamAwards = { status: 'idle', awards: [] };
 interface State {
   key: string | null;
   awards: TeamAwards;
+}
+
+function wasAborted(error: unknown, signal: AbortSignal): boolean {
+  return signal.aborted || (error instanceof DOMException && error.name === 'AbortError');
+}
+
+/**
+ * FIRST publishes a team's whole season of awards in one request, and it is the authority for the
+ * events it runs; FTC Scout still answers when FIRST is unavailable or does not carry the season.
+ */
+async function loadAwards(season: number, teamNumber: number, signal: AbortSignal): Promise<TeamAward[]> {
+  try {
+    const { data } = await firstTeamAwards(season, teamNumber, signal);
+    return sortAwards(data.map(namedAward));
+  } catch (error) {
+    if (wasAborted(error, signal)) throw error;
+  }
+
+  const { teamByNumber } = await gql<{ teamByNumber: RawTeamAwards | null }>(
+    TEAM_AWARDS_QUERY,
+    { season, number: teamNumber },
+    signal,
+  );
+  return sortAwards((teamByNumber?.awards ?? []).map(normalizeAward));
 }
 
 /** Awards a team won this season, most recent event first. One request per team, cached for the session. */
@@ -41,14 +66,9 @@ export function useTeamAwards(teamNumber: number | null, season: number | null):
     const controller = new AbortController();
     setState({ key, awards: { status: 'loading', awards: [] } });
 
-    gql<{ teamByNumber: RawTeamAwards | null }>(
-      TEAM_AWARDS_QUERY,
-      { season, number: teamNumber },
-      controller.signal,
-    )
-      .then(({ teamByNumber }) => {
+    loadAwards(season, teamNumber, controller.signal)
+      .then((awards) => {
         if (controller.signal.aborted) return;
-        const awards = sortAwards((teamByNumber?.awards ?? []).map(normalizeAward));
         cache.set(key, awards);
         setState({ key, awards: { status: 'ready', awards } });
       })

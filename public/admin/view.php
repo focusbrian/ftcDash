@@ -130,6 +130,19 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
   /* ---------- team search ---------- */
   .search { position:relative; max-width:420px; }
+  .search__row { display:flex; gap:8px; }
+  .search__row .field__control { flex:1 1 auto; min-width:0; }
+  .search__go { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
+    width:38px; height:34px; padding:0; border-radius:var(--radius-sm); border:1px solid var(--line-strong);
+    background:var(--bg-raised); color:var(--text-dim); cursor:pointer;
+    transition:background 120ms ease, border-color 120ms ease, color 120ms ease; }
+  .search__go:hover { background:var(--bg-raised-2); border-color:var(--accent); color:var(--text); }
+  .search__go:focus-visible { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  /* A thumb needs a bigger target than a mouse does. */
+  @media (pointer:coarse) {
+    .search__row .field__control { height:42px; }
+    .search__go { width:46px; height:42px; }
+  }
   .suggest { position:absolute; z-index:8; top:calc(100% + 4px); left:0; right:0; margin:0;
     padding:4px; list-style:none; border-radius:8px; border:1px solid var(--line-strong);
     background:var(--bg-panel); box-shadow:0 16px 34px rgba(0,0,0,.6); max-height:250px;
@@ -424,11 +437,20 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
           re-encoded and scaled on the server — logos to fit 128 px, robot photos to fit 1024 px.
         </p>
 
-        <div class="search">
+        <div class="search" data-search-season="<?= $editSeason ?>">
           <label class="field__label" for="team-input">Team — number or name</label>
-          <input class="field__control" type="text" id="team-input" autocomplete="off"
-                 spellcheck="false" placeholder="10136, or start typing Frost Robo…"
-                 value="<?= h((string) $editTeam) ?>">
+          <div class="search__row">
+            <input class="field__control" type="text" id="team-input" autocomplete="off"
+                   spellcheck="false" placeholder="10136, or start typing Frost Robo…"
+                   value="<?= h((string) $editTeam) ?>">
+            <button type="button" class="search__go" id="team-go" title="Look up this team"
+                    aria-label="Look up this team">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path fill="currentColor"
+                      d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"/>
+              </svg>
+            </button>
+          </div>
           <ul class="suggest" id="suggest" hidden></ul>
           <p class="resolved" id="resolved" aria-live="polite"></p>
         </div>
@@ -684,26 +706,101 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   </div>
 </div>
 <script>
-// Team lookup against FTC Scout. Numbers are what the editor works with, so a pick navigates to it.
+// Team lookup: Orange Alliance names the team and ranks a search by name; FIRST answers on a host
+// that has it configured but not Orange Alliance, and FTC Scout covers static hosts with no PHP.
 (() => {
   const ENDPOINT = 'https://api.ftcscout.org/graphql';
+  const TOA = new URL('../toa/', window.location.href);
+  const FIRST = new URL('../first/', window.location.href);
   const input = document.getElementById('team-input');
+  const go = document.getElementById('team-go');
   const list = document.getElementById('suggest');
   const resolved = document.getElementById('resolved');
   if (!input || !list || !resolved) return;
+
+  const season = Number(document.querySelector('[data-search-season]')?.dataset.searchSeason ?? 0);
 
   const SEARCH = 'query S($text: String!) { teamsSearch(searchText: $text) { number name schoolName } }';
   const LOOKUP = 'query L($number: Int!) { teamByNumber(number: $number) { number name schoolName } }';
 
   const ask = async (query, variables) => {
-    const response = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables }),
-    });
+    // The proxies answer first, so FTC Scout is the last resort: cap it, or an unreachable host
+    // would hang the search box after every fruitless name.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables }),
+        signal: controller.signal,
+      });
+      const payload = await response.json();
+      if (payload.errors) throw new Error(payload.errors[0].message);
+      return payload.data;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  /** A PHP proxy's team list: one team by number, or the teams matching a name. */
+  const fromProxy = async (base, params) => {
+    const url = new URL(base);
+    url.searchParams.set('season', String(season));
+    for (const [name, value] of Object.entries(params)) url.searchParams.set(name, String(value));
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error(base.pathname + ' returned HTTP ' + response.status);
     const payload = await response.json();
-    if (payload.errors) throw new Error(payload.errors[0].message);
-    return payload.data;
+    return Array.isArray(payload?.data?.teams) ? payload.data.teams : [];
+  };
+
+  // The proxies answer with teamNumber/nameShort/nameFull, FTC Scout with number/name. The editor
+  // shows the short name, and the long one underneath as the school line.
+  const named = (team) => {
+    const number = team.teamNumber ?? team.number;
+    const name = team.nameShort || team.name || team.nameFull || `Team ${number}`;
+    const long = team.nameFull && team.nameFull !== name ? team.nameFull : '';
+    return { number, name, schoolName: team.schoolName || long || '' };
+  };
+
+  const lookUp = async (number) => {
+    const sources = [
+      async () => (await fromProxy(TOA, { search: String(number) })).map(named)
+        .find((team) => team.number === number),
+      async () => (await fromProxy(FIRST, { team: number })).map(named)[0],
+      async () => {
+        const data = await ask(LOOKUP, { number });
+        return data.teamByNumber ? named(data.teamByNumber) : null;
+      },
+    ];
+    let answered = false;
+    for (const source of sources) {
+      try {
+        const team = await source();
+        answered = true;
+        if (team) return team;
+      } catch { /* ask the next source */ }
+    }
+    if (!answered) throw new Error('No team source answered.');
+    return null;
+  };
+
+  const search = async (text) => {
+    const sources = [
+      async () => (await fromProxy(TOA, { search: text })).map(named),
+      async () => (await fromProxy(FIRST, { search: text })).map(named),
+      async () => (await ask(SEARCH, { text })).teamsSearch.map(named),
+    ];
+    let answered = false;
+    for (const source of sources) {
+      try {
+        const teams = await source();
+        answered = true;
+        if (teams.length > 0) return teams;
+      } catch { /* ask the next source */ }
+    }
+    if (!answered) throw new Error('No team source answered.');
+    return [];
   };
 
   const describe = (team) => {
@@ -780,6 +877,34 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
   let timer = 0;
   let seq = 0;
+
+  const fail = (mine) => {
+    if (mine !== seq) return;
+    resolved.textContent = 'Could not reach Orange Alliance, FIRST or FTC Scout — type the team number directly.';
+    close();
+  };
+
+  /** Runs one lookup and fills the box; `submit` also opens the team the lookup settled on. */
+  const fill = async (text, mine, submit) => {
+    if (/^\d+$/.test(text)) {
+      const team = await lookUp(Number(text));
+      if (mine !== seq) return;
+      resolved.textContent = team ? describe(team) : 'No team with that number.';
+      const label = document.querySelector('[data-team-name]');
+      const school = document.querySelector('[data-team-school]');
+      if (team && label) label.textContent = team.name;
+      if (team && school) school.textContent = team.schoolName ? '· ' + team.schoolName : '';
+      if (submit && team) open(team.number);
+      return;
+    }
+    const teams = await search(text);
+    if (mine !== seq) return;
+    resolved.textContent = '';
+    show(teams.slice(0, 8));
+    // Tapping the arrow is the whole submission on a phone, so one match opens without a second tap.
+    if (submit && teams.length === 1) open(teams[0].number);
+  };
+
   const schedule = () => {
     clearTimeout(timer);
     const text = input.value.trim();
@@ -795,45 +920,39 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       close();
     }
 
-    timer = setTimeout(async () => {
-      try {
-        if (/^\d+$/.test(text)) {
-          const data = await ask(LOOKUP, { number: Number(text) });
-          if (mine !== seq) return;
-          const team = data.teamByNumber;
-          resolved.textContent = team ? describe(team) : 'No team with that number.';
-          const label = document.querySelector('[data-team-name]');
-          const school = document.querySelector('[data-team-school]');
-          if (team && label) label.textContent = team.name;
-          if (team && school) school.textContent = team.schoolName ? '· ' + team.schoolName : '';
-          return;
-        }
-        const data = await ask(SEARCH, { text });
-        if (mine !== seq) return;
-        resolved.textContent = '';
-        show(data.teamsSearch.slice(0, 8));
-      } catch {
-        if (mine !== seq) return;
-        resolved.textContent = 'Could not reach FTC Scout — type the team number directly.';
-        close();
-      }
+    timer = setTimeout(() => {
+      fill(text, mine, false).catch(() => fail(mine));
     }, 250);
+  };
+
+  // Enter and the arrow do the same thing; the arrow is what a phone can actually press.
+  const submit = () => {
+    clearTimeout(timer);
+    const text = input.value.trim();
+    if (text === '') return;
+    const mine = ++seq;
+    resolved.textContent = /^\d+$/.test(text)
+      ? 'Looking up team ' + text + '…'
+      : `Searching for “${text}”…`;
+    fill(text, mine, true).catch(() => fail(mine));
   };
 
   input.addEventListener('input', schedule);
   input.addEventListener('focus', () => {
     if (!/^\d+$/.test(input.value.trim())) schedule();
   });
+  go?.addEventListener('click', submit);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') close();
     if (event.key === 'Enter') {
       event.preventDefault();
       if (!list.hidden) list.querySelector('button')?.click();
-      else if (/^\d+$/.test(input.value.trim())) open(input.value.trim());
+      else submit();
     }
   });
   document.addEventListener('click', (event) => {
-    if (!list.contains(event.target) && event.target !== input) close();
+    const inside = list.contains(event.target) || event.target === input || (go && go.contains(event.target));
+    if (!inside) close();
   });
 
   // A page opened for a team already shows its name, so ask for it without touching the boxes.

@@ -127,8 +127,8 @@ export function SettingsMenu({
           </div>
           <p className="settings__hint">
             {settings.apiSource === 'auto'
-              ? 'Tries FTC Scout, then Orange Alliance, then FIRST.'
-              : 'Tests only this source for events; failures do not fall back. Other statistics may still use FTC Scout.'}
+              ? 'Tries Orange Alliance, then FIRST, then FTC Scout.'
+              : 'Tests only this source for events and OPR history; failures do not fall back. Other statistics may still use FTC Scout.'}
           </p>
 
           <div className="settings__section">

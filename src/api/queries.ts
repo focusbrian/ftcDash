@@ -5,6 +5,12 @@
  */
 const ALLIANCE_FIELDS = 'autoPoints dcPoints totalPoints totalPointsNp';
 
+/** Bonus ranking points FTC Scout publishes per alliance, by the season that awards them. */
+const RP_FIELDS: Record<string, string> = {
+  MatchScores2025: 'movementRp goalRp patternRp',
+  MatchScores2026: 'swarmRp pollinator1Rp pollinator2Rp',
+};
+
 /** Score types that carry per-alliance (red/blue) breakdowns. */
 const SCORE_TYPES_WITH_ALLIANCES = [
   'MatchScores2019',
@@ -36,8 +42,8 @@ const STATS_TYPES = [
 const scoreFragments = SCORE_TYPES_WITH_ALLIANCES.map(
   (type) => `
         ... on ${type} {
-          red { ${ALLIANCE_FIELDS} }
-          blue { ${ALLIANCE_FIELDS} }
+          red { ${ALLIANCE_FIELDS} ${RP_FIELDS[type] ?? ''} }
+          blue { ${ALLIANCE_FIELDS} ${RP_FIELDS[type] ?? ''} }
         }`,
 ).join('');
 

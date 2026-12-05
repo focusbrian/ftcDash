@@ -18,6 +18,10 @@ export interface SideView {
   missingTeams: number[];
   /** True when these numbers are OPR projections rather than recorded scores. */
   projected: boolean;
+  /** Bonus ranking points from the season's thresholds, or null when the source has none. */
+  bonusRp?: number | null;
+  /** The bonuses that were earned, when the source names them. */
+  bonusRpNames?: string[];
 }
 
 export interface MatchLeader {
@@ -66,6 +70,8 @@ export function buildMatchView(match: Match, teams: Map<number, TeamStrength>): 
       sigma: projection.sigma,
       missingTeams: projection.missingTeams,
       projected: !useReal,
+      bonusRp: useReal && scores ? scores.bonusRp ?? null : null,
+      bonusRpNames: useReal && scores ? scores.bonusRpNames ?? [] : [],
     };
   });
 

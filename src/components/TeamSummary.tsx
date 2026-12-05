@@ -41,7 +41,7 @@ export function TeamSummary({ state, hint, pinned = false, onClose }: Props) {
   const charts = useEventCharts();
   const teamNumber = state?.team.teamNumber ?? null;
   const season = charts?.season ?? null;
-  const seasonOpr = useTeamOprHistory(teamNumber, season);
+  const seasonOpr = useTeamOprHistory(teamNumber, season, charts?.apiSource);
 
   const eventOpr = useMemo(() => {
     if (!charts || teamNumber === null) return [];
@@ -135,7 +135,7 @@ export function TeamSummary({ state, hint, pinned = false, onClose }: Props) {
         </dl>
 
         {team.oprFromSeason ? (
-          <p className="teamcard__note">OPR from the season so far — this event has none yet.</p>
+          <p className="teamcard__note">Prior-event estimate{team.oprSourceEvent ? ` from ${team.oprSourceEvent}` : ''} — this event has none yet.</p>
         ) : null}
 
         <OprHighlights history={seasonOpr} />

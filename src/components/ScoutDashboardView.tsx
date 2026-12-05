@@ -1,17 +1,21 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
+import { OprHighlights } from './OprHighlights';
 import { EventPicker } from './EventPicker';
 import { accuracy, favouriteStart, type ScoutReport, type ScoutSummary } from '../api/scouting';
 import { useEventData } from '../hooks/useEventData';
 import { useEventList } from '../hooks/useEventList';
 import { useScoutReports } from '../hooks/useScoutReports';
+import { useSeasonOprFallback } from '../hooks/useSeasonOprFallback';
+import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { isImageSource, robotForSeason, type AssetStore, type TeamAsset } from '../lib/assets';
 import { pickDefaultEvent } from '../lib/events';
 import { fmtPoints } from '../lib/format';
 import { buildMatchView, type MatchView } from '../lib/model';
 import { rollingOprForTeam } from '../lib/opr';
-import { OPR_COLORS, eventSparkSeries } from '../lib/oprSeries';
+import { OPR_COLORS, eventSparkSeries, seasonSparkSeries } from '../lib/oprSeries';
+import { applySeasonOpr } from '../lib/teams';
 import { defaultSeason, EARLIEST_SEASON } from '../lib/route';
 import { loadDrafted, saveDrafted } from '../lib/selection';
 import type { ApiSource } from '../lib/settings';
@@ -115,6 +119,9 @@ export function ScoutDashboardView({
 
   const { data: event, loading: eventLoading, error: eventError, source: eventSource } = useEventData(season, code, apiSource);
   const { reports, summaries, loading: reportLoading, error: reportError, reload } = useScoutReports(code);
+  const eventTeams = useMemo(() => event ? [...event.teams.values()] : [], [event]);
+  const seasonOpr = useSeasonOprFallback(eventTeams, event?.season ?? null, event?.start ?? null, apiSource);
+  const strengths = useMemo(() => event ? applySeasonOpr(event.teams, seasonOpr.values) : new Map<number, TeamStrength>(), [event, seasonOpr.values]);
 
   // The board is per event and kept in the same place the dashboard's alliance selection uses, so
   // crossing a robot off here crosses it off there too.
@@ -149,7 +156,7 @@ export function ScoutDashboardView({
   const reportsFor = (team: number) => reports.filter((report) => report.team === team);
 
   const sorted = useMemo(() => {
-    const teams = event ? [...event.teams.values()] : [];
+    const teams = [...strengths.values()];
     const factor = sort.dir === 'asc' ? 1 : -1;
     return teams.sort((left, right) => {
       const a = sortValue(left, summaries.get(left.teamNumber), sort.key);
@@ -161,7 +168,7 @@ export function ScoutDashboardView({
       if (a === b) return left.teamNumber - right.teamNumber;
       return (a - b) * factor;
     });
-  }, [event, summaries, sort]);
+  }, [strengths, summaries, sort]);
 
   const columns = useMemo(() => columnsFor(mode), [mode]);
   const loading = eventLoading || reportLoading;
@@ -210,6 +217,7 @@ export function ScoutDashboardView({
             loading={eventsLoading}
             error={eventsError}
             selectedCode={code}
+            apiSource={apiSource}
             onSelect={(next) => {
               onSelectEvent(next);
               setSelected(null);
@@ -253,6 +261,7 @@ export function ScoutDashboardView({
 
         {eventError ? <p className="config__warn">The event could not be loaded: {eventError}</p> : null}
         {eventSource ? <p className="config__hint" role="status">{eventSource}</p> : null}
+        {seasonOpr.failed > 0 ? <p className="config__warn" role="alert">Prior-event OPR could not be loaded for {seasonOpr.failed} team(s).</p> : null}
         {eventsSource ? <p className="config__hint" role="status">Event list: {eventsSource}</p> : null}
         {eventSource?.startsWith('FIRST') || eventsSource?.startsWith('FIRST') ? (
           <a href="https://frc-events.firstinspires.org/services/API" target="_blank" rel="noreferrer noopener">
@@ -344,8 +353,8 @@ export function ScoutDashboardView({
                         <td className="scout__num">{team.rank ?? '—'}</td>
                         <td className="scout__num">{team.hasOpr ? one(team.oprAuto) : '—'}</td>
                         <td className="scout__num">{team.hasOpr ? one(team.oprTeleop) : '—'}</td>
-                        <td className="scout__num scout__num--total">
-                          {team.hasOpr ? one(team.oprAuto + team.oprTeleop) : '—'}
+                        <td className="scout__num scout__num--total" title={team.oprFromSeason ? `Prior-event estimate${team.oprSourceEvent ? ` from ${team.oprSourceEvent}` : ''}` : undefined}>
+                          {team.hasOpr ? (team.oprFromSeason ? `(${one(team.oprAuto + team.oprTeleop)})` : one(team.oprAuto + team.oprTeleop)) : '—'}
                         </td>
                         {columns.map((column) => (
                           <td
@@ -370,6 +379,7 @@ export function ScoutDashboardView({
                               asset={assets[String(team.teamNumber)]}
                               summary={summary}
                               reports={teamReports}
+                              apiSource={apiSource}
                               onClose={() => setSelected(null)}
                               onOpenTeam={() => onOpenTeam(team.teamNumber, event.code, event.season)}
                             />
@@ -568,12 +578,14 @@ interface TeamDetailProps {
   summary: ScoutSummary | undefined;
   /** Every report for this robot, notes included. */
   reports: ScoutReport[];
+  apiSource: ApiSource;
   onClose: () => void;
   onOpenTeam: () => void;
 }
 
 /** One robot in detail, opened under its own row: the same photo-and-charts shape as the team page. */
-function TeamDetail({ team, event, asset, summary, reports, onClose, onOpenTeam }: TeamDetailProps) {
+function TeamDetail({ team, event, asset, summary, reports, apiSource, onClose, onOpenTeam }: TeamDetailProps) {
+  const seasonOpr = useTeamOprHistory(team.teamNumber, event.season, apiSource);
   const logo = isImageSource(asset?.logo) ? asset.logo : null;
   const robot = robotForSeason(asset, event.season);
   const views = useMemo<MatchView[]>(
@@ -650,7 +662,16 @@ function TeamDetail({ team, event, asset, summary, reports, onClose, onOpenTeam 
         </dl>
       </div>
 
+      {team.oprFromSeason ? <p className="team-page__note">Prior-event estimate{team.oprSourceEvent ? ` from ${team.oprSourceEvent}` : ''}.</p> : null}
+      <OprHighlights history={seasonOpr} />
       <div className="team-page__charts scout__drawer-charts">
+        <Sparkline
+          title="OPR by event"
+          caption={seasonOpr.status === 'loading' ? 'loading…' : seasonOpr.status === 'error' ? 'unavailable' : `${seasonOpr.points.filter((point) => point.kind !== 'prior').length} events`}
+          empty={seasonOpr.status === 'error' ? 'Season OPR unavailable' : 'No OPR available yet'}
+          series={seasonSparkSeries(seasonOpr.points)}
+          actionFor={() => null}
+        />
         <Sparkline
           title="OPR this event"
           caption={`${oprPoints.length} match${oprPoints.length === 1 ? '' : 'es'}`}

@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import type { MatchView } from '../lib/model';
+import type { ApiSource } from '../lib/settings';
 
 interface EventCharts {
   season: number;
+  apiSource: ApiSource;
   /** Every match of the loaded event, used to plot a team's in-event OPR trend. */
   views: MatchView[];
 }

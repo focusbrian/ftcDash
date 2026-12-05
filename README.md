@@ -29,36 +29,67 @@ npm run package  # build for a host and zip dist/ as ftcdash-site.zip
 npm test         # unit tests (Vitest)
 ```
 
-No API key or backend is needed: FTC Scout serves GraphQL with CORS enabled, so the browser talks to
-it directly. If FTC Scout does not respond within 20 seconds, the dashboard reports a timeout
-instead of loading indefinitely; try again when the service is available.
+FTC Scout serves GraphQL with CORS enabled, so a static site can use it without credentials. If
+FTC Scout does not respond within 20 seconds, the dashboard reports a timeout.
 
-On PHP hosts, the event list and event dashboard can fall back to The Orange Alliance when FTC Scout
-fails. Configure `TOA_API_KEY` in the PHP server environment, or place the key alone in a file named
-`ftcdash-toa-key` in the directory **above the web document root** (for cPanel, beside `public_html`).
-Restrict its permissions to the server user; never place it in the site directory, source control,
-or the browser. The PHP host needs PHP 8.1+, HTTPS stream support and write access to that directory.
+Automatic mode tries The Orange Alliance first, then FIRST, then FTC Scout. On PHP hosts the key
+comes from `TOA_API_KEY`, or from a file named `ftcdash-toa-key` (or `toa-token`). The file is looked
+for, in order, in `FTCDASH_PRIVATE_DIR`, the directory **above the web document root** (for cPanel,
+beside `public_html`), and `~/.ftcdash-private`. The same folders are searched for the FIRST
+credentials. Set `FTCDASH_PRIVATE_DIR` in the PHP environment when the keys live somewhere else
+entirely — one folder can hold every provider's file. Restrict permissions to the server user; never
+place a key in the site directory, source control, or the browser. The PHP host needs PHP 8.1+, the
+`openssl` extension with a CA bundle, and write access to one of those directories.
 
-The endpoint caches responses in `ftcdash-toa-cache` beside the document root: active events and
-current-season lists for two minutes, finished events and old seasons for one day. Requests refresh
-expired entries; if a refresh fails, the last cached response is shown with its timestamp and a stale
-warning. FTC Scout is tried first on each event refresh. The event picker and dashboard identify the
-fallback source. Orange Alliance's total OPR is not a compatible auto/teleop split, so it is not
-used for projections.
+The endpoint caches responses in `ftcdash-toa-cache`, created in the first writable private folder
+from that list: active events and current-season lists for two minutes, a team's event list for an
+hour, finished events and old seasons for one day. An event is one cache entry covering its matches,
+teams, rankings and match details — the last of those is where the season's bonus ranking-point flags
+live. Requests refresh expired entries; if a refresh
+fails, the last cached response is shown with its timestamp and a stale warning. The event picker and
+dashboard identify the source. Orange Alliance's total OPR is not a compatible auto/teleop split, so
+event OPR is instead calculated from completed match scores when available.
 
 FIRST is tried after Orange Alliance. Configure `FIRST_API_USERNAME` and `FIRST_API_TOKEN` in the
 PHP server environment, or put each value in its own private file, `ftcdash-first-username` and
-`ftcdash-first-token`, beside the document root. Do not put credentials in the site directory,
-source control, browser, or response samples. FIRST's API is for **non-commercial use only**; see
+`ftcdash-first-token`, beside the document root — or in a `.ftcdash-private` folder in the server
+user's home directory (`FTCDASH_PRIVATE_DIR` points at another location). Do not put credentials in
+the site directory, source control, browser, or response samples. FIRST's API is for
+**non-commercial use only**; see
 its [API information and terms](https://ftc-events.firstinspires.org/api).
 
-FIRST responses are cached in `ftcdash-first-cache` beside the document root, with the same
-two-minute active and one-day finished-event policy and stale warnings. FIRST does not publish
-OPR: event OPR is estimated from scored qualification alliances (or playoffs if no qualifications
-were played), excluding disqualified alliances, and may differ from FTC Scout. Forecast uncertainty
-uses the app's fallback estimate. Season OPR history and world rankings still require FTC Scout.
-Match IDs differ between providers, so selected matches reset when switching sources. Static hosts
-without PHP cannot use either fallback.
+FIRST responses are cached in `ftcdash-first-cache`, in the same private folder the key was found
+in, with the same two-minute active and one-day finished-event policy and stale warnings. FIRST does
+not publish
+OPR: both fallbacks estimate event OPR from scored qualification alliances (or playoffs if no
+qualifications were played), excluding disqualified or inconsistent alliance scores. Older Orange
+Alliance events publish `-1` for the driver-controlled split, so a side's teleop points are derived
+from its final score (auto + teleop + penalties) whenever that reconciles; a played match with no
+posted breakdown is treated as unscored instead of failing the event. Match payloads carry only team
+numbers, so the event's team list names every participant in the schedule. These estimates may
+differ from FTC Scout, and an event with no scored matches has no event OPR of its own.
+
+Season OPR history uses the same provider order and calculated match-score splits; FTC Scout remains
+necessary for world/regional rankings, and answers a team's awards when FIRST has none. Historical event data is shared in one browser
+cache and cached on the server. History failures are reported; stale history is logged in the
+browser console. Match IDs differ between providers, so selected matches reset when switching
+sources. Static hosts without PHP cannot use either fallback.
+
+Before an event scores its first match, each team's projection stands on its own most recent OPR
+from an event that finished before this one started — this season first, then the previous one. That
+means one team's event list per team, so it is walked one request at a time and the board fills in
+as teams resolve. Team event lists are cached for an hour on the server, finished event payloads for
+a day. When Orange Alliance answers `429 Too Many Requests`, the proxy backs off, then stops calling
+the provider for a minute and reports the failure rather than hammering it.
+
+If FIRST returns HTTP 503, check the PHP server error log for entries beginning `FTC Dash FIRST`.
+The app also reports whether the failure concerns server credentials, FIRST rejecting access, an
+upstream request, or another server error. When the credentials themselves are absent the response
+also names which one (`"missing": ["username"]` or `["token"]`) without revealing either value, and
+the log lists the folders that were searched. Never share credentials when requesting support. Both
+fallbacks call their provider over PHP's HTTPS stream wrapper, so the PHP build needs the `openssl`
+extension and a CA bundle (`openssl.cafile` or `openssl.capath`); without them every request fails
+before it leaves the server, and Orange Alliance reports it as HTTP 503.
 
 If Node.js is not installed, `start.cmd` falls back to a portable copy in `.node\` (git-ignored);
 delete that folder once `node --version` works in a terminal.
@@ -67,7 +98,7 @@ delete that folder once `node --version` works in a terminal.
 
 ### Data
 
-Everything comes from one GraphQL query per event (`src/api/queries.ts`) against
+When FTC Scout is used, event data comes from GraphQL (`src/api/queries.ts`) against
 `https://api.ftcscout.org/graphql`:
 
 - `eventByCode(season, code)` → event metadata, every match with its line-up (alliance, station,
@@ -78,6 +109,28 @@ The team page adds two ranking lookups, both cached for the session (`src/api/ra
 `teamByNumber(number).quickStats(season)` gives the worldwide OPR rank and the size of the field, and
 `teamsSearch(region)` lists a whole FTC Scout region (~1,000 teams in one request) so the same rank can
 be counted among the event's region.
+
+Team lookups start at FIRST: `/first/?season=&team=` returns the team's record (short name, school)
+and the events it played that season, so one request names the team and narrows a search to its
+events. FTC Scout's `teamByNumber` answers instead when FIRST has no record of that team, and on hosts
+where the FIRST proxy is not configured (`src/api/teamLookup.ts`).
+
+A name search uses `/first/?season=&search=` the same way: it walks the season's team list (about
+thirty pages, so the list is cached on the server for an hour, or a day for past seasons) and matches
+team numbers by prefix, then names and schools.
+
+A team's season awards come from `/first/?season=&awards=` — one request for
+`/{season}/awards/{teamNumber}`, with each assignment named from `/{season}/awards/list` and joined to
+the event it was given at (name and date) using the season's event list. Assignments sit with the team
+lists rather than live scores, so they are cached for an hour, or a day for past seasons. FIRST is
+authoritative for the events it runs, so its names are shown verbatim — an award such as "Inspire
+Award Finalist" already carries its placing, and no ordinal is invented. Where FIRST has no record of
+the team (or the proxy is not configured) the awards block falls back to FTC Scout's typed awards in
+`src/hooks/useTeamAwards.ts`.
+
+The `/admin/` page names teams from Orange Alliance instead — `/toa/?season=&search=` returns its own
+ranked team search in one request, cached for an hour — and falls back to FIRST's `search`, then to
+FTC Scout's `teamsSearch`, where Orange Alliance is not configured.
 
 FTC Scout models scores and stats with **one type per season** (`MatchScores2025`,
 `TeamEventStats2026`, …). All of them expose the same fields used here — `autoPoints`, `dcPoints`,
@@ -94,13 +147,13 @@ whose score has not been posted yet — the dashboard projects:
 - **Auto** = Σ `opr.autoPoints` of the teams on that alliance.
 - **Teleop** = Σ `opr.dcPoints` (driver-controlled) of those teams.
 - **Total** = auto + teleop, which matches `opr.totalPointsNp`; penalty points are excluded.
-- A team with no OPR from this event yet stands on its most recent OPR from the season — the last
-  event that published one, or where the team ended last season when this season has none — shown in
-  parentheses so it never reads as earned here.
+- A team with no OPR from this event yet stands on its most recent available OPR from an event that
+  ended strictly before this event starts, including the previous season when necessary. It is
+  shown in parentheses and labeled with its source event so it never reads as earned here.
 - Teams with nothing published anywhere count as zero and are called out in the card.
 - Negative OPR components (the regression can produce them) are floored at zero.
 
-`OPR` is FTC Scout's least-squares estimate of a team's contribution from this event's matches, so
+`OPR` is a least-squares estimate of a team's contribution from an event's matches, so
 projections sharpen as the event progresses and can be noisy after only a couple of matches.
 
 ### Win probability
@@ -133,7 +186,7 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   so filtering teams out never renumbers the ones left. Rows carry rank, number and name, OPR total,
   then the auton/teleop split with ranking points and matches played. Until the event publishes OPR,
   the OPR column carries the team's season OPR at that point in parentheses instead of a dash, and the
-  row's detail line labels it `Season OPR`. Teams that are not ranked yet fall in below the ranked
+  row's detail line labels it `Prior-event OPR`. Teams that are not ranked yet fall in below the ranked
   ones, best OPR first. Clicking a team opens its page in the detail panel; hovering a row shows the
   same team summary card. On touch screens, where there is no hover, each row carries an ⓘ button
   that opens the summary as a centred sheet with a backdrop — tap it, the ×, or anywhere outside to
@@ -166,8 +219,13 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   and use the arrow keys) to see the event name and date, or the match with its partners and
   opposition, plus that point's auto, teleop and total; click or tap to pin the bubble, which carries
   an **Open event** / **Open match** button for the thing you are pointing at. Then every award the team won this season with its placement
-  and event, and finally each of its matches here with a W/L mark, partner and opposition, score, and a
-  click through to the match itself. **Back** (or the browser's back button, since the team is in the
+  and event, and finally each of its matches here with a W/L mark, partner and opposition, the ranking
+  points it earned and the score, and a click through to the match itself. Ranking points are two for a
+  win and one for a tie; the season's bonus points are added per alliance when the source publishes
+  them — FTC Scout from 2025 on, and Orange Alliance in its match-details payload — with the earned
+  bonuses named in the tooltip. Where a source publishes none, the tooltip says so rather than
+  assuming zero. The same chips sit on each team row of a completed match in the detail panel.
+  **Back** (or the browser's back button, since the team is in the
   URL) returns to the panel you came from — and so does picking any match in the schedule, which
   always brings the match view back rather than leaving the team page in its place. **+ Highlight**
   beside it adds the team to the
@@ -177,9 +235,12 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   alliance line-ups all pick it up — the robot photo is saved against the event's season. Images stay
   in this browser only.
 - **Finding an event:** the filter above the event list matches an event code or name. Typing a bare
-  team number — `10136` or `#10136` — looks the team up on FTC Scout and narrows the list to the
-  events it attended that season, showing the team's name and event count underneath; a number with no
-  events falls back to the full list.
+  team number — `10136` or `#10136` — searches the same providers the event data uses, in the same
+  order: Orange Alliance first, then FIRST, then FTC Scout (or only the source pinned in settings).
+  It narrows the list to the events that team attended that season and shows the team's name and
+  event count underneath; a number with no events falls back to the full list, and a provider that
+  fails is reported rather than passed off as "no events". The landing page's search box answers the
+  same way.
 - **Event info:** the ⓘ button beside the event picker opens a card with the event type, dates, venue,
   street address, city and time zone, plus shortcuts for directions (Google Maps), the event's FTC
   Scout page, and its own website or livestream when FIRST publishes one. It closes on Escape, an
@@ -201,7 +262,7 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   auto/teleop/total, and average ranking points. Two sparklines show how the team's OPR moved: one
   across every event of the season, and one running estimate after each qualification match of the
   current event. Every plotted event or match has a marker. The season line starts at the OPR the
-  team finished last season with (a hollow anchor); an event FTC Scout has no OPR for keeps its
+  team finished last season with (a hollow anchor); an event without OPR keeps its
   place, holding the last published value in parentheses (“(24.3)”) with a hollow marker. If there
   is no earlier value, a neutral marker on the axis and dashes in the tooltip indicate unavailable
   OPR, not zero. Lines leading to completed events are solid; carried values at unfinished events
@@ -219,10 +280,11 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   no photo yet stands in as the same kitbot at 30% opacity, so the line-up is always there to be
   filled and a placeholder is never mistaken for the real robot.
 - **Settings:** the gear in the header opens the settings menu, which is remembered in this browser.
-  - **Event data source** defaults to Automatic (FTC Scout, then Orange Alliance, then FIRST). Choose
-    a specific source to test it directly: event lists and event data use only that source and show
+  - **Event data source** defaults to Automatic (Orange Alliance, then FIRST, then FTC Scout). Choose
+    a specific source to test it directly: event lists, event data and OPR history use only that source and show
     errors rather than falling back. This setting also applies to the scouting board. Other data,
-    including season OPR history and world rankings, may still use FTC Scout. Server-side fallback
+    including world rankings (and awards, which otherwise use FIRST then FTC Scout), may still use
+    FTC Scout. Server-side fallback
     caches still apply, and a stale response is labeled. Return to Automatic for normal fallback.
   - **Match list refresh** sets how often the match list re-fetches — Off, 10s, 15s, 30s, 1m or 2m
     (default 2m). Refreshes run in the background: scores update in place without unmounting the
@@ -397,6 +459,12 @@ changes the live site by itself.
 
 - Type a team number, upload a logo and/or a robot photo (per season, exactly like the configuration
   page), and the page shows how many teams and images the file would contain.
+- Every upload passes a crop step first: drag a window over the photo (the corners resize it, dragging
+  inside moves it) and only what is inside it is stored. **Cut out** removes the background in the
+  browser — u2netp through onnxruntime-web, the same 4.6 MB model the PHP admin uses, downloaded once
+  and run on the window rather than the whole photo — and keeps the transparency in the PNG, so a
+  robot photo follows the robot instead of its backdrop. **Keep** returns to the original; **Cancel**
+  (or Escape) drops the picture and leaves the slot alone.
 - Edits are held in this browser as a draft (`ftcdash.sharedDraft.v1`) so a long session survives a
   reload; **Discard draft** goes back to the published file.
 - **Download shared-assets.json** saves the draft. Replace `public/shared-assets.json` with it, commit
@@ -425,7 +493,7 @@ with the nav on top; the waypoint timetable and the Plan card sit below and scro
   on the selected robot, drag a handle to move one, right-click (or double-click) to delete it, and
   use **Undo** to step back a whole gesture. **Start pose** snaps the first waypoint to one of the two
   legal starting positions for that alliance, and the dashed squares on the map show all four.
-- **Team number.** Type it on the robot card and the page looks the name up in FTC Scout and puts the
+- **Team number.** Type it on the robot card and the page looks the name up on FIRST and puts the
   team's logo — from the shipped library or your own uploads — in a disc inside the robot's footprint
   on the map. The disc keeps a square or wide logo from spilling over the robot outline, and a team
   with no logo gets the first letter of its name instead, so no two robots look alike.
@@ -540,9 +608,11 @@ deploying are unchanged.
 2. Open `/admin/` and choose a password — the page has none until then, and **the first visitor to set
    one owns the library**, so do this right after deploying. If you would rather not race that, put
    cPanel → Directory Privacy on `public_html/admin` until you have.
-3. Find the team: type `10136` **or start typing its name** (`Frost Robo…`). Suggestions come from FTC
-   Scout and show the school too; picking one opens that team in the editor below (the choice lives in
-   the URL, `?team=10136`, so an upload, a delete or a reload comes back to the same team).
+3. Find the team: type `10136` **or start typing its name** (`Frost Robo…`) and press Enter — or the
+   arrow beside the box, which is easier on a phone. Suggestions come from Orange Alliance, which
+   names the team and ranks the search; FIRST and FTC Scout answer where Orange Alliance is not
+   configured. Picking one opens that team in the editor below (the choice lives in the URL,
+   `?team=10136`, so an upload, a delete or a reload comes back to the same team).
 4. The editor shows what is stored for that team — the logo, and the robot photo for the season in the
    picker — with **Replace** / **Upload** and **Remove** under each. Choosing a file sends it straight
    away; dropping an image on a card does the same. The season picker is labelled with the game
@@ -763,7 +833,7 @@ file and the `--display` stack falls back to Barlow Condensed from Google Fonts.
 ```
 src/
   api/         client.ts (fetch wrapper), queries.ts (GraphQL documents), raw.ts (response types),
-               normalize.ts (raw -> domain model)
+               normalize.ts (raw -> domain model), teamLookup.ts (FIRST team lookups, FTC Scout fallback)
   assets/      first-logo.webp (placeholder logo), kitbot.webp (placeholder robot), robofalcons-icon.jpg
                (favicon source), fonts/trinos-solid.ttf (display face)
   hooks/       useEventList.ts, useEventData.ts, useTeamAssets.ts, useSharedAssets.ts, useTeamLookup.ts,

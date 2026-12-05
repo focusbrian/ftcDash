@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { firstEvent, firstSummary } from './first';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { firstEvent, firstEvents, firstSummary, firstTeamAwards, firstTeamEvents, firstTeamSeason } from './first';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const event = {
   code: 'USMIRHQ', name: 'Rochester Qualifier', dateStart: '2026-11-13T00:00:00',
@@ -9,6 +11,99 @@ const event = {
 };
 const team = (teamNumber: number) => ({
   teamNumber, nameShort: `Team ${teamNumber}`, nameFull: null, schoolName: null,
+});
+
+describe('FIRST error reporting', () => {
+  it('requests a team-filtered event list through the private endpoint', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://example.test' } });
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: { teams: [{ teamNumber: 10136, nameShort: 'Frost RoboFalcons', nameFull: null, schoolName: null }], events: [event] },
+      updatedAt: '2026-01-01T00:00:00Z', stale: false,
+    })));
+    vi.stubGlobal('fetch', fetcher);
+    expect((await firstTeamEvents(2026, 10136)).data[0]?.code).toBe('USMIRHQ');
+    const url = fetcher.mock.calls[0]![0] as URL;
+    expect(url.searchParams.get('team')).toBe('10136');
+    expect(url.searchParams.get('season')).toBe('2026');
+    expect(url.searchParams.has('code')).toBe(false);
+  });
+
+  it('explains a known configuration or authentication failure without showing server details', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://example.test' } });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ reason: 'configuration', error: 'private detail' }), { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ reason: 'authentication' }), { status: 503 })));
+    await expect(firstEvents(2026)).rejects.toThrow('Check the FIRST username and token configuration');
+    await expect(firstEvents(2026)).rejects.toThrow('FIRST rejected access');
+  });
+
+  it('still reports an HTTP failure when the server does not return JSON', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://example.test' } });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('unavailable', { status: 503 })));
+    await expect(firstEvents(2026)).rejects.toThrow('FIRST fallback returned HTTP 503.');
+  });
+});
+
+describe('FIRST team lookup', () => {
+  const entry = {
+    teamNumber: 10136, nameShort: 'Frost RoboFalcons',
+    nameFull: 'Frost Middle School & RoboFalcons', schoolName: 'Frost Middle School',
+  };
+  const respond = (data: unknown) => {
+    vi.stubGlobal('window', { location: { origin: 'https://example.test' } });
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data, updatedAt: '2026-01-01T00:00:00Z', stale: false,
+    })));
+    vi.stubGlobal('fetch', fetcher);
+    return fetcher;
+  };
+
+  it('answers with the team record and its events from one request', async () => {
+    const fetcher = respond({ teams: [entry], events: [event] });
+    const result = await firstTeamSeason(2026, 10136);
+    expect(result.data.team).toEqual({
+      number: 10136, name: 'Frost RoboFalcons', schoolName: 'Frost Middle School',
+    });
+    expect(result.data.events.map((item) => item.code)).toEqual(['USMIRHQ']);
+    const url = fetcher.mock.calls[0]![0] as URL;
+    expect(url.searchParams.get('team')).toBe('10136');
+    expect(url.searchParams.get('season')).toBe('2026');
+    expect(url.searchParams.has('code')).toBe(false);
+  });
+
+  it('falls back to the long name when FIRST has no short one', async () => {
+    respond({ teams: [{ ...entry, nameShort: null }], events: [] });
+    const result = await firstTeamSeason(2026, 10136);
+    expect(result.data.team?.name).toBe('Frost Middle School & RoboFalcons');
+  });
+
+  it('reports a team FIRST does not list that season', async () => {
+    respond({ teams: [], events: [] });
+    expect((await firstTeamSeason(2026, 10136)).data.team).toBeNull();
+  });
+
+  it('rejects a response that is missing the team or event list', async () => {
+    respond({ events: [] });
+    await expect(firstTeamSeason(2026, 10136)).rejects.toThrow('invalid team response');
+  });
+
+  it('reads a team season of awards through the awards parameter', async () => {
+    const awards = [{
+      awardId: 11, name: 'Inspire Award', eventCode: 'USMIRHQ',
+      eventName: 'Rochester Qualifier', eventStart: '2026-11-13', person: null,
+    }];
+    const fetcher = respond({ awards });
+    expect((await firstTeamAwards(2026, 10136)).data).toEqual(awards);
+    const url = fetcher.mock.calls[0]![0] as URL;
+    expect(url.searchParams.get('awards')).toBe('10136');
+    expect(url.searchParams.has('team')).toBe(false);
+    expect(url.searchParams.has('code')).toBe(false);
+  });
+
+  it('rejects an awards response without an award list', async () => {
+    respond({ teams: [] });
+    await expect(firstTeamAwards(2026, 10136)).rejects.toThrow('invalid award list');
+  });
 });
 const participant = (teamNumber: number, station: string) => ({
   teamNumber, station, teamName: null, surrogate: false, noShow: false, dq: false, onField: true,

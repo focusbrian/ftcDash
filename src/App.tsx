@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminView } from './components/AdminView';
 import { AutoPlanView } from './components/AutoPlanView';
 import { ConfigView } from './components/ConfigView';
+import { DataSourceInfo } from './components/DataSourceInfo';
 import { EventChartsProvider } from './components/EventChartsContext';
 import { EventInfo } from './components/EventInfo';
 import { EventPicker } from './components/EventPicker';
@@ -109,10 +110,10 @@ export default function App() {
   );
 
   // Before the event publishes OPR, projections stand on each team's most recent OPR.
-  const seasonOpr = useSeasonOprFallback(eventTeams, event?.season ?? null);
+  const seasonOpr = useSeasonOprFallback(eventTeams, event?.season ?? null, event?.start ?? null, settings.apiSource);
   const strengths = useMemo(
-    () => (event ? applySeasonOpr(event.teams, seasonOpr) : new Map<number, TeamStrength>()),
-    [event, seasonOpr],
+    () => (event ? applySeasonOpr(event.teams, seasonOpr.values) : new Map<number, TeamStrength>()),
+    [event, seasonOpr.values],
   );
 
   // First visit to an event URL: land on today's event, or the most recent one with results.
@@ -382,7 +383,7 @@ export default function App() {
   const playedCount = event?.matches.filter((match) => match.played).length ?? 0;
   const timing = useMemo(() => event ? scheduleTiming(event.matches) : null, [event]);
 
-  const charts = useMemo(() => ({ season, views }), [season, views]);
+  const charts = useMemo(() => ({ season, views, apiSource: settings.apiSource }), [season, views, settings.apiSource]);
 
   return (
     <EventChartsProvider value={charts}>
@@ -436,6 +437,7 @@ export default function App() {
             error={eventsError}
             selectedCode={code}
             onSelect={handleSelectEvent}
+            apiSource={settings.apiSource}
             trailing={<EventInfo event={event} />}
           />
         ) : null}
@@ -544,6 +546,7 @@ export default function App() {
           loading={eventsLoading}
           error={eventsError}
           source={eventsSource}
+          apiSource={settings.apiSource}
         />
       ) : (
         <main className={`workspace workspace--${pane}`}>
@@ -575,16 +578,21 @@ export default function App() {
 
           <section className="schedule">
             <header className="schedule__head">
-              <h1>{event?.name ?? (eventError ? 'Could not load event' : code ? 'Loading event…' : 'No event selected')}</h1>
+              <div className="schedule__title">
+                <h1>{event?.name ?? (eventError ? 'Could not load event' : code ? 'Loading event…' : 'No event selected')}</h1>
+                <DataSourceInfo
+                  eventSource={eventSource}
+                  eventListSource={eventsSource}
+                  oprFailures={seasonOpr.failed}
+                  mode={settings.apiSource}
+                  eventDetail={
+                    event
+                      ? `${event.code} · ${fmtDateRange(event.start, event.end)} · ${event.location.city || event.location.country}`
+                      : null
+                  }
+                />
+              </div>
               {eventError ? <p className="schedule__meta" role="alert">{eventError}</p> : null}
-              {eventSource ? <p className="schedule__meta" role="status">{eventSource}</p> : null}
-              {eventsSource ? <p className="schedule__meta" role="status">Event list: {eventsSource}</p> : null}
-              {event ? (
-                <p className="schedule__meta">
-                  {event.code} · {fmtDateRange(event.start, event.end)} ·{' '}
-                  {event.location.city || event.location.country}
-                </p>
-              ) : null}
               {event && event.matches.length > 0 ? (
                 <p className="schedule__stats">
                   <strong>{playedCount}</strong> of {event.matches.length} matches played

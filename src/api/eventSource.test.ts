@@ -23,14 +23,21 @@ beforeEach(() => vi.resetAllMocks());
 
 describe('event source selection', () => {
   it('tries providers in order in automatic mode and reports stale FIRST data', async () => {
-    vi.mocked(gql).mockRejectedValue(new Error('Scout unavailable'));
     vi.mocked(toaEvents).mockRejectedValue(new Error('TOA unavailable'));
     vi.mocked(firstEvents).mockResolvedValue(fallback([summary], true));
     const result = await loadEventList(2026, 'auto', new AbortController().signal);
     expect(result.data).toEqual([summary]);
     expect(result.source).toContain('FIRST (stale cache)');
-    expect(vi.mocked(gql).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(toaEvents).mock.invocationCallOrder[0]!);
     expect(vi.mocked(toaEvents).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(firstEvents).mock.invocationCallOrder[0]!);
+    expect(gql).not.toHaveBeenCalled();
+  });
+
+  it('uses FTC Scout only after both other sources fail', async () => {
+    vi.mocked(toaEvents).mockRejectedValue(new Error('TOA unavailable'));
+    vi.mocked(firstEvents).mockRejectedValue(new Error('FIRST unavailable'));
+    vi.mocked(gql).mockResolvedValue({ eventsSearch: [summary] });
+    expect((await loadEventList(2026, 'auto', new AbortController().signal)).data).toEqual([{ ...summary, region: null }]);
+    expect(vi.mocked(firstEvents).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(gql).mock.invocationCallOrder[0]!);
   });
 
   it('tests FIRST without calling other providers for events or lists', async () => {
@@ -59,12 +66,12 @@ describe('event source selection', () => {
 
   it('does not try another provider after cancellation', async () => {
     const controller = new AbortController();
-    vi.mocked(gql).mockImplementation(async () => {
+    vi.mocked(toaEvents).mockImplementation(async () => {
       controller.abort();
       throw new DOMException('Aborted', 'AbortError');
     });
     await expect(loadEventList(2026, 'auto', controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
-    expect(toaEvents).not.toHaveBeenCalled();
     expect(firstEvents).not.toHaveBeenCalled();
+    expect(gql).not.toHaveBeenCalled();
   });
 });

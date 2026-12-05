@@ -2,6 +2,7 @@ import kitbot from '../assets/kitbot.webp';
 import { AllianceCard } from './AllianceCard';
 import { fmtPercent, fmtPoints, fmtTime, matchLongLabel, singleAllianceLabel } from '../lib/format';
 import { robotForSeason, type AssetStore } from '../lib/assets';
+import { matchRankingPoints } from '../lib/rp';
 import type { MatchView, SideView } from '../lib/model';
 import type { EventData } from '../types';
 
@@ -214,8 +215,11 @@ export function MatchDetail({
       <Verdict view={view} />
 
       <div className="alliances">
-        {lineups.map(({ side, photos }) => (
-          <div key={side.alliance} className="alliance-stack">
+        {lineups.map(({ side, photos }) => {
+          const opponent = view.sides.find((candidate) => candidate !== side) ?? null;
+          const rp = matchRankingPoints(side, opponent, view.match.level);
+          return (
+            <div key={side.alliance} className="alliance-stack">
             {anyRobots ? (
               <div
                 className={photos.length > 1 ? 'lineup lineup--group' : 'lineup'}
@@ -249,9 +253,11 @@ export function MatchDetail({
               highlightTeams={highlightTeams}
               onOpenTeam={onOpenTeam}
               celebrate={!view.projected && view.leader?.alliance === side.alliance}
+              rp={rp}
             />
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {view.projected ? (

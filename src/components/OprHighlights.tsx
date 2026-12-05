@@ -8,7 +8,7 @@ export function OprHighlights({ history }: { history: SeasonOprHistory }) {
     ? 'Loading…'
     : history.status === 'error'
       ? 'Unavailable'
-      : 'No published OPR';
+      : 'No OPR available';
 
   return (
     <dl className="opr-highlights" aria-label="Season OPR highlights">

@@ -106,7 +106,7 @@ describe('normalizeEvent', () => {
     const played = data.matches[0]!;
     const red = played.sides.find((side) => side.alliance === 'Red')!;
 
-    expect(red.scores).toEqual({ auto: 50, teleop: 120, penalties: 15, total: 185 });
+    expect(red.scores).toEqual({ auto: 50, teleop: 120, penalties: 15, total: 185, bonusRp: null, bonusRpNames: [] });
     expect(red.entries.map((entry) => entry.name)).toEqual(['Alpha', 'Beta']);
     expect(red.entries.every((entry) => entry.alliance === 'Red')).toBe(true);
   });
@@ -217,7 +217,28 @@ describe('normalizeScores', () => {
         },
         'solo',
       ),
-    ).toEqual({ auto: 10, teleop: 30, penalties: 5, total: 45 });
+    ).toEqual({ auto: 10, teleop: 30, penalties: 5, total: 45, bonusRp: null, bonusRpNames: [] });
+  });
+
+  it('counts the season’s bonus ranking-point flags per alliance', () => {
+    const scores = {
+      __typename: 'MatchScores2026',
+      red: {
+        autoPoints: 10, dcPoints: 30, totalPoints: 45, totalPointsNp: 40,
+        swarmRp: true, pollinator1Rp: true, pollinator2Rp: false,
+      },
+      blue: {
+        autoPoints: 5, dcPoints: 20, totalPoints: 25, totalPointsNp: 25,
+        swarmRp: false, pollinator1Rp: false, pollinator2Rp: false,
+      },
+    };
+    expect(normalizeScores(scores, 'red')?.bonusRp).toBe(2);
+    expect(normalizeScores(scores, 'blue')?.bonusRp).toBe(0);
+    // A season with no bonus flags reports null so the UI can say the bonus is unknown.
+    expect(normalizeScores({
+      __typename: 'MatchScores2024',
+      red: { autoPoints: 1, dcPoints: 2, totalPoints: 3, totalPointsNp: 3 },
+    }, 'red')?.bonusRp).toBeNull();
   });
 });
 

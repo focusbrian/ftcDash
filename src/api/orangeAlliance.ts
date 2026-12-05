@@ -1,3 +1,5 @@
+import { eventOpr } from '../lib/opr';
+import { bonusPointsFromFlags } from '../lib/rp';
 import type { EventData, EventSummary, Match, MatchTeamEntry, RealScores, TeamStrength } from '../types';
 
 interface ToaEvent {
@@ -7,6 +9,7 @@ interface ToaEvent {
   start_date: string;
   end_date: string;
   event_type_key: string;
+  region_key: string | null;
   city: string;
   state_prov: string;
   country: string;
@@ -42,16 +45,16 @@ interface ToaMatch {
   scheduled_time: string | null;
   match_start_time: string | null;
   post_result_time: string | null;
-  red_score: number;
-  blue_score: number;
-  red_auto_score: number;
-  blue_auto_score: number;
-  red_tele_score: number;
-  blue_tele_score: number;
-  red_end_score: number;
-  blue_end_score: number;
-  red_penalty: number;
-  blue_penalty: number;
+  red_score: number | null;
+  blue_score: number | null;
+  red_auto_score: number | null;
+  blue_auto_score: number | null;
+  red_tele_score: number | null;
+  blue_tele_score: number | null;
+  red_end_score: number | null;
+  blue_end_score: number | null;
+  red_penalty: number | null;
+  blue_penalty: number | null;
   participants: { team_key: string; station: number; station_status: number; ref_status: number }[];
 }
 
@@ -61,6 +64,23 @@ interface ToaData {
   matches?: ToaMatch[];
   teams?: ToaParticipation[];
   rankings?: ToaRanking[];
+  /** Game-specific details, including the season's bonus ranking-point flags. */
+  details?: ToaMatchDetail[];
+  /** The team's own record, returned alongside its event list. */
+  team?: ToaTeamRecord | null;
+}
+
+interface ToaTeamRecord {
+  teamNumber: number;
+  nameShort: string | null;
+  nameFull: string | null;
+  schoolName: string | null;
+}
+
+interface ToaMatchDetail {
+  match_key: string;
+  red?: Record<string, unknown> | null;
+  blue?: Record<string, unknown> | null;
 }
 
 export interface FallbackData<T> {
@@ -84,8 +104,13 @@ export function toaSummary(event: ToaEvent): EventSummary {
     end: event.end_date.slice(0, 10),
     type: types[event.event_type_key] ?? 'Other',
     hasMatches: event.match_count > 0 ? true : null,
+    region: event.region_key,
   };
 }
+
+/** A score component Orange Alliance actually posted; negative and null mean "not published". */
+const posted = (value: number | null): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
 function stableMatchId(key: string): number {
   let hash = 2166136261;
@@ -93,7 +118,7 @@ function stableMatchId(key: string): number {
   return (hash >>> 0) || 1;
 }
 
-function toMatch(match: ToaMatch): Match {
+function toMatch(match: ToaMatch, detail?: ToaMatchDetail): Match {
   const parsed = /-([QE])(\d+)-(\d+)$/.exec(match.match_key);
   if (!parsed || !Array.isArray(match.participants)) throw new Error('Orange Alliance returned an unsupported match.');
   const entries = match.participants.map((participant): MatchTeamEntry => {
@@ -117,13 +142,24 @@ function toMatch(match: ToaMatch): Match {
     if (!played) return null;
     const total = match[`${side}_score`];
     const auto = match[`${side}_auto_score`];
+    const penalties = match[`${side}_penalty`];
     const teleop = match[`${side}_tele_score`];
     const end = match[`${side}_end_score`];
-    const penalties = match[`${side}_penalty`];
-    if (![total, auto, teleop, penalties].every((value) => Number.isFinite(value) && value >= 0)) {
-      throw new Error('Orange Alliance returned an incomplete score breakdown.');
-    }
-    return { total, auto, teleop: teleop + (end >= 0 ? end : 0), penalties };
+    // A played match with no posted breakdown yet is projected, not rejected: one half-entered
+    // score must not take the whole event's OPR history with it.
+    if (!posted(total) || !posted(auto) || !posted(penalties)) return null;
+    // Older events publish -1 for the driver-controlled split, so derive it from the final score
+    // whenever possible; that also guarantees every row reconciles for the OPR fit.
+    let driving = total - auto - penalties;
+    if (driving < 0) driving = posted(teleop) ? teleop + (posted(end) ? end : 0) : Number.NaN;
+    if (!Number.isFinite(driving) || driving < 0) return null;
+    // The bonus RP booleans (`swarmRP`, `pollinator1RP`, …) only exist on the details payload.
+    const bonus = detail?.[side] ? bonusPointsFromFlags(detail[side] as Record<string, unknown>) : null;
+    return {
+      total, auto, teleop: driving, penalties,
+      bonusRp: bonus?.count ?? null,
+      bonusRpNames: bonus?.names ?? [],
+    };
   };
   const level = parsed[1] === 'Q' ? 'Quals' : 'DoubleElim';
   return {
@@ -163,24 +199,41 @@ export function toaEvent(data: ToaData, season: number): EventData {
       oprAuto: 0, oprTeleop: 0, sigma: 0, hasOpr: false,
     });
   }
-  const matches = data.matches.map(toMatch);
+  const details = new Map<string, ToaMatchDetail>();
+  for (const detail of data.details ?? []) {
+    if (!detail || typeof detail.match_key !== 'string') {
+      throw new Error('Orange Alliance returned invalid match details.');
+    }
+    details.set(detail.match_key, detail);
+  }
+  const matches = data.matches.map((match) => toMatch(match, details.get(match.match_key)));
   if (new Set(matches.map((match) => match.id)).size !== matches.length) {
     throw new Error('Orange Alliance returned conflicting match identifiers.');
   }
   matches.sort((a, b) => a.level === b.level ? a.matchNum - b.matchNum : a.level === 'Quals' ? -1 : 1);
+  for (const match of matches) {
+    for (const side of match.sides) {
+      for (const entry of side.entries) entry.name = teams.get(entry.teamNumber)?.name ?? '';
+    }
+  }
+  for (const [number, opr] of eventOpr(matches)) {
+    const team = teams.get(number);
+    if (team) Object.assign(team, { oprAuto: opr.auto, oprTeleop: opr.teleop, hasOpr: true });
+  }
   return {
     season, code: summary.code, name: summary.name, start: summary.start, end: summary.end,
     timezone: event.time_zone ?? '', address: null, website: event.website, liveStreamUrl: null,
-    type: summary.type, fieldCount: null, regionCode: null,
+    type: summary.type, fieldCount: null, regionCode: event.region_key,
     location: { venue: event.venue, city: event.city, state: event.state_prov, country: event.country },
     teams, matches,
   };
 }
 
-async function fetchToa(season: number, code: string | null, signal?: AbortSignal): Promise<FallbackData<ToaData>> {
+async function fetchToa(season: number, code: string | null, signal?: AbortSignal, team?: number): Promise<FallbackData<ToaData>> {
   const url = new URL(`${import.meta.env.BASE_URL}toa/`, window.location.origin);
   url.searchParams.set('season', String(season));
   if (code) url.searchParams.set('code', code);
+  if (team !== undefined) url.searchParams.set('team', String(team));
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
@@ -209,6 +262,38 @@ export async function toaEvents(season: number, signal?: AbortSignal): Promise<F
   const response = await fetchToa(season, null, signal);
   if (!Array.isArray(response.data.events)) throw new Error('Orange Alliance returned an invalid event list.');
   return { ...response, data: response.data.events.map(toaSummary) };
+}
+
+export async function toaTeamEvents(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<EventSummary[]>> {
+  const response = await fetchToa(season, null, signal, team);
+  if (!Array.isArray(response.data.events)) throw new Error('Orange Alliance returned an invalid team event list.');
+  return { ...response, data: response.data.events.map(toaSummary) };
+}
+
+export interface ToaTeamSeason {
+  /** Orange Alliance's own record of the team, when its event list carries one. */
+  team: { teamNumber: number; name: string | null; schoolName: string | null } | null;
+  events: EventSummary[];
+}
+
+/** A team's record and the events it played that season, from one cached endpoint. */
+export async function toaTeamSeason(season: number, team: number, signal?: AbortSignal): Promise<FallbackData<ToaTeamSeason>> {
+  const response = await fetchToa(season, null, signal, team);
+  if (!Array.isArray(response.data.events)) throw new Error('Orange Alliance returned an invalid team event list.');
+  const record = response.data.team ?? null;
+  return {
+    ...response,
+    data: {
+      team: record
+        ? {
+            teamNumber: record.teamNumber,
+            name: record.nameShort ?? record.nameFull ?? null,
+            schoolName: record.schoolName ?? null,
+          }
+        : null,
+      events: response.data.events.map(toaSummary),
+    },
+  };
 }
 
 export async function toaEventData(season: number, code: string, signal?: AbortSignal): Promise<FallbackData<EventData>> {

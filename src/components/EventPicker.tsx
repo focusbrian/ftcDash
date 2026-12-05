@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTeamEventLookup } from '../hooks/useTeamEventLookup';
 import { filterEvents, sortEventsForPicker } from '../lib/events';
 import { fmtDate } from '../lib/format';
+import type { ApiSource } from '../lib/settings';
 import type { EventSummary } from '../types';
 
 const MAX_OPTIONS = 250;
@@ -16,6 +17,8 @@ interface Props {
   error: string | null;
   selectedCode: string | null;
   onSelect: (code: string) => void;
+  /** The provider the user picked, so a team number is resolved by the same one. */
+  apiSource?: ApiSource;
   /** Rendered beside the event selection — the info button. */
   trailing?: ReactNode;
 }
@@ -46,6 +49,7 @@ export function EventPicker({
   error,
   selectedCode,
   onSelect,
+  apiSource = 'auto',
   trailing,
 }: Props) {
   const [query, setQuery] = useState('');
@@ -55,7 +59,7 @@ export function EventPicker({
   const panelId = useId();
 
   const sorted = useMemo(() => sortEventsForPicker(events), [events]);
-  const teamLookup = useTeamEventLookup(season, query);
+  const teamLookup = useTeamEventLookup(season, query, apiSource);
   // A team number replaces the text filter with that team's events, when it has any this season.
   const teamCodes = useMemo(
     () =>

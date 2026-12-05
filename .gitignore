@@ -7,6 +7,11 @@ dist
 ftcdash-site.zip
 ftcdash-*.zip
 
+# Written beside the document root by the PHP fallbacks (locally: the project root).
+ftcdash-toa-cache/
+ftcdash-first-cache/
+ftcdash-toa-cooldown
+
 # Written on the server by /admin/: the password hash and uploaded images stay out of git.
 public/admin/data/config.php
 public/admin/data/library.json

@@ -10,7 +10,7 @@ import type { FallbackData } from './orangeAlliance';
 
 type Provider = Exclude<ApiSource, 'auto'>;
 type SourceResult<T> = { data: T; source: string | null };
-const PROVIDERS: Provider[] = ['ftcScout', 'orangeAlliance', 'first'];
+export const PROVIDERS: Provider[] = ['orangeAlliance', 'first', 'ftcScout'];
 
 async function loadFromProviders<T>(
   selection: ApiSource,
@@ -30,9 +30,7 @@ async function loadFromProviders<T>(
 }
 
 function fallbackSource<T>(provider: 'Orange Alliance' | 'FIRST', result: FallbackData<T>, event: boolean): SourceResult<T> {
-  const note = event
-    ? provider === 'FIRST' ? '. Event OPR is calculated from match scores.' : '. OPR breakdowns are unavailable.'
-    : '';
+  const note = event ? '. Event OPR is calculated from completed match scores when available.' : '';
   return {
     data: result.data,
     source: `${provider}${result.stale ? ' (stale cache)' : ''} · updated ${new Date(result.updatedAt).toLocaleString()}${note}`,
@@ -49,7 +47,7 @@ export async function loadEventList(season: number, selection: ApiSource, signal
     return {
       data: eventsSearch.map((event) => ({
         code: event.code, name: event.name, start: event.start, end: event.end,
-        type: event.type, hasMatches: event.hasMatches,
+        type: event.type, hasMatches: event.hasMatches, region: event.regionCode ?? null,
       })),
       source: selection === 'auto' ? null : 'FTC Scout',
     };
