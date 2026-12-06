@@ -4202,7 +4202,80 @@ select {
   color: var(--chart-down);
 }
 
+/* ---------- OPR distribution on the team page ---------- */
+
+.oprdist {
+  min-width: 0;
+}
+
+.oprdist__plot {
+  position: relative;
+  height: 96px;
+  margin: 10px 0 8px;
+  padding-top: 18px;
+}
+
+/* One bar per OPR band, so the shape of the field reads before any number does. */
+.oprdist__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.oprdist__bar {
+  flex: 1 1 0;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.oprdist__bar--empty {
+  min-height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* The band this team falls in, in the same gold the OPR total uses. */
+.oprdist__bar--on {
+  background: var(--accent);
+}
+
+/* Brighter than the accent rule: the marker usually crosses the highlighted bar, where orange on
+   orange would disappear. */
+.oprdist__marker {
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed rgba(255, 255, 255, 0.7);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.oprdist__swatch--team {
+  background: var(--accent);
+}
+
+.oprdist__swatch--field {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.oprdist__flag {
+  position: absolute;
+  top: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #12140f;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* ---------- responsive ---------- */
+
 
 
 @media (max-width: 900px) {

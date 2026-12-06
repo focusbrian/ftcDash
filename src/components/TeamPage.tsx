@@ -4,6 +4,7 @@ import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
 import { ChampionshipBadge, Trophy } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
+import { OprDistribution } from './OprDistribution';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
@@ -446,6 +447,7 @@ export function TeamPage({
             if (point?.matchId !== undefined) onSelectMatch(point.matchId);
           }}
         />
+        <OprDistribution event={event} team={team} />
       </div>
 
       <div className="team-page__lists">

@@ -242,7 +242,14 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   running estimate through this event — and both are readable: hover across either chart (or tab to it
   and use the arrow keys) to see the event name and date, or the match with its partners and
   opposition, plus that point's auto, teleop and total; click or tap to pin the bubble, which carries
-  an **Open event** / **Open match** button for the thing you are pointing at. Then every award the team won this season with its placement
+  an **Open event** / **Open match** button for the thing you are pointing at. A third card puts the
+  team in the field: **OPR at this event** bins every team's OPR total there into twelve bands (the
+  tallest is five teams, in the example of a 29-team qualifier), fills the team's own band in orange,
+  and drops a dashed marker with the team's value at its exact spot — so a long tail and a tight pack
+  look different at a glance. The legend carries the team's total and the field's range, and the line
+  underneath reads the standing out loud (**10th of 29 by OPR total — ahead of 19 teams**, or
+  **Highest OPR at this event** at the top). Hovering a band names its range and how many teams land in
+  it. Then every award the team won this season with its placement
   and event, and finally each of its matches here with a W/L mark, partner and opposition, the ranking
   points it earned and the score, and a click through to the match itself. Ranking points are two for a
   win and one for a tie; the season's bonus points are added per alliance when the source publishes
@@ -346,9 +353,10 @@ Above 720px wide the chrome runs a notch tighter than the phone layout — short
 alliance cards, a 150px robot line-up — so the schedule list shows four matches instead of three.
 
 Both detail views fill whatever width the panel has rather than sitting in a 1080px column: the
-verdict and the two alliance cards spread across it, and on the team page the two OPR charts sit side
-by side with awards on the left and its matches on the right once the viewport passes 1100px (the
-six stat numbers become one row above 1440px).
+verdict and the two alliance cards spread across it, and on the team page the three OPR cards — the
+season, this event, and the field's OPR distribution — share a row, with awards on the left and its
+matches on the right once the viewport passes 1100px (the six stat numbers become one row above
+1440px).
 
 ### On a phone
 
@@ -871,7 +879,8 @@ src/
                model.ts (match views), format.ts, events.ts, route.ts, teamSearch.ts (team matching),
                assets.ts (local asset store), image.ts (image handling), settings.ts, backup.ts
   components/  EventPicker, TeamSearch, MatchList, MatchDetail, AllianceCard, TeamList,
-               PredictRanking, TeamPage, HomePage, ConfigView, AdminView, SettingsMenu, Confetti
+               PredictRanking, TeamPage, OprDistribution, HomePage, ConfigView, AdminView, SettingsMenu,
+               Confetti
   types.ts     shared domain types
 public/        favicon.png, apple-touch-icon.png (served from the site root), shared-assets.json (the
                committed logo and robot library, used by static hosts), .htaccess (Apache caching and
