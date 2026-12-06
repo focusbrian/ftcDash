@@ -289,11 +289,11 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   event rank, ranking points, record, OPR total/auton/teleop, predicted rank (when matches are still
   to be played), matches played, average and high score, and the average auton and teleop split. The
   best number in each row turns orange, ties included, so two alliance candidates can be read against
-  each other without arithmetic. The same table carries the pictures: a **Robot** row (the season's
-  photo, or the kitbot placeholder), then **OPR by event**, **OPR this event** and **OPR at this
-  event** — the team page's three charts, each dropping its own title because the row names it, with
-  the caption, legend and hover tooltips intact. A robot therefore lines up under the numbers for its
-  own team. Columns are a fixed 208px, so two teams fit a narrow panel and more scroll sideways with
+  each other without arithmetic. The pictures come first, in the same table and directly under each
+  column's header: a **Robot** row (the season's photo, or the kitbot placeholder), then **OPR by
+  event**, **OPR this event** and **OPR at this event** — the team page's three charts, each dropping
+  its own title because the row names it, with the caption, legend and hover tooltips intact — and the
+  numbers follow below a firmer rule. Columns are a fixed 208px, so two teams fit a narrow panel and more scroll sideways with
   the label column pinned. Averages and the record come from matches that have actually been played
   here; a projected match contributes nothing. Column headers open that team's page, and coming back
   from it returns to the comparison. Teams crossed off on the alliance board are struck through here

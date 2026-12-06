@@ -359,39 +359,8 @@ export function TeamCompare({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
-                  const ranked = row.better
-                    ? row.better === 'high'
-                      ? Math.max(...row.values.filter((value): value is number => value !== null))
-                      : Math.min(...row.values.filter((value): value is number => value !== null))
-                    : null;
-                  // A value ties for best when it matches, and only counts as best if it is not the only one.
-                  const comparable = row.values.filter((value): value is number => value !== null);
-                  const repeatable = comparable.length > 1;
-
-                  return (
-                    <tr key={row.label}>
-                      <th scope="row" className="compare__label" title={row.title}>
-                        {row.label}
-                      </th>
-                      {row.text.map((text, at) => {
-                        const value = row.values[at] ?? null;
-                        const best = repeatable && ranked !== null && value !== null && value === ranked;
-                        return (
-                          <td
-                            key={teams[at]?.teamNumber ?? at}
-                            className={best ? 'compare__cell compare__cell--best' : 'compare__cell'}
-                          >
-                            {text}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-
-                {/* The pictures sit in the same grid, so a robot lines up under its own column. */}
-                <tr className="compare__row--visual">
+                {/* The pictures come first, so a robot reads above its own column of numbers. */}
+                <tr className="compare__row--visual compare__row--first">
                   <th scope="row" className="compare__label">
                     Robot
                   </th>
@@ -421,7 +390,7 @@ export function TeamCompare({
                     </td>
                   ))}
                 </tr>
-                <tr className="compare__row--visual">
+                <tr className="compare__row--visual compare__row--last">
                   <th scope="row" className="compare__label">
                     OPR at this event
                   </th>
@@ -431,6 +400,37 @@ export function TeamCompare({
                     </td>
                   ))}
                 </tr>
+
+                {rows.map((row) => {
+                  const ranked = row.better
+                    ? row.better === 'high'
+                      ? Math.max(...row.values.filter((value): value is number => value !== null))
+                      : Math.min(...row.values.filter((value): value is number => value !== null))
+                    : null;
+                  // A value ties for best when it matches, and only counts as best if it is not the only one.
+                  const comparable = row.values.filter((value): value is number => value !== null);
+                  const repeatable = comparable.length > 1;
+
+                  return (
+                    <tr key={row.label} className="compare__row--stats">
+                      <th scope="row" className="compare__label" title={row.title}>
+                        {row.label}
+                      </th>
+                      {row.text.map((text, at) => {
+                        const value = row.values[at] ?? null;
+                        const best = repeatable && ranked !== null && value !== null && value === ranked;
+                        return (
+                          <td
+                            key={teams[at]?.teamNumber ?? at}
+                            className={best ? 'compare__cell compare__cell--best' : 'compare__cell'}
+                          >
+                            {text}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -4313,12 +4313,22 @@ select {
   align-content: start;
 }
 
-/* The robot, its OPR trend and its place in the field live in the same grid as the numbers, so a
-   robot sits under its own column. Wider cells give the charts room; the table scrolls sideways. */
+/* The robot, its OPR trend and its place in the field come first, in the same grid as the numbers,
+   so a robot sits above its own column. Wider cells give the charts room; the table scrolls. */
 .compare__row--visual th,
 .compare__row--visual td {
-  border-top: 1px solid var(--line);
   vertical-align: top;
+}
+
+.compare__row--visual:not(.compare__row--first) th,
+.compare__row--visual:not(.compare__row--first) td {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* A firmer rule where the numbers begin. */
+.compare__row--last th,
+.compare__row--last td {
+  border-bottom: 1px solid var(--line);
 }
 
 .compare__cell--chart {

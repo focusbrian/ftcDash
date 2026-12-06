@@ -124,6 +124,17 @@ describe('TeamCompare', () => {
     expect(markup.match(/class="spark__head spark__head--compact"/g)).toHaveLength(4);
   });
 
+  it('puts the pictures above the numbers', () => {
+    const markup = render();
+
+    const firstRow = markup.indexOf('compare__row--visual');
+    const firstStat = markup.indexOf('>Event rank</th>');
+    expect(firstRow).toBeGreaterThan(-1);
+    expect(firstStat).toBeGreaterThan(firstRow);
+    // The robot row is the first thing under the team headers.
+    expect(markup.indexOf('>Robot</th>')).toBeLessThan(firstStat);
+  });
+
   it('names each chart row instead of letting the charts repeat their titles', () => {
     const markup = render();
 
