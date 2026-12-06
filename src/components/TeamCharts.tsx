@@ -10,6 +10,10 @@ interface CommonProps {
   assets: AssetStore;
   highlightTeams: readonly number[];
   onOpenTeam?: (teamNumber: number) => void;
+  /** Teams crossed off on the alliance board; drawn quiet and struck through. */
+  draftedTeams?: readonly number[];
+  /** Crossings only count while the board is on, as in the list. */
+  drafting?: boolean;
   /** Back to the match detail. */
   onClose: () => void;
 }
@@ -69,11 +73,14 @@ export function TeamRankChart({
   teams,
   assets,
   highlightTeams,
+  draftedTeams = [],
+  drafting = false,
   onOpenTeam,
   onClose,
 }: CommonProps & { teams: readonly TeamStrength[] }) {
   const [metric, setMetric] = useState<Metric>('rank');
   const highlighted = new Set(highlightTeams);
+  const drafted = drafting ? new Set(draftedTeams) : null;
 
   const rows = useMemo(() => {
     const list = [...teams];
@@ -156,7 +163,13 @@ export function TeamRankChart({
             <li key={team.teamNumber}>
               <button
                 type="button"
-                className={highlighted.has(team.teamNumber) ? 'charts__row charts__row--on' : 'charts__row'}
+                className={[
+                  'charts__row',
+                  highlighted.has(team.teamNumber) ? 'charts__row--on' : '',
+                  drafted?.has(team.teamNumber) ? 'charts__row--drafted' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 title={`Open team ${team.teamNumber}`}
                 onClick={() => onOpenTeam?.(team.teamNumber)}
               >
@@ -195,6 +208,8 @@ export function TeamMovementChart({
   assets,
   highlightTeams,
   filterTo = null,
+  draftedTeams = [],
+  drafting = false,
   onOpenTeam,
   onClose,
 }: CommonProps & {
@@ -204,6 +219,7 @@ export function TeamMovementChart({
   filterTo?: ReadonlySet<number> | null;
 }) {
   const highlighted = new Set(highlightTeams);
+  const drafted = drafting ? new Set(draftedTeams) : null;
   const predictions = useMemo(
     () => predictRankings(views, new Map(teams.map((team) => [team.teamNumber, team]))),
     [teams, views],
@@ -260,7 +276,13 @@ export function TeamMovementChart({
             <li key={entry.teamNumber} className="move__row">
               <button
                 type="button"
-                className={highlighted.has(entry.teamNumber) ? 'move__team move__team--on' : 'move__team'}
+                className={[
+                  'move__team',
+                  highlighted.has(entry.teamNumber) ? 'move__team--on' : '',
+                  drafted?.has(entry.teamNumber) ? 'move__team--drafted' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 title={`Open team ${entry.teamNumber}`}
                 onClick={() => onOpenTeam?.(entry.teamNumber)}
               >
@@ -280,7 +302,11 @@ export function TeamMovementChart({
             const to = rowOf.get(entry.teamNumber) ?? at;
             const y1 = at * ROW + ROW / 2;
             const y2 = to * ROW + ROW / 2;
-            const stroke = highlighted.has(entry.teamNumber) ? 'var(--accent)' : 'rgba(255,255,255,0.22)';
+            const stroke = drafted?.has(entry.teamNumber)
+              ? 'rgba(255,255,255,0.07)'
+              : highlighted.has(entry.teamNumber)
+                ? 'var(--accent)'
+                : 'rgba(255,255,255,0.22)';
             return (
               <g key={entry.teamNumber} stroke={stroke} strokeWidth="1.6" fill="none">
                 <path d={`M0 ${y1} C ${COLUMN * 0.45} ${y1}, ${COLUMN * 0.55} ${y2}, ${COLUMN - 7} ${y2}`} />
@@ -302,7 +328,13 @@ export function TeamMovementChart({
               <li key={entry.teamNumber} className="move__row">
                 <button
                   type="button"
-                  className={highlighted.has(entry.teamNumber) ? 'move__team move__team--on' : 'move__team'}
+                  className={[
+                    'move__team',
+                    highlighted.has(entry.teamNumber) ? 'move__team--on' : '',
+                    drafted?.has(entry.teamNumber) ? 'move__team--drafted' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   title={`Open team ${entry.teamNumber}`}
                   onClick={() => onOpenTeam?.(entry.teamNumber)}
                 >

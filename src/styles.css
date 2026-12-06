@@ -4070,6 +4070,41 @@ select {
   text-align: right;
 }
 
+/* A team crossed off on the alliance board reads the same here as in the list beside it. */
+.charts__row--drafted .charts__num,
+.charts__row--drafted .charts__name {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+.charts__row--drafted .charts__bar {
+  opacity: 0.35;
+}
+
+.charts__row--drafted .charts__value,
+.charts__row--drafted .charts__pos {
+  color: var(--text-faint);
+}
+
+.charts__row--drafted .charts__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.move__team--drafted .charts__num,
+.move__team--drafted .charts__name {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+.move__team--drafted .charts__pos,
+.move__team--drafted .move__delta {
+  color: var(--text-faint);
+}
+
+.move__team--drafted .charts__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
 /* Current position on the left, predicted on the right, arrows between the two columns. */
 .move {
   display: grid;

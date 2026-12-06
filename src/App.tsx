@@ -796,6 +796,8 @@ export default function App() {
                 assets={effectiveAssets}
                 highlightTeams={accentTeams}
                 filterTo={hidingOthers ? highlightSet : null}
+                draftedTeams={draftedTeams}
+                drafting={selectionMode}
                 onOpenTeam={openTeam}
                 onClose={() => setChartsOpen(false)}
               />
@@ -804,6 +806,8 @@ export default function App() {
                 teams={visibleTeams}
                 assets={effectiveAssets}
                 highlightTeams={accentTeams}
+                draftedTeams={draftedTeams}
+                drafting={selectionMode}
                 onOpenTeam={openTeam}
                 onClose={() => setChartsOpen(false)}
               />
