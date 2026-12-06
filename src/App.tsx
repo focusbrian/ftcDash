@@ -26,7 +26,7 @@ import { useAutoScroll } from './hooks/useAutoScroll';
 import { useSettings } from './hooks/useSettings';
 import { useSharedAssets } from './hooks/useSharedAssets';
 import { useTeamAssets } from './hooks/useTeamAssets';
-import { overlayAssets } from './lib/assets';
+import { countAssets, overlayAssets } from './lib/assets';
 import { pickDefaultEvent, scheduleTiming } from './lib/events';
 import { backLinkFrom } from './lib/backLink';
 import { latestPlayedMatchId } from './api/normalize';
@@ -99,6 +99,16 @@ export default function App() {
     () => overlayAssets(sharedAssets.assets, assets),
     [sharedAssets.assets, assets],
   );
+  // Said in the data panel so a library that never arrived is not mistaken for teams without logos.
+  const imageLibrarySummary = useMemo(() => {
+    if (sharedAssets.status === 'loading') return 'Loading…';
+    if (sharedAssets.status === 'failed') {
+      return 'Could not be loaded — logos and robot photos fall back to the FIRST logo and kitbot';
+    }
+    const { teams, images } = countAssets(sharedAssets.assets);
+    if (teams === 0) return 'Empty — no logos or robot photos published for this site';
+    return `${teams} team${teams === 1 ? '' : 's'} · ${images} image${images === 1 ? '' : 's'}`;
+  }, [sharedAssets]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const scheduleListRef = useRef<HTMLDivElement | null>(null);
 
@@ -590,6 +600,8 @@ export default function App() {
                   eventSource={eventSource}
                   eventListSource={eventsSource}
                   oprFailures={seasonOpr.failed}
+                  imageLibrary={imageLibrarySummary}
+                  imageLibraryFailed={sharedAssets.status === 'failed'}
                   mode={settings.apiSource}
                   eventDetail={
                     event

@@ -723,7 +723,16 @@ How it behaves:
   was built with, so `scripts/package.mjs` ships the current code under the names in `LEGACY_BUNDLES`
   (and `LEGACY_STYLES` for the stylesheet). **That list has to grow with each deploy that changes the
   hash** — `index-FsUMZYnF.js` was the entry name from before the scouting tool, and until it joined
-  the list a stale page kept loading a build where `#/scouting` did not exist at all.
+  the list a stale page kept loading a build where `#/scouting` did not exist at all. The archive also
+  appends a `.htaccess` block that marks those alias names `no-cache`: they are rewritten under the
+  same name on every deploy, so a browser that cached one as `immutable` would otherwise keep running
+  that deploy's code for a year — which looks exactly like "the logos and robot photos stopped loading"
+  when the cached build predates the shared library.
+- **The data panel reports the image library.** The ⓘ beside the event name lists where the event and
+  the team images came from: `78 teams · 105 images` when the shared library arrived, `Empty` when the
+  site publishes none, or `Could not be loaded` when the request failed. The manifest is fetched up to
+  three times (on fresh stamped URLs, 0.4s then 0.8s apart) before it is given up on, and a failed
+  fetch is retried on the next page load rather than cached for the session.
 - **Redeploys are safe.** `package-site.cmd` leaves `shared-assets.json` out of the zip (the PHP page
   owns it on the server), and extracting a new build never deletes `media/`, `admin/data/` or
   `scouting/data/`. Pass `--with-assets` if you do want the committed copy shipped.

@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -122,6 +130,34 @@ if (entryStyle && LEGACY_STYLES.length > 0) {
     copyFileSync(join(dist, 'assets', entryStyle), join(dist, 'assets', legacy));
     console.log(`Also shipped ${entryStyle} as ${legacy}, for the same stale pages.`);
   }
+}
+
+/**
+ * An alias is rewritten under the same name on every deploy, so it can never be cached: a browser
+ * (or proxy) holding the copy from an earlier deploy runs that deploy's code for a year, which is
+ * how a page ends up without the shared logo and robot library even though the files are there.
+ * `.htaccess` caches everything in assets/ as immutable; this block overrides that for the aliases.
+ */
+const aliasNames = [...LEGACY_BUNDLES, ...LEGACY_STYLES];
+const htaccess = join(dist, '.htaccess');
+if (aliasNames.length > 0 && existsSync(htaccess)) {
+  const pattern = aliasNames.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  appendFileSync(
+    htaccess,
+    [
+      '',
+      '# Written by scripts/package.mjs: the bundles above are also shipped under older names, and',
+      '# those names are reused by every deploy, so they must never be served from a cache.',
+      '<IfModule mod_headers.c>',
+      `  <FilesMatch "^(${pattern})$">`,
+      '    Header set Cache-Control "no-cache"',
+      '    Header set X-Accel-Expires "0"',
+      '  </FilesMatch>',
+      '</IfModule>',
+      '',
+    ].join('\n'),
+  );
+  console.log(`Marked ${aliasNames.length} legacy asset names as no-cache in .htaccess.`);
 }
 
 rmSync(out, { force: true });
