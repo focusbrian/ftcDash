@@ -4308,6 +4308,127 @@ select {
   align-content: start;
 }
 
+/* The robot, its OPR trend and its place in the field, one card per team — the team page's three
+   cards at compare width, scrolling sideways when the highlights outgrow the panel. */
+.compare__strip-title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.compare__cards {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.compare-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 230px;
+  flex: 1 1 240px;
+}
+
+.compare-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compare-card__head--drafted .compare-card__name {
+  text-decoration: line-through;
+}
+
+.compare-card__head--drafted {
+  opacity: 0.42;
+}
+
+.compare-card__logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.06);
+  flex: none;
+}
+
+.compare-card__logo--placeholder {
+  background: #ffffff;
+  padding: 1px;
+  opacity: 0.8;
+}
+
+.compare-card__id {
+  display: grid;
+  min-width: 0;
+}
+
+.compare-card__num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-card__name {
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-card__head:hover .compare-card__name {
+  color: var(--text);
+}
+
+.compare-card__rank {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+  flex: none;
+}
+
+/* The robot the team brings: the photo when there is one, the kitbot at low opacity when not. */
+.compare-card__robot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.compare-card__robot-img {
+  height: 104px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.compare-card__robot-img--placeholder {
+  opacity: 0.3;
+}
+
+.compare-card__robot figcaption {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+}
+
 /* Many highlighted teams are wider than the panel; the label column stays put while the rest scrolls. */
 .compare__scroll {
   overflow-x: auto;

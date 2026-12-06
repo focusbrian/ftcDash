@@ -1,13 +1,21 @@
 import { useMemo } from 'react';
 import firstLogo from '../assets/first-logo.webp';
+import kitbot from '../assets/kitbot.webp';
+import { useEventCharts } from './EventChartsContext';
+import { OprDistribution } from './OprDistribution';
+import { Sparkline } from './Sparkline';
+import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { fmtPoints } from '../lib/format';
 import { predictRankings } from '../lib/predict';
-import type { AssetStore } from '../lib/assets';
+import { eventSparkSeries, seasonSparkSeries } from '../lib/oprSeries';
+import { rollingOprForTeam } from '../lib/opr';
+import { robotForSeason, type AssetStore } from '../lib/assets';
 import type { MatchView } from '../lib/model';
-import type { TeamStrength } from '../types';
+import type { EventData, TeamStrength } from '../types';
 
 interface Props {
   teams: readonly TeamStrength[];
+  event: EventData;
   /** The event's matches, already merged with the OPR model, so form can be read off real results. */
   views: readonly MatchView[];
   assets: AssetStore;
@@ -98,12 +106,101 @@ interface Row {
 const dash = '—';
 
 /**
+ * One team's visuals — the robot, where its OPR has been, where it is going during this event, and
+ * where it sits in the field's spread. The same cards the team page shows, at compare width.
+ */
+function CompareTeamPanel({
+  team,
+  event,
+  views,
+  assets,
+  drafted,
+  onOpenTeam,
+}: {
+  team: TeamStrength;
+  event: EventData;
+  views: readonly MatchView[];
+  assets: AssetStore;
+  drafted: boolean;
+  onOpenTeam: (teamNumber: number) => void;
+}) {
+  const charts = useEventCharts();
+  const seasonOpr = useTeamOprHistory(team.teamNumber, event.season, charts?.apiSource);
+  const eventOpr = useMemo(() => rollingOprForTeam(views, team.teamNumber), [views, team.teamNumber]);
+
+  const asset = assets[String(team.teamNumber)];
+  const logo = asset?.logo;
+  const robot = robotForSeason(asset, event.season);
+  const eventsPlayed = seasonOpr.points.filter((point) => point.kind !== 'prior').length;
+  const seasonNote = [
+    seasonOpr.points.some((point) => point.kind === 'prior') ? `${event.season - 1} OPR as the start` : null,
+    seasonOpr.points.some((point) => point.kind === 'unavailable') ? 'Gray markers: OPR unavailable' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <section className="compare-card">
+      <button
+        type="button"
+        className={drafted ? 'compare-card__head compare-card__head--drafted' : 'compare-card__head'}
+        title={`Open team ${team.teamNumber}`}
+        onClick={() => onOpenTeam(team.teamNumber)}
+      >
+        <img
+          className={logo ? 'compare-card__logo' : 'compare-card__logo compare-card__logo--placeholder'}
+          src={logo ?? firstLogo}
+          alt=""
+        />
+        <span className="compare-card__id">
+          <span className="compare-card__num">{team.teamNumber}</span>
+          <span className="compare-card__name">{team.name || 'Unknown team'}</span>
+        </span>
+        <span className="compare-card__rank">{team.rank === null ? 'Unranked' : `#${team.rank}`}</span>
+      </button>
+
+      <figure className="compare-card__robot">
+        <img
+          className={robot ? 'compare-card__robot-img' : 'compare-card__robot-img compare-card__robot-img--placeholder'}
+          src={robot ?? kitbot}
+          alt={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet'}
+          title={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet — showing the kitbot'}
+        />
+        <figcaption>{robot ? `Robot · ${event.season} season` : 'No robot photo yet'}</figcaption>
+      </figure>
+
+      <Sparkline
+        title="OPR by event"
+        caption={
+          seasonOpr.status === 'loading'
+            ? 'loading…'
+            : seasonOpr.status === 'error'
+              ? 'unavailable'
+              : `${eventsPlayed} ${eventsPlayed === 1 ? 'event' : 'events'}`
+        }
+        empty={seasonOpr.status === 'loading' ? 'Loading season OPR…' : 'No season OPR published'}
+        series={seasonSparkSeries(seasonOpr.points)}
+        note={seasonNote || undefined}
+      />
+      <Sparkline
+        title="OPR this event"
+        caption={`${eventOpr.length} match${eventOpr.length === 1 ? '' : 'es'}`}
+        empty="No qualification matches yet"
+        series={eventSparkSeries(eventOpr)}
+      />
+      <OprDistribution event={event} team={team} />
+    </section>
+  );
+}
+
+/**
  * Highlighted teams side by side, one column each: what they did here, what the OPR model expects of
  * them, and where the rest of the schedule leaves them. Built for alliance selection, so the best
  * number in a row is picked out rather than left to be compared by eye.
  */
 export function TeamCompare({
   teams,
+  event,
   views,
   assets,
   missing,
@@ -313,6 +410,20 @@ export function TeamCompare({
         </table>
       </div>
           <p className="compare__note">The best number in each row is picked out in orange.</p>
+          <p className="compare__strip-title">Robots, OPR trend and spread</p>
+          <div className="compare__cards">
+            {teams.map((team) => (
+              <CompareTeamPanel
+                key={team.teamNumber}
+                team={team}
+                event={event}
+                views={views}
+                assets={assets}
+                drafted={drafted?.has(team.teamNumber) ?? false}
+                onOpenTeam={onOpenTeam}
+              />
+            ))}
+          </div>
         </>
       )}
     </div>

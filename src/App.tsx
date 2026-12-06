@@ -849,6 +849,7 @@ export default function App() {
             ) : compareOpen && event ? (
               <TeamCompare
                 teams={compareTeams.teams}
+                event={event}
                 views={views}
                 assets={effectiveAssets}
                 missing={compareTeams.missing}

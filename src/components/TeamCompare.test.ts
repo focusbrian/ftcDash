@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { TeamCompare } from './TeamCompare';
 import { buildMatchView } from '../lib/model';
-import type { Match, TeamStrength } from '../types';
+import type { EventData, Match, TeamStrength } from '../types';
 
 function team(teamNumber: number, auto: number, teleop: number, rank: number, rp: number): TeamStrength {
   return {
@@ -61,10 +61,29 @@ const VIEWS = [match(1, { red: 100, blue: 80 }), match(2, { red: null, blue: nul
   buildMatchView(fixture, STRENGTHS),
 );
 
+const EVENT: EventData = {
+  season: 2026,
+  code: 'TEST',
+  name: 'Test Event',
+  start: '2026-11-01',
+  end: '2026-11-02',
+  timezone: 'America/Detroit',
+  address: null,
+  website: null,
+  liveStreamUrl: null,
+  type: 'Qualifier',
+  fieldCount: 1,
+  regionCode: null,
+  location: { venue: null, city: '', state: '', country: '' },
+  teams: STRENGTHS,
+  matches: [],
+};
+
 const render = (extra: Partial<Parameters<typeof TeamCompare>[0]> = {}) =>
   renderToStaticMarkup(
     createElement(TeamCompare, {
       teams: TEAMS,
+      event: EVENT,
       views: VIEWS,
       assets: {},
       missing: 0,
@@ -90,6 +109,26 @@ describe('TeamCompare', () => {
     const markup = render({ teams: [TEAMS[0]!, team(303, 15, 45, 3, 5)] });
     // Both teams banked 5 ranking points, so both cells are marked.
     expect(markup.match(/compare__cell--best/g)?.length).toBeGreaterThan(1);
+  });
+
+  it('gives every team its robot, OPR trend and spread, not just a column of numbers', () => {
+    const markup = render();
+
+    expect(markup.match(/class="compare-card"/g)).toHaveLength(2);
+    expect(markup.match(/compare-card__robot-img--placeholder/g)).toHaveLength(2);
+    expect(markup.match(/class="spark__title">OPR by event</g)).toHaveLength(2);
+    expect(markup.match(/class="spark__title">OPR this event</g)).toHaveLength(2);
+    expect(markup.match(/class="spark oprdist"/g)).toHaveLength(2);
+  });
+
+  it('shows the uploaded robot photo when the library has one', () => {
+    const markup = render({
+      assets: { 101: { robots: { 2026: 'media/101-robot.png' } } },
+    });
+
+    expect(markup).toContain('src="media/101-robot.png"');
+    expect(markup).toContain('Robot · 2026 season');
+    expect(markup.match(/compare-card__robot-img--placeholder/g)).toHaveLength(1);
   });
 
   it('strikes a team off when the alliance board has drafted it', () => {
