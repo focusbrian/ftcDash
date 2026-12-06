@@ -4334,6 +4334,15 @@ select {
   border-top: 0;
 }
 
+/* Cells are narrower than a card, so the legend and the aside have to wrap instead of running out. */
+.compare__cell--chart .spark__legend {
+  flex-wrap: wrap;
+}
+
+.compare__cell--chart .spark__note {
+  white-space: normal;
+}
+
 .compare__robot {
   display: grid;
   justify-items: center;
