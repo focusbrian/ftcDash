@@ -224,10 +224,10 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
 - **Charts (right, from the chart button in Ranking or Predict):** the chart glyph at the end of the
   list's toolbar swaps the detail panel for a chart of the whole event, and pressing it again (or
   **Close**) brings the match detail back.
-  - From **Ranking** the panel draws one bar per team with its logo, number and name: **Rank** turns
-    each bar into how far up the order the team is (the leader runs the full width), and **OPR** makes
-    the bar the team's OPR total against the strongest team there. Bars are ordered by what they show,
-    and every row is still a button into that team's page.
+  - From **Ranking** the panel draws one bar per team with its logo, number and name, in the
+    official order: **RP** makes each bar the ranking points the team has banked (the biggest haul
+    runs the full width), and **OPR** makes it the team's OPR total against the strongest team there.
+    Every row is still a button into that team's page.
   - From **Predict** it draws the movement instead: today's ranking down the left with a logo, number
     and name on each rung, the predicted finish down the right, and a curved arrow joining the two for
     every team — arrows cross where teams swap places, and the right column labels the move (`▲3`,

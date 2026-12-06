@@ -89,7 +89,7 @@ export function TeamRankChart({
     return list;
   }, [teams, metric]);
 
-  const ranked = rows.filter((team) => team.rank !== null).length;
+  const maxRp = rows.reduce((best, team) => Math.max(best, team.rp ?? 0), 1);
   const maxOpr = rows.reduce((best, team) => Math.max(best, oprOf(team)), 1);
 
   if (teams.length === 0) {
@@ -107,10 +107,10 @@ export function TeamRankChart({
   return (
     <div className="detail detail--enter charts">
       <ChartsHead
-        title={metric === 'rank' ? 'Ranking, end to end' : 'OPR, largest first'}
+        title={metric === 'rank' ? 'Ranking points, in ranking order' : 'OPR, largest first'}
         hint={
           metric === 'rank'
-            ? 'Bars are how far up the ranking each team sits — the leader reaches the end. Tap a team for its page.'
+            ? 'Bars are the ranking points each team has banked, drawn in the official order — the biggest haul reaches the end. Tap a team for its page.'
             : 'Bars are OPR total (auto + teleop) against the strongest team here. Tap a team for its page.'
         }
         onClose={onClose}
@@ -122,7 +122,7 @@ export function TeamRankChart({
             aria-pressed={metric === 'rank'}
             onClick={() => setMetric('rank')}
           >
-            Rank
+            RP
           </button>
           <button
             type="button"
@@ -140,15 +140,15 @@ export function TeamRankChart({
           const opr = oprOf(team);
           const share =
             metric === 'rank'
-              ? team.rank === null || ranked === 0
+              ? team.rp === null
                 ? 0
-                : ((ranked - team.rank + 1) / ranked) * 100
+                : (team.rp / maxRp) * 100
               : (opr / maxOpr) * 100;
           const value =
             metric === 'rank'
-              ? team.rank === null
-                ? 'unranked'
-                : `#${team.rank}`
+              ? team.rp === null
+                ? '—'
+                : fmtPoints(team.rp)
               : team.hasOpr
                 ? fmtPoints(opr)
                 : '—';
