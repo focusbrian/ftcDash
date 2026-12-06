@@ -70,6 +70,77 @@ export function placementLabel(award: TeamAward): string {
   return `${placement}${suffix}`;
 }
 
+/**
+ * Where an honour sits: the win, a placing that is not the win, or an honour that has no placing at
+ * all (a Dean's List nod, a judges' award). A pick list needs the first two told apart.
+ */
+export type AwardStanding = 'first' | 'runnerUp' | 'unplaced';
+
+/** Alliance honours that are a win of their own, whatever the ordinal says. */
+const OUTRIGHT_WIN = new Set<RawTeamAwardType>(['Winner', 'DivisionWinner', 'DeansListWinner']);
+
+/** Alliance honours that are by definition the losing side of a final. */
+const RUNNER_UP = new Set<RawTeamAwardType>(['Finalist', 'DivisionFinalist', 'ConferenceFinalist']);
+
+export function awardStanding(award: TeamAward): AwardStanding {
+  if (!award.type) return 'unplaced';
+  if (OUTRIGHT_WIN.has(award.type)) return 'first';
+  if (RUNNER_UP.has(award.type)) return 'runnerUp';
+  if (!Number.isInteger(award.placement) || award.placement < 1) return 'unplaced';
+  return award.placement === 1 ? 'first' : 'runnerUp';
+}
+
+/** The badge an award row carries: "1st place", "2nd place", "Runner-up", or nothing to say. */
+export function standingLabel(award: TeamAward): string {
+  const place = placementLabel(award);
+  if (place) return `${place} place`;
+  const standing = awardStanding(award);
+  if (standing === 'first') return '1st place';
+  if (standing === 'runnerUp') return 'Runner-up';
+  return '';
+}
+
+/**
+ * The words that name an award, reduced so the two sources compare equal: FIRST publishes
+ * "Winning Alliance" / "Innovate Award sponsored by RTX", FTC Scout types the same awards `Winner` /
+ * `Innovate`, and the list must not show each award twice.
+ */
+function awardKindText(label: string): string {
+  const text = label
+    .toLowerCase()
+    .split(/sponsored by/i)[0]
+    ?.replace(/[^a-z0-9]+/g, '');
+  return (
+    (text ?? '')
+      .replace(/award$/, '')
+      .replace(/alliance$/, '')
+      .replace(/^winning$/, 'winner') || 'award'
+  );
+}
+
+const awardKey = (award: TeamAward): string => `${award.eventCode}:${awardKindText(awardLabel(award))}`;
+
+/**
+ * FIRST lists every award a team won but never says the placing; FTC Scout carries the placing. Keep
+ * FTC Scout's copy — so a 2nd-place Inspire is not shown as a plain "Inspire Award" — and add any
+ * award only FIRST knows about, unplaced rather than wrong.
+ */
+export function mergeAwards(preferred: readonly TeamAward[], extra: readonly TeamAward[]): TeamAward[] {
+  const byKey = new Map<string, TeamAward>();
+  for (const award of preferred) byKey.set(awardKey(award), award);
+  for (const award of extra) {
+    const key = awardKey(award);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, award);
+    } else if (!existing.personName && award.personName) {
+      // FIRST knows whose name a Dean's List nod carries even when the rest comes from elsewhere.
+      byKey.set(key, { ...existing, personName: award.personName });
+    }
+  }
+  return sortAwards([...byKey.values()]);
+}
+
 /** Most recent event first, then the higher honour. */
 export function sortAwards(awards: readonly TeamAward[]): TeamAward[] {
   return [...awards].sort(

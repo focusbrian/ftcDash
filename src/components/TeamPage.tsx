@@ -9,7 +9,7 @@ import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { useTeamRank } from '../hooks/useTeamRank';
 import type { RankSlot } from '../hooks/useTeamRank';
-import { awardLabel, placementLabel } from '../lib/awards';
+import { awardLabel, awardStanding, standingLabel } from '../lib/awards';
 import { fmtDate, fmtPoints, matchShortLabel, singleAllianceLabel } from '../lib/format';
 import { OPR_COLORS, eventSparkSeries, seasonSparkSeries } from '../lib/oprSeries';
 import { rollingOprForTeam } from '../lib/opr';
@@ -459,16 +459,21 @@ export function TeamPage({
           {awards.awards.length > 0 ? (
             <ul className="team-page__awards">
               {awards.awards.map((award, at) => {
-                const place = placementLabel(award);
+                // Anything that is not the win reads as secondary: a crossed list of "2nd" and
+                // "Finalist" should not look like the same wall of honours as the wins do.
+                const standing = awardStanding(award);
+                const badge = standingLabel(award);
                 return (
                   <li
                     key={`${award.eventCode}-${award.type ?? award.label}-${award.placement}-${at}`}
-                    className="team-page__award"
+                    className={`team-page__award team-page__award--${standing}`}
                   >
                     <span className="team-page__award-name">
                       {awardLabel(award)}
-                      {place ? <em>{place}</em> : null}
-                      {award.divisionName ? <em>{award.divisionName}</em> : null}
+                      {badge ? <em className="team-page__award-place">{badge}</em> : null}
+                      {award.divisionName ? (
+                        <em className="team-page__award-division">{award.divisionName}</em>
+                      ) : null}
                     </span>
                     <span className="team-page__award-event">
                       {award.eventName}

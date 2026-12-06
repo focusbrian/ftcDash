@@ -4391,12 +4391,50 @@ select {
   font-weight: 600;
 }
 
+/* A win gets the accent edge; a placing that is not the win is dimmed and loses it. */
+.team-page__award--first {
+  border-color: var(--accent-line);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.team-page__award--runnerUp {
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.team-page__award--runnerUp .team-page__award-name {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
 .team-page__award-name em {
   font-style: normal;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
+}
+
+/* The placing is a badge, so "2nd" cannot be mistaken for part of the award's name. */
+.team-page__award-place {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  text-transform: uppercase;
+}
+
+.team-page__award--first .team-page__award-place {
   color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.team-page__award--runnerUp .team-page__award-place {
+  color: var(--text-faint);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line-strong);
+}
+
+.team-page__award-division {
+  color: var(--text-faint);
 }
 
 .team-page__award-event {
