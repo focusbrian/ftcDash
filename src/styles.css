@@ -4413,21 +4413,40 @@ select {
   letter-spacing: 0.06em;
 }
 
-/* The placing is a badge, so "2nd" cannot be mistaken for part of the award's name. */
+/* The placing is a badge, with the trophy the championship marker uses, coloured by the place. */
 .team-page__award-place {
-  padding: 2px 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 6px;
   border-radius: 999px;
   border: 1px solid transparent;
   text-transform: uppercase;
 }
 
-.team-page__award--first .team-page__award-place {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
+.team-page__award-place svg {
+  display: block;
 }
 
-.team-page__award--runnerUp .team-page__award-place {
+.team-page__award-place--gold {
+  color: var(--warn);
+  background: rgba(255, 200, 97, 0.14);
+  border-color: rgba(255, 200, 97, 0.45);
+}
+
+.team-page__award-place--silver {
+  color: #cfd8e0;
+  background: rgba(207, 216, 224, 0.12);
+  border-color: rgba(207, 216, 224, 0.4);
+}
+
+.team-page__award-place--bronze {
+  color: #d79a5b;
+  background: rgba(215, 154, 91, 0.14);
+  border-color: rgba(215, 154, 91, 0.42);
+}
+
+.team-page__award-place--plain {
   color: var(--text-faint);
   background: rgba(255, 255, 255, 0.05);
   border-color: var(--line-strong);

@@ -2,14 +2,14 @@ import { useRef, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
-import { ChampionshipBadge } from './ChampionshipBadge';
+import { ChampionshipBadge, Trophy } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { useTeamRank } from '../hooks/useTeamRank';
 import type { RankSlot } from '../hooks/useTeamRank';
-import { awardLabel, awardStanding, standingLabel } from '../lib/awards';
+import { awardLabel, awardMedal, awardStanding, standingLabel } from '../lib/awards';
 import { fmtDate, fmtPoints, matchShortLabel, singleAllianceLabel } from '../lib/format';
 import { OPR_COLORS, eventSparkSeries, seasonSparkSeries } from '../lib/oprSeries';
 import { rollingOprForTeam } from '../lib/opr';
@@ -463,6 +463,7 @@ export function TeamPage({
                 // "Finalist" should not look like the same wall of honours as the wins do.
                 const standing = awardStanding(award);
                 const badge = standingLabel(award);
+                const medal = awardMedal(award);
                 return (
                   <li
                     key={`${award.eventCode}-${award.type ?? award.label}-${award.placement}-${at}`}
@@ -470,7 +471,12 @@ export function TeamPage({
                   >
                     <span className="team-page__award-name">
                       {awardLabel(award)}
-                      {badge ? <em className="team-page__award-place">{badge}</em> : null}
+                      {badge ? (
+                        <em className={`team-page__award-place team-page__award-place--${medal ?? 'plain'}`}>
+                          {medal ? <Trophy size={13} /> : null}
+                          {badge}
+                        </em>
+                      ) : null}
                       {award.divisionName ? (
                         <em className="team-page__award-division">{award.divisionName}</em>
                       ) : null}

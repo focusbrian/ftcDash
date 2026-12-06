@@ -100,6 +100,21 @@ export function standingLabel(award: TeamAward): string {
   return '';
 }
 
+/** The colour of the place, the way a medal is coloured: gold, silver, bronze. */
+export type AwardMedal = 'gold' | 'silver' | 'bronze';
+
+export function awardMedal(award: TeamAward): AwardMedal | null {
+  const standing = awardStanding(award);
+  if (standing === 'first') return 'gold';
+  if (standing === 'unplaced') return null;
+  // A runner-up with no ordinal (a finalist alliance) is the silver; 4th and below keep the plain
+  // badge rather than borrowing a medal they did not win.
+  const { placement } = award;
+  if (Number.isInteger(placement) && placement >= 4) return null;
+  if (placement === 3) return 'bronze';
+  return 'silver';
+}
+
 /**
  * The words that name an award, reduced so the two sources compare equal: FIRST publishes
  * "Winning Alliance" / "Innovate Award sponsored by RTX", FTC Scout types the same awards `Winner` /

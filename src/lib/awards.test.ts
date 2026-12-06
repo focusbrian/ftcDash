@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { awardLabel, awardStanding, mergeAwards, namedAward, normalizeAward, placementLabel, sortAwards, standingLabel, type TeamAward } from './awards';
+import { awardLabel, awardMedal, awardStanding, mergeAwards, namedAward, normalizeAward, placementLabel, sortAwards, standingLabel, type TeamAward } from './awards';
 import type { RawTeamAward } from '../api/raw';
 
 function award(overrides: Partial<TeamAward> = {}): TeamAward {
@@ -166,6 +166,33 @@ describe('mergeAwards', () => {
     );
     expect(merged).toHaveLength(1);
     expect(merged[0]!.personName).toBe('Ada L.');
+  });
+});
+
+describe('awardMedal', () => {
+  it('colours the place like a medal', () => {
+    expect(awardMedal(award({ type: 'Inspire', placement: 1 }))).toBe('gold');
+    expect(awardMedal(award({ type: 'Inspire', placement: 2 }))).toBe('silver');
+    expect(awardMedal(award({ type: 'Inspire', placement: 3 }))).toBe('bronze');
+    // An alliance honour has no ordinal but is still the win, or still the runner-up's silver.
+    expect(awardMedal(award({ type: 'Winner', placement: 1 }))).toBe('gold');
+    expect(awardMedal(award({ type: 'Finalist', placement: 0 }))).toBe('silver');
+  });
+
+  it('hands out no medal below third, or where there is no placing', () => {
+    expect(awardMedal(award({ type: 'Inspire', placement: 4 }))).toBeNull();
+    expect(awardMedal(award({ type: 'JudgesChoice', placement: 0 }))).toBeNull();
+    expect(
+      awardMedal(
+        namedAward({
+          name: 'Judges Award',
+          person: null,
+          eventCode: 'USMISAS',
+          eventName: 'Saline Preview Event',
+          eventStart: '2026-10-02',
+        }),
+      ),
+    ).toBeNull();
   });
 });
 
