@@ -156,6 +156,24 @@ describe('TeamCompare', () => {
     expect(markup.match(/compare__robot-img--placeholder/g)).toHaveLength(1);
   });
 
+  it('marks the best record by win percentage, not by raw wins', () => {
+    const markup = render();
+    const recordRow = markup.slice(markup.indexOf('>Record</th>'), markup.indexOf('>OPR total</th>'));
+
+    expect(markup).toContain('Win percentage, with a tie counting as half a win');
+    // 101 went 1–0 and 202 went 0–1, so the highlight sits on the first cell only.
+    expect(recordRow).toContain('compare__cell compare__cell--best">1–0<');
+    expect(recordRow).toContain('compare__cell">0–1<');
+  });
+
+  it('gives no record highlight when nobody has played', () => {
+    const markup = render({ views: [] });
+    const recordRow = markup.slice(markup.indexOf('>Record</th>'), markup.indexOf('>OPR total</th>'));
+
+    expect(recordRow).toContain('—');
+    expect(recordRow).not.toContain('compare__cell--best');
+  });
+
   it('strikes a team off when the alliance board has drafted it', () => {
     const plain = render({ drafting: false, draftedTeams: [202] });
     expect(plain).not.toContain('compare__team--drafted');

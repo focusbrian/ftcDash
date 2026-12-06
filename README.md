@@ -289,7 +289,8 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   event rank, ranking points, record, OPR total/auton/teleop, predicted rank (when matches are still
   to be played), matches played, average and high score, and the average auton and teleop split. The
   best number in each row turns orange, ties included, so two alliance candidates can be read against
-  each other without arithmetic. The pictures come first, in the same table and directly under each
+  each other without arithmetic — and the record row is judged by win percentage rather than by wins,
+  with a tie worth half a win, so 6–0 outranks 7–2. The pictures come first, in the same table and directly under each
   column's header: a **Robot** row (the season's photo, or the kitbot placeholder), then **OPR by
   event**, **OPR this event** and **OPR at this event** — the team page's three charts, each dropping
   its own title because the row names it, with the caption, legend and hover tooltips intact — and the

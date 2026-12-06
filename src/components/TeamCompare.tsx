@@ -93,6 +93,15 @@ function formOf(views: readonly MatchView[], teamNumber: number): Form {
   };
 }
 
+/**
+ * Wins over games played, with a tie worth half a win: 6–0 is 100%, 6–1–1 is 81%, and a team with no
+ * matches yet has no percentage at all rather than zero.
+ */
+function winPercent(form: Form): number | null {
+  if (form.played === 0) return null;
+  return (form.wins + form.ties / 2) / form.played;
+}
+
 interface Row {
   label: string;
   /** Which end of the row is the good one; omitted rows are not ranked against each other. */
@@ -224,7 +233,10 @@ export function TeamCompare({
       build('Ranking points', 'high', (team) => team.rp, (value) => fmtPoints(value)),
       {
         label: 'Record',
-        values: teams.map(() => null),
+        // Ranked by win percentage rather than by wins, so 6–0 beats 7–2 even with fewer matches.
+        better: 'high',
+        title: 'Win percentage, with a tie counting as half a win',
+        values: teams.map((team) => winPercent(forms.get(team.teamNumber) ?? EMPTY_FORM)),
         text: teams.map((team) => {
           const form = forms.get(team.teamNumber) ?? EMPTY_FORM;
           if (form.played === 0) return dash;
