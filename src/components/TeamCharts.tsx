@@ -261,7 +261,7 @@ export function TeamMovementChart({
     <div className="detail detail--enter charts">
       <ChartsHead
         title="Positions, now → predicted"
-        hint="Left is the ranking as it stands; right is the predicted finish once the unscored qualification matches are counted at each team's win odds. Arrows cross where teams are expected to swap places."
+        hint="Left is the ranking as it stands; right is the predicted finish once the unscored qualification matches are counted at each team's win odds. Each badge is joined to where it lands: green climbs, red falls, grey holds."
         onClose={onClose}
       >
         <span className="charts__legend">
@@ -271,7 +271,7 @@ export function TeamMovementChart({
       </ChartsHead>
 
       <div className="move" style={{ height: left.length * ROW }}>
-        <ul className="move__col" aria-label="Current ranking">
+        <ul className="move__col move__col--left" aria-label="Current ranking">
           {left.map((entry) => (
             <li key={entry.teamNumber} className="move__row">
               <button
@@ -302,13 +302,16 @@ export function TeamMovementChart({
             const to = rowOf.get(entry.teamNumber) ?? at;
             const y1 = at * ROW + ROW / 2;
             const y2 = to * ROW + ROW / 2;
+            // Up is a climb up the order, so it is drawn green; a drop is red; a hold stays grey.
             const stroke = drafted?.has(entry.teamNumber)
               ? 'rgba(255,255,255,0.07)'
-              : highlighted.has(entry.teamNumber)
-                ? 'var(--accent)'
-                : 'rgba(255,255,255,0.22)';
+              : to < at
+                ? 'var(--chart-up)'
+                : to > at
+                  ? 'var(--chart-down)'
+                  : 'rgba(255,255,255,0.22)';
             return (
-              <g key={entry.teamNumber} stroke={stroke} strokeWidth="1.6" fill="none">
+              <g key={entry.teamNumber} style={{ stroke }} strokeWidth="1.6" fill="none">
                 <path d={`M0 ${y1} C ${COLUMN * 0.45} ${y1}, ${COLUMN * 0.55} ${y2}, ${COLUMN - 7} ${y2}`} />
                 <path
                   d={`M${COLUMN - 8} ${y2 - 3.6} L${COLUMN} ${y2} L${COLUMN - 8} ${y2 + 3.6}`}
@@ -320,7 +323,7 @@ export function TeamMovementChart({
           })}
         </svg>
 
-        <ul className="move__col" aria-label="Predicted finish">
+        <ul className="move__col move__col--right" aria-label="Predicted finish">
           {right.map((entry, at) => {
             const from = left.findIndex((candidate) => candidate.teamNumber === entry.teamNumber);
             const move = entry.currentRank === null || from < 0 ? 0 : from - at;

@@ -26,6 +26,9 @@
   --blue: #5d93d4;
   --blue-soft: rgba(93, 147, 212, 0.14);
   --warn: #ffc861;
+  /* The movement chart's climbs and falls, the same red the rest of the app uses for a loss. */
+  --chart-up: #4ec97e;
+  --chart-down: #df5f6b;
   --radius: 12px;
   --radius-sm: 5px;
   --font: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -3968,7 +3971,11 @@ select {
 }
 
 .charts__legend-up {
-  color: var(--accent-strong);
+  color: var(--chart-up);
+}
+
+.charts__legend-down {
+  color: var(--chart-down);
 }
 
 .charts__rows {
@@ -4105,7 +4112,7 @@ select {
   filter: grayscale(1) brightness(0.7);
 }
 
-/* Current position on the left, predicted on the right, arrows between the two columns. */
+/* Current position on the left, predicted on the right, arrows joining badge to badge. */
 .move {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
@@ -4126,6 +4133,15 @@ select {
   min-width: 0;
 }
 
+/* The badges hug the arrows, so every line starts and ends on a badge edge. */
+.move__col--left .move__row {
+  justify-content: flex-end;
+}
+
+.move__col--right .move__row {
+  justify-content: flex-start;
+}
+
 .move__arrows {
   grid-column: 2;
   grid-row: 1;
@@ -4133,30 +4149,34 @@ select {
   overflow: visible;
 }
 
+/* Equal width on both sides: one badge per team, whatever its name is. */
 .move__team {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
   width: 100%;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: none;
+  max-width: 220px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
 }
 
 .move__team:hover {
+  border-color: var(--accent-line);
   background: var(--bg-raised-2);
 }
 
 .move__team--on {
-  border-color: var(--accent-line);
-  background: rgba(255, 98, 0, 0.08);
+  border-color: var(--accent);
+  background: rgba(255, 98, 0, 0.12);
 }
 
 .move__delta {
@@ -4168,11 +4188,11 @@ select {
 }
 
 .move__delta--up {
-  color: var(--accent-strong);
+  color: var(--chart-up);
 }
 
 .move__delta--down {
-  color: var(--text-faint);
+  color: var(--chart-down);
 }
 
 /* ---------- responsive ---------- */

@@ -35,6 +35,7 @@ const LEGACY_BUNDLES = [
   'index-YIBJI0oN.js',
   'index-gkfnEnM0.js',
   'index-D8-OtSL3.js',
+  'index-DfQiB_tN.js',
 ];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
