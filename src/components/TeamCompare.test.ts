@@ -111,14 +111,28 @@ describe('TeamCompare', () => {
     expect(markup.match(/compare__cell--best/g)?.length).toBeGreaterThan(1);
   });
 
-  it('gives every team its robot, OPR trend and spread, not just a column of numbers', () => {
+  it('gives every team its robot, OPR trend and spread, in the same table as the numbers', () => {
     const markup = render();
 
-    expect(markup.match(/class="compare-card"/g)).toHaveLength(2);
-    expect(markup.match(/compare-card__robot-img--placeholder/g)).toHaveLength(2);
-    expect(markup.match(/class="spark__title">OPR by event</g)).toHaveLength(2);
-    expect(markup.match(/class="spark__title">OPR this event</g)).toHaveLength(2);
+    // One row per picture, with a cell for each team — no separate card strip.
+    expect(markup).not.toContain('compare-card');
+    expect(markup.match(/compare__row--visual/g)).toHaveLength(4);
+    expect(markup.match(/compare__robot-img--placeholder/g)).toHaveLength(2);
+    expect(markup.match(/class="spark__title">OPR by event</g) ?? []).toHaveLength(0);
+    expect(markup.match(/OPR by event<\/th>/g)).toHaveLength(1);
     expect(markup.match(/class="spark oprdist"/g)).toHaveLength(2);
+    expect(markup.match(/class="spark__head spark__head--compact"/g)).toHaveLength(4);
+  });
+
+  it('names each chart row instead of letting the charts repeat their titles', () => {
+    const markup = render();
+
+    for (const label of ['Robot', 'OPR by event', 'OPR this event', 'OPR at this event']) {
+      expect(markup).toContain(`>${label}</th>`);
+    }
+    // The captions stay, so a column still says how much it is plotting.
+    expect(markup).toContain('<span class="spark__caption">1 match</span>');
+    expect(markup).toContain('<span class="spark__caption">2 teams</span>');
   });
 
   it('shows the uploaded robot photo when the library has one', () => {
@@ -128,7 +142,7 @@ describe('TeamCompare', () => {
 
     expect(markup).toContain('src="media/101-robot.png"');
     expect(markup).toContain('Robot · 2026 season');
-    expect(markup.match(/compare-card__robot-img--placeholder/g)).toHaveLength(1);
+    expect(markup.match(/compare__robot-img--placeholder/g)).toHaveLength(1);
   });
 
   it('strikes a team off when the alliance board has drafted it', () => {

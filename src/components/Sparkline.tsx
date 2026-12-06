@@ -32,6 +32,8 @@ interface Props {
   /** Button text for the point at this index, or null when that point opens nothing. */
   actionFor?: (index: number) => string | null;
   onSelectPoint?: (index: number) => void;
+  /** Drops the title (the surrounding row or card names the metric) but keeps the caption. */
+  compact?: boolean;
 }
 
 const WIDTH = 244;
@@ -58,6 +60,7 @@ export function Sparkline({
   note,
   actionFor,
   onSelectPoint,
+  compact = false,
 }: Props) {
   const [active, setActive] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);
@@ -66,9 +69,11 @@ export function Sparkline({
   if (length === 0) {
     return (
       <div className="spark">
-        <div className="spark__head">
-          <span className="spark__title">{title}</span>
-        </div>
+        {compact ? null : (
+          <div className="spark__head">
+            <span className="spark__title">{title}</span>
+          </div>
+        )}
         <p className="spark__empty">{empty ?? 'No OPR published yet'}</p>
       </div>
     );
@@ -110,8 +115,8 @@ export function Sparkline({
 
   return (
     <div className="spark">
-      <div className="spark__head">
-        <span className="spark__title">{title}</span>
+      <div className={compact ? 'spark__head spark__head--compact' : 'spark__head'}>
+        {compact ? null : <span className="spark__title">{title}</span>}
         <span className="spark__caption">{caption}</span>
       </div>
       <div className="spark__plot">

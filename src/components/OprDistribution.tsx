@@ -12,7 +12,16 @@ const oprOf = (team: TeamStrength): number =>
  * The spread of OPR totals across the event, with this team marked on it: a histogram shows whether
  * the event is a long tail or a tight pack, and where in that shape this robot sits.
  */
-export function OprDistribution({ event, team }: { event: EventData; team: TeamStrength }) {
+export function OprDistribution({
+  event,
+  team,
+  compact = false,
+}: {
+  event: EventData;
+  team: TeamStrength;
+  /** Drops the title (a surrounding row names it) but keeps the field size in the caption. */
+  compact?: boolean;
+}) {
   const totals = useMemo(
     () => [...event.teams.values()].filter((entry) => entry.hasOpr).map(oprOf),
     [event.teams],
@@ -22,9 +31,11 @@ export function OprDistribution({ event, team }: { event: EventData; team: TeamS
   if (!team.hasOpr || totals.length < 2) {
     return (
       <div className="spark">
-        <div className="spark__head">
-          <span className="spark__title">OPR at this event</span>
-        </div>
+        {compact ? null : (
+          <div className="spark__head">
+            <span className="spark__title">OPR at this event</span>
+          </div>
+        )}
         <p className="spark__empty">No OPR published for this event yet</p>
       </div>
     );
@@ -48,8 +59,8 @@ export function OprDistribution({ event, team }: { event: EventData; team: TeamS
 
   return (
     <div className="spark oprdist">
-      <div className="spark__head">
-        <span className="spark__title">OPR at this event</span>
+      <div className={compact ? 'spark__head spark__head--compact' : 'spark__head'}>
+        {compact ? null : <span className="spark__title">OPR at this event</span>}
         <span className="spark__caption">
           {totals.length} team{totals.length === 1 ? '' : 's'}
         </span>

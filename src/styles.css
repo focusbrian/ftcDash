@@ -1878,6 +1878,11 @@ select {
   border-top: 1px solid var(--line);
 }
 
+/* Compact charts inside a comparison row: the caption stays, the title is the row's. */
+.spark__head.spark__head--compact {
+  justify-content: flex-end;
+}
+
 .spark__head {
   display: flex;
   align-items: baseline;
@@ -4308,122 +4313,48 @@ select {
   align-content: start;
 }
 
-/* The robot, its OPR trend and its place in the field, one card per team — the team page's three
-   cards at compare width, scrolling sideways when the highlights outgrow the panel. */
-.compare__strip-title {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+/* The robot, its OPR trend and its place in the field live in the same grid as the numbers, so a
+   robot sits under its own column. Wider cells give the charts room; the table scrolls sideways. */
+.compare__row--visual th,
+.compare__row--visual td {
+  border-top: 1px solid var(--line);
+  vertical-align: top;
 }
 
-.compare__cards {
-  display: flex;
-  gap: 20px;
-  overflow-x: auto;
-  padding-bottom: 6px;
+.compare__cell--chart {
+  font-family: inherit;
+  white-space: normal;
+  min-width: 200px;
 }
 
-.compare-card {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  min-width: 230px;
-  flex: 1 1 240px;
+/* The charts drop their own card chrome inside the table: the row label names them. */
+.compare__cell--chart .spark {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
-.compare-card__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.compare-card__head--drafted .compare-card__name {
-  text-decoration: line-through;
-}
-
-.compare-card__head--drafted {
-  opacity: 0.42;
-}
-
-.compare-card__logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  object-fit: contain;
-  background: rgba(255, 255, 255, 0.06);
-  flex: none;
-}
-
-.compare-card__logo--placeholder {
-  background: #ffffff;
-  padding: 1px;
-  opacity: 0.8;
-}
-
-.compare-card__id {
-  display: grid;
-  min-width: 0;
-}
-
-.compare-card__num {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.compare-card__name {
-  font-size: 11px;
-  color: var(--text-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.compare-card__head:hover .compare-card__name {
-  color: var(--text);
-}
-
-.compare-card__rank {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--text-faint);
-  flex: none;
-}
-
-/* The robot the team brings: the photo when there is one, the kitbot at low opacity when not. */
-.compare-card__robot {
+.compare__robot {
   display: grid;
   justify-items: center;
   gap: 4px;
   margin: 0;
-  padding: 8px;
+  padding: 6px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
 }
 
-.compare-card__robot-img {
+.compare__robot-img {
   height: 104px;
   max-width: 100%;
   object-fit: contain;
 }
 
-.compare-card__robot-img--placeholder {
+.compare__robot-img--placeholder {
   opacity: 0.3;
 }
 
-.compare-card__robot figcaption {
+.compare__robot figcaption {
   font-size: 9px;
   letter-spacing: 0.03em;
   color: var(--text-faint);
@@ -4440,6 +4371,16 @@ select {
   width: 100%;
   border-collapse: collapse;
   font-size: 11px;
+  /* Fixed so a chart cell keeps a readable width instead of stretching the whole table. */
+  table-layout: fixed;
+}
+
+.compare__col-label {
+  width: 104px;
+}
+
+.compare__col-team {
+  width: 208px;
 }
 
 .compare__table th,
@@ -4489,7 +4430,7 @@ select {
 
 .compare__head {
   vertical-align: bottom;
-  min-width: 132px;
+  min-width: 200px;
 }
 
 .compare__team {

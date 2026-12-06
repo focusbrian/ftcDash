@@ -289,15 +289,15 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   event rank, ranking points, record, OPR total/auton/teleop, predicted rank (when matches are still
   to be played), matches played, average and high score, and the average auton and teleop split. The
   best number in each row turns orange, ties included, so two alliance candidates can be read against
-  each other without arithmetic. Underneath, each team gets the team page's three visual cards side by
-  side: its robot photo (or the kitbot placeholder), **OPR by event** and **OPR this event** — the same
-  season and event lines, hoverable point by point — and **OPR at this event**, its own band in the
-  field's spread. The strip scrolls sideways when the highlights outgrow the panel, and the robot photo
-  is the season's, so a photo uploaded for last year's robot is not passed off as this one. Averages and
-  the record come from matches that have actually been played here; a projected match contributes
-  nothing. Column headers open that team's page, and coming back from it returns to the comparison.
-  Teams crossed off on the alliance board are struck through here too, and the label column stays put
-  while the rest scrolls on a phone.
+  each other without arithmetic. The same table carries the pictures: a **Robot** row (the season's
+  photo, or the kitbot placeholder), then **OPR by event**, **OPR this event** and **OPR at this
+  event** — the team page's three charts, each dropping its own title because the row names it, with
+  the caption, legend and hover tooltips intact. A robot therefore lines up under the numbers for its
+  own team. Columns are a fixed 208px, so two teams fit a narrow panel and more scroll sideways with
+  the label column pinned. Averages and the record come from matches that have actually been played
+  here; a projected match contributes nothing. Column headers open that team's page, and coming back
+  from it returns to the comparison. Teams crossed off on the alliance board are struck through here
+  too.
 - **Click a team to open it:** in the alliance cards on the right, clicking a team row opens that
   team's page in the detail panel (the same page the ranking and prediction open), where **+ Highlight**
   adds it to the list and **✓ Highlighted** takes it back out — so a team is inspected first and

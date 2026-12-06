@@ -106,33 +106,30 @@ interface Row {
 const dash = '—';
 
 /**
- * One team's visuals — the robot, where its OPR has been, where it is going during this event, and
- * where it sits in the field's spread. The same cards the team page shows, at compare width.
+ * One team's robot, as a cell: the photo when the library has this season's, the kitbot at low
+ * opacity when it does not, so a placeholder is never mistaken for the real robot.
  */
-function CompareTeamPanel({
-  team,
-  event,
-  views,
-  assets,
-  drafted,
-  onOpenTeam,
-}: {
-  team: TeamStrength;
-  event: EventData;
-  views: readonly MatchView[];
-  assets: AssetStore;
-  drafted: boolean;
-  onOpenTeam: (teamNumber: number) => void;
-}) {
+function RobotCell({ team, event, assets }: { team: TeamStrength; event: EventData; assets: AssetStore }) {
+  const robot = robotForSeason(assets[String(team.teamNumber)], event.season);
+  return (
+    <figure className="compare__robot">
+      <img
+        className={robot ? 'compare__robot-img' : 'compare__robot-img compare__robot-img--placeholder'}
+        src={robot ?? kitbot}
+        alt={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet'}
+        title={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet — showing the kitbot'}
+      />
+      <figcaption>{robot ? `Robot · ${event.season} season` : 'No robot photo yet'}</figcaption>
+    </figure>
+  );
+}
+
+/** The team's season OPR line, filed under the table's "OPR by event" row. */
+function SeasonSparkCell({ team, event }: { team: TeamStrength; event: EventData }) {
   const charts = useEventCharts();
   const seasonOpr = useTeamOprHistory(team.teamNumber, event.season, charts?.apiSource);
-  const eventOpr = useMemo(() => rollingOprForTeam(views, team.teamNumber), [views, team.teamNumber]);
-
-  const asset = assets[String(team.teamNumber)];
-  const logo = asset?.logo;
-  const robot = robotForSeason(asset, event.season);
   const eventsPlayed = seasonOpr.points.filter((point) => point.kind !== 'prior').length;
-  const seasonNote = [
+  const note = [
     seasonOpr.points.some((point) => point.kind === 'prior') ? `${event.season - 1} OPR as the start` : null,
     seasonOpr.points.some((point) => point.kind === 'unavailable') ? 'Gray markers: OPR unavailable' : null,
   ]
@@ -140,56 +137,34 @@ function CompareTeamPanel({
     .join(' · ');
 
   return (
-    <section className="compare-card">
-      <button
-        type="button"
-        className={drafted ? 'compare-card__head compare-card__head--drafted' : 'compare-card__head'}
-        title={`Open team ${team.teamNumber}`}
-        onClick={() => onOpenTeam(team.teamNumber)}
-      >
-        <img
-          className={logo ? 'compare-card__logo' : 'compare-card__logo compare-card__logo--placeholder'}
-          src={logo ?? firstLogo}
-          alt=""
-        />
-        <span className="compare-card__id">
-          <span className="compare-card__num">{team.teamNumber}</span>
-          <span className="compare-card__name">{team.name || 'Unknown team'}</span>
-        </span>
-        <span className="compare-card__rank">{team.rank === null ? 'Unranked' : `#${team.rank}`}</span>
-      </button>
+    <Sparkline
+      compact
+      title="OPR by event"
+      caption={
+        seasonOpr.status === 'loading'
+          ? 'loading…'
+          : seasonOpr.status === 'error'
+            ? 'unavailable'
+            : `${eventsPlayed} ${eventsPlayed === 1 ? 'event' : 'events'}`
+      }
+      empty={seasonOpr.status === 'loading' ? 'Loading season OPR…' : 'No season OPR published'}
+      series={seasonSparkSeries(seasonOpr.points)}
+      note={note || undefined}
+    />
+  );
+}
 
-      <figure className="compare-card__robot">
-        <img
-          className={robot ? 'compare-card__robot-img' : 'compare-card__robot-img compare-card__robot-img--placeholder'}
-          src={robot ?? kitbot}
-          alt={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet'}
-          title={robot ? `Team ${team.teamNumber} robot` : 'No robot photo yet — showing the kitbot'}
-        />
-        <figcaption>{robot ? `Robot · ${event.season} season` : 'No robot photo yet'}</figcaption>
-      </figure>
-
-      <Sparkline
-        title="OPR by event"
-        caption={
-          seasonOpr.status === 'loading'
-            ? 'loading…'
-            : seasonOpr.status === 'error'
-              ? 'unavailable'
-              : `${eventsPlayed} ${eventsPlayed === 1 ? 'event' : 'events'}`
-        }
-        empty={seasonOpr.status === 'loading' ? 'Loading season OPR…' : 'No season OPR published'}
-        series={seasonSparkSeries(seasonOpr.points)}
-        note={seasonNote || undefined}
-      />
-      <Sparkline
-        title="OPR this event"
-        caption={`${eventOpr.length} match${eventOpr.length === 1 ? '' : 'es'}`}
-        empty="No qualification matches yet"
-        series={eventSparkSeries(eventOpr)}
-      />
-      <OprDistribution event={event} team={team} />
-    </section>
+/** The running estimate through this event, filed under its own row. */
+function EventSparkCell({ team, views }: { team: TeamStrength; views: readonly MatchView[] }) {
+  const eventOpr = useMemo(() => rollingOprForTeam(views, team.teamNumber), [views, team.teamNumber]);
+  return (
+    <Sparkline
+      compact
+      title="OPR this event"
+      caption={`${eventOpr.length} match${eventOpr.length === 1 ? '' : 'es'}`}
+      empty="No qualification matches yet"
+      series={eventSparkSeries(eventOpr)}
+    />
   );
 }
 
@@ -341,89 +316,125 @@ export function TeamCompare({
       ) : (
         <>
           <div className="compare__scroll">
-        <table className="compare__table">
-          <thead>
-            <tr>
-              <th scope="col" className="compare__corner">
-                <span className="compare__corner-label">Compare</span>
-              </th>
-              {teams.map((team) => {
-                const logo = assets[String(team.teamNumber)]?.logo;
-                return (
-                  <th key={team.teamNumber} scope="col" className="compare__head">
-                    <button
-                      type="button"
-                      className={
-                        drafted?.has(team.teamNumber) ? 'compare__team compare__team--drafted' : 'compare__team'
-                      }
-                      title={`Open team ${team.teamNumber}`}
-                      onClick={() => onOpenTeam(team.teamNumber)}
-                    >
-                      <img
-                        className={logo ? 'compare__logo' : 'compare__logo compare__logo--placeholder'}
-                        src={logo ?? firstLogo}
-                        alt=""
-                      />
-                      <span className="compare__num">{team.teamNumber}</span>
-                      <span className="compare__name">{team.name || 'Unknown team'}</span>
-                      <span className="compare__rank">
-                        {team.rank === null ? 'Unranked' : `#${team.rank}`}
-                      </span>
-                    </button>
+            <table className="compare__table">
+              <colgroup>
+                <col className="compare__col-label" />
+                {teams.map((team) => (
+                  <col key={team.teamNumber} className="compare__col-team" />
+                ))}
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" className="compare__corner">
+                    <span className="compare__corner-label">Compare</span>
                   </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const ranked = row.better
-                ? row.better === 'high'
-                  ? Math.max(...row.values.filter((value): value is number => value !== null))
-                  : Math.min(...row.values.filter((value): value is number => value !== null))
-                : null;
-              // A value ties for best when it matches, and only counts as best if it is not the only one.
-              const comparable = row.values.filter((value): value is number => value !== null);
-              const repeatable = comparable.length > 1;
-
-              return (
-                <tr key={row.label}>
-                  <th scope="row" className="compare__label" title={row.title}>
-                    {row.label}
-                  </th>
-                  {row.text.map((text, at) => {
-                    const value = row.values[at] ?? null;
-                    const best = repeatable && ranked !== null && value !== null && value === ranked;
+                  {teams.map((team) => {
+                    const logo = assets[String(team.teamNumber)]?.logo;
                     return (
-                      <td
-                        key={teams[at]?.teamNumber ?? at}
-                        className={best ? 'compare__cell compare__cell--best' : 'compare__cell'}
-                      >
-                        {text}
-                      </td>
+                      <th key={team.teamNumber} scope="col" className="compare__head">
+                        <button
+                          type="button"
+                          className={
+                            drafted?.has(team.teamNumber)
+                              ? 'compare__team compare__team--drafted'
+                              : 'compare__team'
+                          }
+                          title={`Open team ${team.teamNumber}`}
+                          onClick={() => onOpenTeam(team.teamNumber)}
+                        >
+                          <img
+                            className={logo ? 'compare__logo' : 'compare__logo compare__logo--placeholder'}
+                            src={logo ?? firstLogo}
+                            alt=""
+                          />
+                          <span className="compare__num">{team.teamNumber}</span>
+                          <span className="compare__name">{team.name || 'Unknown team'}</span>
+                          <span className="compare__rank">
+                            {team.rank === null ? 'Unranked' : `#${team.rank}`}
+                          </span>
+                        </button>
+                      </th>
                     );
                   })}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-          <p className="compare__note">The best number in each row is picked out in orange.</p>
-          <p className="compare__strip-title">Robots, OPR trend and spread</p>
-          <div className="compare__cards">
-            {teams.map((team) => (
-              <CompareTeamPanel
-                key={team.teamNumber}
-                team={team}
-                event={event}
-                views={views}
-                assets={assets}
-                drafted={drafted?.has(team.teamNumber) ?? false}
-                onOpenTeam={onOpenTeam}
-              />
-            ))}
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const ranked = row.better
+                    ? row.better === 'high'
+                      ? Math.max(...row.values.filter((value): value is number => value !== null))
+                      : Math.min(...row.values.filter((value): value is number => value !== null))
+                    : null;
+                  // A value ties for best when it matches, and only counts as best if it is not the only one.
+                  const comparable = row.values.filter((value): value is number => value !== null);
+                  const repeatable = comparable.length > 1;
+
+                  return (
+                    <tr key={row.label}>
+                      <th scope="row" className="compare__label" title={row.title}>
+                        {row.label}
+                      </th>
+                      {row.text.map((text, at) => {
+                        const value = row.values[at] ?? null;
+                        const best = repeatable && ranked !== null && value !== null && value === ranked;
+                        return (
+                          <td
+                            key={teams[at]?.teamNumber ?? at}
+                            className={best ? 'compare__cell compare__cell--best' : 'compare__cell'}
+                          >
+                            {text}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+
+                {/* The pictures sit in the same grid, so a robot lines up under its own column. */}
+                <tr className="compare__row--visual">
+                  <th scope="row" className="compare__label">
+                    Robot
+                  </th>
+                  {teams.map((team) => (
+                    <td key={team.teamNumber} className="compare__cell compare__cell--chart">
+                      <RobotCell team={team} event={event} assets={assets} />
+                    </td>
+                  ))}
+                </tr>
+                <tr className="compare__row--visual">
+                  <th scope="row" className="compare__label">
+                    OPR by event
+                  </th>
+                  {teams.map((team) => (
+                    <td key={team.teamNumber} className="compare__cell compare__cell--chart">
+                      <SeasonSparkCell team={team} event={event} />
+                    </td>
+                  ))}
+                </tr>
+                <tr className="compare__row--visual">
+                  <th scope="row" className="compare__label">
+                    OPR this event
+                  </th>
+                  {teams.map((team) => (
+                    <td key={team.teamNumber} className="compare__cell compare__cell--chart">
+                      <EventSparkCell team={team} views={views} />
+                    </td>
+                  ))}
+                </tr>
+                <tr className="compare__row--visual">
+                  <th scope="row" className="compare__label">
+                    OPR at this event
+                  </th>
+                  {teams.map((team) => (
+                    <td key={team.teamNumber} className="compare__cell compare__cell--chart">
+                      <OprDistribution compact event={event} team={team} />
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p className="compare__note">The best number in each row is picked out in orange.</p>
         </>
       )}
     </div>
