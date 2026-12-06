@@ -195,7 +195,7 @@ export function TeamRankChart({
 }
 
 /** One row of the movement chart; the row height is fixed so the arrows can be drawn in pixels. */
-const ROW = 30;
+const ROW = 34;
 const COLUMN = 96;
 
 /**

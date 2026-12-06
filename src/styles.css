@@ -4127,7 +4127,7 @@ select {
 }
 
 .move__row {
-  height: 30px;
+  height: 34px;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -4153,13 +4153,13 @@ select {
 .move__team {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   width: 100%;
-  max-width: 220px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 8px;
+  max-width: 244px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--bg-raised);
   font: inherit;
@@ -4167,6 +4167,13 @@ select {
   text-align: left;
   cursor: pointer;
   transition: border-color 120ms ease, background 120ms ease;
+}
+
+/* The badge has room for a bigger logo than a table row does. */
+.move__team .charts__logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
 }
 
 .move__team:hover {
