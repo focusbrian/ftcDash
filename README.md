@@ -215,12 +215,12 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   single-alliance seasons are left out, since neither decided a qualification rank on head-to-head
   results.
 - **Alliance selection (Ranking tab):** the **Draft** button beside Rank / OPR turns the ranking into
-  a selection board. Clicking a team crosses it off — struck through and dimmed — and sinks it to the
-  bottom, so the top of the list is always the strongest team still available in whichever order you
-  picked. A line above the list counts what is left (`18 of 23 left`), **Reset** clears the board and
-  clicking a crossed-off team puts it back. Crossings are remembered per event in this browser, so a
-  reload mid-selection keeps them; the board itself only shows while Draft is on, and with Draft off
-  clicking a row opens that team's page.
+  a selection board. Each row gains a box on its left: press it to cross the team off — struck through
+  and darkened in place, without moving in the order, so the ranking still reads as a ranking. A line
+  above the list counts what is left (`18 of 23 left`), **Reset** clears the board and the box puts a
+  crossed-off team back. The row itself still opens that team's page, so the board never costs you the
+  way to look at a robot. Crossings are remembered per event in this browser, so a reload mid-selection
+  keeps them, and the board itself only shows while Draft is on.
 - **Team page (right):** clicking any team in the ranking or the prediction swaps the detail panel for
   a synopsis of that team: logo, number and name, school, then its event rank, win–loss record,
   ranking points and OPR split, beside the robot photo (or the kitbot placeholder), then its season
@@ -803,10 +803,12 @@ scout. Typing either form works; `#/scouting` on its own still opens the board o
   newest-first. On a phone the expanded row stays pinned to the left while the table scrolls.
   **Full team page →** jumps to the dashboard's real team page for the season OPR chart, world/regional
   rank and awards.
-- **Draft** turns the rows into an alliance-selection board: click a robot to cross it off (struck
-  through, greyed), click again to put it back, and **Clear** resets the board. The crossings are stored
-  per event in the same place as the dashboard's own selection board (`ftcdash.selection.v1.<season>.<code>`),
-  so the two stay in step. The button carries the count while anything is crossed off.
+- **Draft** turns the rows into an alliance-selection board: each row gains a box that crosses the
+  robot off (struck through, darkened, staying where it is in the sort), and pressing it again puts the
+  robot back. **Clear** resets the board. The row itself still opens the robot, so a crossing never costs
+  you the detail. The crossings are stored per event in the same place as the dashboard's own selection
+  board (`ftcdash.selection.v1.<season>.<code>`), so the two stay in step. The button carries the count
+  while anything is crossed off.
 
 The page uses the full window width rather than the config column, because it is one wide table.
 

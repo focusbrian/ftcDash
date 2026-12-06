@@ -73,14 +73,6 @@ export function TeamList({
   const ordered = useMemo(() => sortTeamsBy(teams, sort), [teams, sort]);
   // Numbering comes from the whole event, so filtering out teams does not renumber the ones left.
   const oprRank = useMemo(() => oprPositions(allTeams ?? teams), [allTeams, teams]);
-
-  // While picking alliances, teams already taken drop to the bottom so the top names are all free.
-  const rows = useMemo(() => {
-    if (!selectionMode) return ordered;
-    return [...ordered].sort(
-      (a, b) => Number(drafted.has(a.teamNumber)) - Number(drafted.has(b.teamNumber)),
-    );
-  }, [ordered, selectionMode, drafted]);
   const remaining = ordered.filter((team) => !drafted.has(team.teamNumber)).length;
 
   if (teams.length === 0) {
@@ -119,7 +111,7 @@ export function TeamList({
             selectionMode ? 'teams__draft teams__draft--on' : 'teams__draft'
           }
           aria-pressed={selectionMode}
-          title="Alliance selection: click teams to cross them off as they are taken"
+          title="Alliance selection: the box on each row crosses a team off as it is taken"
           onClick={onToggleSelectionMode}
         >
           Draft
@@ -140,7 +132,7 @@ export function TeamList({
       ) : null}
 
       <ul className="teams__list">
-        {rows.map((team) => {
+        {ordered.map((team) => {
           const logo = assets[String(team.teamNumber)]?.logo;
           const isOn = highlighted.has(team.teamNumber);
           const isDrafted = drafted.has(team.teamNumber);
@@ -151,27 +143,34 @@ export function TeamList({
           const official = team.rank === null ? 'unranked' : `now #${team.rank}`;
           const classes = ['teams__row'];
           if (isOn) classes.push('teams__row--on');
+          if (selectionMode) classes.push('teams__row--selecting');
           // The board is only shown while selecting; the crossings themselves are remembered per event.
           if (isDrafted && selectionMode) classes.push('teams__row--drafted');
 
           return (
             <li key={team.teamNumber} className={classes.join(' ')}>
+              {selectionMode ? (
+                // Its own control, so the row itself still opens the team.
+                <button
+                  type="button"
+                  className={isDrafted ? 'teamrow__pick teamrow__pick--on' : 'teamrow__pick'}
+                  aria-pressed={isDrafted}
+                  aria-label={
+                    isDrafted
+                      ? `Put ${team.teamNumber} back in the pool`
+                      : `Cross ${team.teamNumber} off as taken`
+                  }
+                  title={isDrafted ? 'Put back in the pool' : 'Cross off as taken'}
+                  onClick={() => onToggleDrafted?.(team.teamNumber)}
+                >
+                  {isDrafted ? '\u2715' : null}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="teamrow"
-                aria-pressed={selectionMode ? isDrafted : undefined}
-                title={
-                  selectionMode
-                    ? isDrafted
-                      ? `Put ${team.teamNumber} back in the pool`
-                      : `Cross ${team.teamNumber} off as taken`
-                    : `Open team ${team.teamNumber}`
-                }
-                onClick={() =>
-                  selectionMode
-                    ? onToggleDrafted?.(team.teamNumber)
-                    : onOpenTeam?.(team.teamNumber)
-                }
+                title={`Open team ${team.teamNumber}`}
+                onClick={() => onOpenTeam?.(team.teamNumber)}
                 onMouseEnter={(event) => show(team, event.currentTarget)}
                 onMouseLeave={hide}
                 onFocus={(event) => show(team, event.currentTarget)}

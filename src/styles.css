@@ -977,17 +977,61 @@ select {
   text-decoration: underline;
 }
 
-.teams__row--drafted {
-  opacity: 0.55;
-}
-
+/* Crossing a team off during alliance selection: it stays where it is in the ranking, darkened and
+   struck through, with the box beside it as the way back. */
 .teams__row--drafted .teamrow__num,
 .teams__row--drafted .teamrow__name {
   text-decoration: line-through;
+  color: var(--text-dim);
+}
+
+.teams__row--drafted .teamrow,
+.teams__row--drafted .teamrow__opr,
+.teams__row--drafted .teamrow__detail {
+  opacity: 0.45;
 }
 
 .teams__row--drafted .teamrow__rank {
   color: var(--text-faint);
+}
+
+/* A row is a link to the team and this box is its draft toggle, so a tap can do either. */
+.teams__row--selecting {
+  display: flex;
+  align-items: center;
+}
+
+.teamrow__pick {
+  flex: none;
+  margin-left: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.teamrow__pick:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.teamrow__pick--on {
+  border-color: var(--line-strong);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-faint);
+}
+
+.teams__row--selecting .teamrow {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .teams__list {
@@ -1015,6 +1059,17 @@ select {
 .teams__row--on {
   border-color: var(--accent-line);
   background: linear-gradient(92deg, rgba(255, 98, 0, 0.13), var(--bg-raised) 62%);
+}
+
+/* Its own band, so a crossed-off team sits back in place rather than moving out of the ranking. */
+.teams__row--drafted {
+  background: rgba(0, 0, 0, 0.34);
+  border-color: var(--line);
+}
+
+.teams__row--drafted:hover {
+  border-color: var(--line-strong);
+  background: rgba(0, 0, 0, 0.24);
 }
 
 .teamrow {
@@ -3391,6 +3446,45 @@ select {
   text-align: left !important;
   max-width: 240px;
   padding: 0 !important;
+}
+
+/* In draft mode the team cell holds the cross-off box beside the row's own button. */
+.scout__team--draft {
+  display: flex;
+  align-items: center;
+}
+
+.scout__team--draft .scout__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.scout__pick {
+  flex: none;
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised-2);
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.scout__pick:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.scout__pick--on {
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-faint);
 }
 
 /* The team cell is the row's real button: logo, number and name, no chrome of its own. */
