@@ -953,6 +953,37 @@ select {
   color: var(--text);
 }
 
+/* The chart button sits beside Draft: a glyph, so it takes no room from the switch. */
+.teams__chart {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.teams__chart:hover {
+  background: var(--bg-raised-2);
+  color: var(--text);
+}
+
+.teams__chart--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.teams__chart svg {
+  display: block;
+}
+
 .teams__pool {
   display: flex;
   align-items: baseline;
@@ -3879,7 +3910,238 @@ select {
   }
 }
 
+/* ---------- charts panel (right pane) ---------- */
+
+.charts {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.charts__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.charts__head > div:first-child {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.charts__head h2 {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow-wrap: break-word;
+}
+
+.charts__hint {
+  margin: 5px 0 0;
+  max-width: 56ch;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.charts__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.charts__switch {
+  width: 132px;
+}
+
+.charts__legend {
+  display: flex;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.charts__legend-up {
+  color: var(--accent-strong);
+}
+
+.charts__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.charts__row {
+  display: grid;
+  grid-template-columns: 2.6rem 22px minmax(0, 15rem) minmax(60px, 1fr) 4.2rem;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.charts__row:hover {
+  background: var(--bg-raised-2);
+}
+
+.charts__row--on {
+  border-color: var(--accent-line);
+  background: rgba(255, 98, 0, 0.08);
+}
+
+.charts__pos {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-strong);
+}
+
+.charts__logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.charts__logo--placeholder {
+  background: #ffffff;
+  padding: 1px;
+  opacity: 0.8;
+}
+
+.charts__id {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.charts__num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.charts__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.charts__bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.charts__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 98, 0, 0.55), var(--accent));
+}
+
+.charts__value {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Current position on the left, predicted on the right, arrows between the two columns. */
+.move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  align-items: start;
+  overflow: hidden;
+}
+
+.move__col {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move__row {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.move__arrows {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  overflow: visible;
+}
+
+.move__team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.move__team:hover {
+  background: var(--bg-raised-2);
+}
+
+.move__team--on {
+  border-color: var(--accent-line);
+  background: rgba(255, 98, 0, 0.08);
+}
+
+.move__delta {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.move__delta--up {
+  color: var(--accent-strong);
+}
+
+.move__delta--down {
+  color: var(--text-faint);
+}
+
 /* ---------- responsive ---------- */
+
 
 @media (max-width: 900px) {
   .workspace {

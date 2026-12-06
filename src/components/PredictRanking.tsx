@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import { ChampionshipBadge } from './ChampionshipBadge';
 import { InfoIcon } from './InfoIcon';
+import { ChartIcon } from './TabIcons';
 import { TeamSummary } from './TeamSummary';
 import { useTeamHover } from '../hooks/useTeamHover';
 import { fmtPoints } from '../lib/format';
@@ -20,6 +21,9 @@ interface Props {
   highlightTeams: readonly number[];
   assets: AssetStore;
   onOpenTeam?: (teamNumber: number) => void;
+  /** Whether the chart panel is open beside the list. */
+  chartsOpen?: boolean;
+  onToggleCharts?: () => void;
 }
 
 type Mode = 'predicted' | 'difficulty';
@@ -42,6 +46,8 @@ export function PredictRanking({
   highlightTeams,
   assets,
   onOpenTeam,
+  chartsOpen = false,
+  onToggleCharts,
 }: Props) {
   const [mode, setMode] = useState<Mode>('predicted');
   const highlighted = new Set(highlightTeams);
@@ -87,30 +93,42 @@ export function PredictRanking({
 
   return (
     <div className="predict">
-      <div className="segmented" role="group" aria-label="Predicted ranking or schedule difficulty">
+      <div className="teams__tools">
+        <div className="segmented" role="group" aria-label="Predicted ranking or schedule difficulty">
+          <button
+            type="button"
+            className={
+              mode === 'predicted'
+                ? 'segmented__option segmented__option--active'
+                : 'segmented__option'
+            }
+            aria-pressed={mode === 'predicted'}
+            onClick={() => setMode('predicted')}
+          >
+            Predicted finish
+          </button>
+          <button
+            type="button"
+            className={
+              mode === 'difficulty'
+                ? 'segmented__option segmented__option--active'
+                : 'segmented__option'
+            }
+            aria-pressed={mode === 'difficulty'}
+            onClick={() => setMode('difficulty')}
+          >
+            Schedule difficulty
+          </button>
+        </div>
         <button
           type="button"
-          className={
-            mode === 'predicted'
-              ? 'segmented__option segmented__option--active'
-              : 'segmented__option'
-          }
-          aria-pressed={mode === 'predicted'}
-          onClick={() => setMode('predicted')}
+          className={chartsOpen ? 'teams__chart teams__chart--on' : 'teams__chart'}
+          aria-pressed={chartsOpen}
+          aria-label="Chart the predicted movement"
+          title="Chart where the remaining matches move each team"
+          onClick={onToggleCharts}
         >
-          Predicted finish
-        </button>
-        <button
-          type="button"
-          className={
-            mode === 'difficulty'
-              ? 'segmented__option segmented__option--active'
-              : 'segmented__option'
-          }
-          aria-pressed={mode === 'difficulty'}
-          onClick={() => setMode('difficulty')}
-        >
-          Schedule difficulty
+          <ChartIcon size={14} />
         </button>
       </div>
 

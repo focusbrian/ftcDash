@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import { ChampionshipBadge } from './ChampionshipBadge';
 import { InfoIcon } from './InfoIcon';
+import { ChartIcon } from './TabIcons';
 import { TeamSummary } from './TeamSummary';
 import { useTeamHover } from '../hooks/useTeamHover';
 import { fmtPoints } from '../lib/format';
@@ -22,6 +23,9 @@ interface Props {
   draftedTeams?: readonly number[];
   onToggleDrafted?: (teamNumber: number) => void;
   onClearDrafted?: () => void;
+  /** Whether the chart panel is open beside the list. */
+  chartsOpen?: boolean;
+  onToggleCharts?: () => void;
 }
 
 /**
@@ -65,6 +69,8 @@ export function TeamList({
   draftedTeams = [],
   onToggleDrafted,
   onClearDrafted,
+  chartsOpen = false,
+  onToggleCharts,
 }: Props) {
   const [sort, setSort] = useState<TeamSort>('rank');
   const highlighted = new Set(highlightTeams);
@@ -115,6 +121,16 @@ export function TeamList({
           onClick={onToggleSelectionMode}
         >
           Draft
+        </button>
+        <button
+          type="button"
+          className={chartsOpen ? 'teams__chart teams__chart--on' : 'teams__chart'}
+          aria-pressed={chartsOpen}
+          aria-label="Chart these teams"
+          title="Chart this ranking"
+          onClick={onToggleCharts}
+        >
+          <ChartIcon size={14} />
         </button>
       </div>
 

@@ -15,6 +15,7 @@ import { PredictRanking } from './components/PredictRanking';
 import { ScoutDashboardView } from './components/ScoutDashboardView';
 import { SettingsMenu } from './components/SettingsMenu';
 import { FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
+import { TeamMovementChart, TeamRankChart } from './components/TeamCharts';
 import { TeamList } from './components/TeamList';
 import { TeamPage } from './components/TeamPage';
 import { TeamSearch } from './components/TeamSearch';
@@ -59,6 +60,9 @@ export default function App() {
   const [teamNumber, setTeamNumber] = useState<number | null>(initialRoute.teamNumber);
   const [pane, setPane] = useState<Pane>(initialRoute.matchId !== null ? 'match' : 'schedule');
   const [leftView, setLeftView] = useState<LeftView>('matches');
+  /** The right pane shows the charts instead of the match detail while this is on. */
+  const [chartsOpen, setChartsOpen] = useState(false);
+  const toggleCharts = useCallback(() => setChartsOpen((on) => !on), []);
   const [highlightTeams, setHighlightTeams] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [draftedTeams, setDraftedTeams] = useState<number[]>([]);
@@ -709,6 +713,8 @@ export default function App() {
                     draftedTeams={draftedTeams}
                     onToggleDrafted={toggleDrafted}
                     onClearDrafted={clearDrafted}
+                    chartsOpen={chartsOpen}
+                    onToggleCharts={toggleCharts}
                   />
                 )
               ) : null}
@@ -727,6 +733,8 @@ export default function App() {
                     highlightTeams={accentTeams}
                     assets={effectiveAssets}
                     onOpenTeam={openTeam}
+                    chartsOpen={chartsOpen}
+                    onToggleCharts={toggleCharts}
                   />
                 )
               ) : null}
@@ -781,6 +789,24 @@ export default function App() {
                   <p className="empty">This team is not in the selected event.</p>
                 </header>
               </div>
+            ) : chartsOpen && event && leftView === 'predict' ? (
+              <TeamMovementChart
+                teams={rankedTeams}
+                views={views}
+                assets={effectiveAssets}
+                highlightTeams={accentTeams}
+                filterTo={hidingOthers ? highlightSet : null}
+                onOpenTeam={openTeam}
+                onClose={() => setChartsOpen(false)}
+              />
+            ) : chartsOpen && event && leftView === 'ranking' ? (
+              <TeamRankChart
+                teams={visibleTeams}
+                assets={effectiveAssets}
+                highlightTeams={accentTeams}
+                onOpenTeam={openTeam}
+                onClose={() => setChartsOpen(false)}
+              />
             ) : (
               <MatchDetail
                 view={selectedView}
