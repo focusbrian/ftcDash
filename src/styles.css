@@ -1654,6 +1654,32 @@ select {
   color: var(--accent-strong);
 }
 
+/* Opens the compare view; sits with the chips because that is where the highlighted teams are. */
+.teamsearch__compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.teamsearch__compare:hover {
+  background: var(--bg-raised-2);
+  color: var(--text);
+}
+
+.teamsearch__compare--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 /* ---------- switch, as used in the settings panel ---------- */
 
 .switch {
@@ -4272,6 +4298,160 @@ select {
   font-size: 9px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* ---------- Compare view ---------- */
+
+.compare {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+/* Many highlighted teams are wider than the panel; the label column stays put while the rest scrolls. */
+.compare__scroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.compare__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.compare__table th,
+.compare__table td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.compare__table tbody tr:last-child th,
+.compare__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.compare__table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.compare__corner,
+.compare__label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-panel);
+  white-space: nowrap;
+}
+
+.compare__corner {
+  vertical-align: bottom;
+}
+
+.compare__corner-label,
+.compare__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.compare__label {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 11px;
+}
+
+.compare__head {
+  vertical-align: bottom;
+  min-width: 132px;
+}
+
+.compare__team {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compare__logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.compare__logo--placeholder {
+  background: #ffffff;
+  padding: 2px;
+  opacity: 0.8;
+}
+
+.compare__num {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare__name {
+  max-width: 132px;
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare__team:hover .compare__name {
+  color: var(--text);
+}
+
+.compare__rank {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* A team crossed off the alliance board reads as done here too. */
+.compare__team--drafted {
+  opacity: 0.42;
+}
+
+.compare__team--drafted .compare__name {
+  text-decoration: line-through;
+}
+
+.compare__team--drafted .compare__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.compare__cell {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.compare__cell--best {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.compare__note {
+  margin: 0;
+  font-size: 10px;
+  color: var(--text-faint);
 }
 
 /* ---------- responsive ---------- */

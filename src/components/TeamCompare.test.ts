@@ -1,0 +1,111 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import { describe, expect, it } from 'vitest';
+import { TeamCompare } from './TeamCompare';
+import { buildMatchView } from '../lib/model';
+import type { Match, TeamStrength } from '../types';
+
+function team(teamNumber: number, auto: number, teleop: number, rank: number, rp: number): TeamStrength {
+  return {
+    teamNumber,
+    name: `Team ${teamNumber}`,
+    schoolName: '',
+    rank,
+    rp,
+    matchesPlayed: 1,
+    oprAuto: auto,
+    oprTeleop: teleop,
+    sigma: 0,
+    hasOpr: true,
+  };
+}
+
+function match(id: number, scores: { red: number | null; blue: number | null }): Match {
+  const side = (alliance: 'Red' | 'Blue', teamNumber: number, total: number | null) => ({
+    alliance,
+    entries: [
+      {
+        teamNumber,
+        name: `Team ${teamNumber}`,
+        alliance,
+        station: 'One' as const,
+        surrogate: false,
+        noShow: false,
+        dq: false,
+        onField: true,
+      },
+    ],
+    scores:
+      total === null
+        ? null
+        : { auto: 20, teleop: total - 20, penalties: 0, total },
+  });
+
+  return {
+    id,
+    matchNum: id,
+    level: 'Quals',
+    series: 1,
+    description: `Q${id}`,
+    played: scores.red !== null,
+    scheduledStartTime: null,
+    actualStartTime: null,
+    sides: [side('Red', 101, scores.red), side('Blue', 202, scores.blue)],
+  };
+}
+
+const TEAMS = [team(101, 20, 60, 1, 5), team(202, 15, 45, 2, 4)];
+const STRENGTHS = new Map(TEAMS.map((entry) => [entry.teamNumber, entry]));
+// One match with a score, one still to be played, so the prediction row has something to predict.
+const VIEWS = [match(1, { red: 100, blue: 80 }), match(2, { red: null, blue: null })].map((fixture) =>
+  buildMatchView(fixture, STRENGTHS),
+);
+
+const render = (extra: Partial<Parameters<typeof TeamCompare>[0]> = {}) =>
+  renderToStaticMarkup(
+    createElement(TeamCompare, {
+      teams: TEAMS,
+      views: VIEWS,
+      assets: {},
+      missing: 0,
+      onOpenTeam: () => undefined,
+      onClose: () => undefined,
+      ...extra,
+    }),
+  );
+
+describe('TeamCompare', () => {
+  it('reads form off the played match only and adds the predicted finish when matches remain', () => {
+    const markup = render();
+
+    expect(markup).toContain('Predicted rank');
+    // 100 - 80 in the one played match; the unscored match must not drag the average.
+    expect(markup).toContain('<td class="compare__cell compare__cell--best">100</td>');
+    expect(markup).toContain('<td class="compare__cell">80</td>');
+    expect(markup).toContain('1–0');
+    expect(markup).toContain('0–1');
+  });
+
+  it('picks out the best value in a row, and ties count as best', () => {
+    const markup = render({ teams: [TEAMS[0]!, team(303, 15, 45, 3, 5)] });
+    // Both teams banked 5 ranking points, so both cells are marked.
+    expect(markup.match(/compare__cell--best/g)?.length).toBeGreaterThan(1);
+  });
+
+  it('strikes a team off when the alliance board has drafted it', () => {
+    const plain = render({ drafting: false, draftedTeams: [202] });
+    expect(plain).not.toContain('compare__team--drafted');
+
+    const drafted = render({ drafting: true, draftedTeams: [202] });
+    expect(drafted).toContain('compare__team--drafted');
+  });
+
+  it('says why it is empty rather than drawing an empty table', () => {
+    const markup = render({ teams: [], missing: 2 });
+
+    expect(markup).toContain('Nothing to compare');
+    expect(markup).toContain('None of the highlighted teams is at this event.');
+    expect(markup).toContain('2 other highlighted teams are not in this event.');
+    expect(markup).not.toContain('compare__table');
+  });
+});

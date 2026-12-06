@@ -284,6 +284,15 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   the ranking and the prediction to just those teams — the tab counts follow the filter, those lists
   drop the orange accent since everything left is highlighted (the match view keeps it), and with
   nothing highlighted it leaves every list complete.
+- **Compare the highlighted teams:** the **Compare** button beside the chips swaps the detail panel for
+  one column per highlighted team — logo, number, name and rank across the top, then a row each for
+  event rank, ranking points, record, OPR total/auton/teleop, predicted rank (when matches are still
+  to be played), matches played, average and high score, and the average auton and teleop split. The
+  best number in each row turns orange, ties included, so two alliance candidates can be read against
+  each other without arithmetic. Averages and the record come from matches that have actually been
+  played here; a projected match contributes nothing. Column headers open that team's page, and
+  coming back from it returns to the comparison. Teams crossed off on the alliance board are struck
+  through here too, and the label column stays put while the rest scrolls on a phone.
 - **Click a team to open it:** in the alliance cards on the right, clicking a team row opens that
   team's page in the detail panel (the same page the ranking and prediction open), where **+ Highlight**
   adds it to the list and **✓ Highlighted** takes it back out — so a team is inspected first and
@@ -888,8 +897,8 @@ src/
                model.ts (match views), format.ts, events.ts, route.ts, teamSearch.ts (team matching),
                assets.ts (local asset store), image.ts (image handling), settings.ts, backup.ts
   components/  EventPicker, TeamSearch, MatchList, MatchDetail, AllianceCard, TeamList,
-               PredictRanking, TeamPage, OprDistribution, HomePage, ConfigView, AdminView, SettingsMenu,
-               Confetti
+               PredictRanking, TeamPage, TeamCharts, TeamCompare, OprDistribution, HomePage, ConfigView,
+               AdminView, SettingsMenu, Confetti
   types.ts     shared domain types
 public/        favicon.png, apple-touch-icon.png (served from the site root), shared-assets.json (the
                committed logo and robot library, used by static hosts), .htaccess (Apache caching and
