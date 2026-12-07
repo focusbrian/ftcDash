@@ -55,6 +55,7 @@ const LEGACY_BUNDLES = [
   'index-PLDyVrg1.js',
   'index-s-bsUjGv.js',
   'index-Dpdomg5u.js',
+  'index-CanecCch.js',
 ];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
@@ -74,6 +75,7 @@ const LEGACY_STYLES = [
   'index-lZT2gbVp.css',
   'index-CHQOezQS.css',
   'index-CJlZHOS9.css',
+  'index-ioi45Vzg.css',
 ];
 
 function arg(name) {

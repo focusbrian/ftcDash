@@ -67,7 +67,7 @@ function ChartsHead({
 type Metric = 'rank' | 'opr' | 'story';
 
 /** Where the story's rows and columns sit, in pixels, so the arrows land on the dots. */
-const STORY = { row: 15, col: 15, top: 10, left: 26, right: 52, axis: 14 } as const;
+const STORY = { row: 15, col: 15, top: 10, left: 26, right: 14, axis: 14 } as const;
 
 /** Distance from a point to a line segment, the hover test for picking the nearest team's line. */
 function distanceToSegment(
@@ -95,6 +95,7 @@ function distanceToSegment(
 function TeamRankStory({
   views,
   teams,
+  assets,
   highlightTeams,
   draftedTeams,
   drafting,
@@ -102,6 +103,7 @@ function TeamRankStory({
 }: {
   views: readonly MatchView[];
   teams: readonly TeamStrength[];
+  assets: AssetStore;
   highlightTeams: readonly number[];
   draftedTeams: readonly number[];
   drafting: boolean;
@@ -120,11 +122,7 @@ function TeamRankStory({
     return placed;
   }, [story.teams, scope, highlighted]);
 
-  const labelled = useMemo(() => {
-    const picks = drawn.filter((team) => highlighted.has(team.teamNumber)).map((team) => team.teamNumber);
-    if (picks.length > 0) return new Set(picks);
-    return new Set(drawn.slice(0, 5).map((team) => team.teamNumber));
-  }, [drawn, highlighted]);
+  const drawnHere = useMemo(() => new Set(drawn.map((team) => team.teamNumber)), [drawn]);
 
   const width = STORY.left + Math.max(1, story.matches.length - 1) * STORY.col + STORY.right;
   // The field decides the height, not what is drawn, so the rank axis does not rescale with the scope.
@@ -209,117 +207,153 @@ function TeamRankStory({
           here.
         </p>
       ) : (
-        <div className="story__scroll">
-          <svg
-            className={hovered === null ? 'story__chart' : 'story__chart story__chart--following'}
-            width={width}
-            height={height}
-            role="img"
-            aria-label={`Ranking after each of ${story.matches.length} qualification matches`}
-            onMouseMove={follow}
-            onMouseLeave={() => setHovered(null)}
-          >
-            {Array.from({ length: rows }, (_, at) => at + 1).map((rank) => (
-              <g key={rank}>
-                {gridRank(rank) ? (
-                  <>
-                    <line
-                      className="story__grid"
-                      x1={STORY.left - 6}
-                      y1={yOf(rank)}
-                      x2={width - STORY.right + 6}
-                      y2={yOf(rank)}
-                    />
-                    <text className="story__rank" x={STORY.left - 10} y={yOf(rank) + 3} textAnchor="end">
-                      {rank}
-                    </text>
-                  </>
-                ) : null}
-              </g>
-            ))}
+        <div className="story__wrap">
+          <div className="story__scroll">
+            <svg
+              className={hovered === null ? 'story__chart' : 'story__chart story__chart--following'}
+              width={width}
+              height={height}
+              role="img"
+              aria-label={`Ranking after each of ${story.matches.length} qualification matches`}
+              onMouseMove={follow}
+              onMouseLeave={() => setHovered(null)}
+            >
+              {Array.from({ length: rows }, (_, at) => at + 1).map((rank) => (
+                <g key={rank}>
+                  {gridRank(rank) ? (
+                    <>
+                      <line
+                        className="story__grid"
+                        x1={STORY.left - 6}
+                        y1={yOf(rank)}
+                        x2={width - STORY.right + 6}
+                        y2={yOf(rank)}
+                      />
+                      <text className="story__rank" x={STORY.left - 10} y={yOf(rank) + 3} textAnchor="end">
+                        {rank}
+                      </text>
+                    </>
+                  ) : null}
+                </g>
+              ))}
 
-            {drawn.map((team) => {
+              {drawn.map((team) => {
+                const on = highlighted.has(team.teamNumber);
+                const off = drafted?.has(team.teamNumber) ?? false;
+                const following = hovered === team.teamNumber;
+                const className = [
+                  'story__line',
+                  on ? 'story__line--on' : '',
+                  off ? 'story__line--drafted' : '',
+                  following ? 'story__line--following' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+
+                return (
+                  <g
+                    key={team.teamNumber}
+                    className={className}
+                    onClick={() => onOpenTeam?.(team.teamNumber)}
+                    style={{ cursor: onOpenTeam ? 'pointer' : undefined }}
+                  >
+                    <polyline
+                      className="story__path"
+                      points={team.points
+                        .map((point) => `${xOf(point.index)},${yOf(point.rank)}`)
+                        .join(' ')}
+                    />
+                    {team.points.map((point) => {
+                      if (!point.played) return null;
+                      const moved = point.previousRank !== null && point.previousRank !== point.rank;
+                      const up = moved && (point.previousRank ?? 0) > point.rank;
+                      // Arrows are the point of the chart, so they belong to the teams being followed:
+                      // colouring every faint line's moves would drown the highlighted one.
+                      const withArrow = moved && (on || following);
+                      return (
+                        <g key={point.index}>
+                          <circle
+                            className="story__dot"
+                            cx={xOf(point.index)}
+                            cy={yOf(point.rank)}
+                            r={on || following ? 2.4 : 1.3}
+                          >
+                            <title>{point.note}</title>
+                          </circle>
+                          {withArrow ? (
+                            <polygon
+                              className={
+                                up ? 'story__arrow story__arrow--up' : 'story__arrow story__arrow--down'
+                              }
+                              points={
+                                up
+                                  ? `${xOf(point.index)},${yOf(point.rank) - 6} ${xOf(point.index) - 3},${yOf(point.rank) - 2.6} ${xOf(point.index) + 3},${yOf(point.rank) - 2.6}`
+                                  : `${xOf(point.index)},${yOf(point.rank) + 6} ${xOf(point.index) - 3},${yOf(point.rank) + 2.6} ${xOf(point.index) + 3},${yOf(point.rank) + 2.6}`
+                              }
+                            />
+                          ) : null}
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
+
+              {/* Match numbers along the bottom, thinned out so 40 of them do not turn into a smear. */}
+              {story.matches.map((match, index) =>
+                index === 0 || (index + 1) % 5 === 0 || index === story.matches.length - 1 ? (
+                  <text
+                    key={`axis-${match.id}`}
+                    className="story__axis"
+                    x={xOf(index)}
+                    y={STORY.top * 2 + rows * STORY.row + 10}
+                    textAnchor="middle"
+                  >
+                    {match.label}
+                  </text>
+                ) : null,
+              )}
+            </svg>
+          </div>
+
+          {/* Every team once, in the order it finished, on the row its line ends on: a nameable,
+              clickable key for a chart of 29 lines that no set of end labels could fit into. */}
+          <ul className="story__rail" aria-label="Where each team finished">
+            {story.teams.map((team) => {
               const on = highlighted.has(team.teamNumber);
               const off = drafted?.has(team.teamNumber) ?? false;
-              const following = hovered === team.teamNumber;
               const className = [
-                'story__line',
-                on ? 'story__line--on' : '',
-                off ? 'story__line--drafted' : '',
-                following ? 'story__line--following' : '',
+                'story__rail-row',
+                on ? 'story__rail-row--on' : '',
+                off ? 'story__rail-row--drafted' : '',
+                hovered === team.teamNumber ? 'story__rail-row--following' : '',
+                drawnHere.has(team.teamNumber) ? '' : 'story__rail-row--quiet',
               ]
                 .filter(Boolean)
                 .join(' ');
 
               return (
-                <g
+                <li
                   key={team.teamNumber}
                   className={className}
-                  onClick={() => onOpenTeam?.(team.teamNumber)}
-                  style={{ cursor: onOpenTeam ? 'pointer' : undefined }}
+                  onMouseEnter={() => setHovered(team.teamNumber)}
+                  onMouseLeave={() => setHovered(null)}
                 >
-                  <polyline
-                    className="story__path"
-                    points={team.points.map((point) => `${xOf(point.index)},${yOf(point.rank)}`).join(' ')}
-                  />
-                  {team.points.map((point) => {
-                    if (!point.played) return null;
-                    const moved = point.previousRank !== null && point.previousRank !== point.rank;
-                    const up = moved && (point.previousRank ?? 0) > point.rank;
-                    // Arrows are the point of the chart, so they belong to the teams being followed:
-                    // colouring every faint line's moves would drown the highlighted one.
-                    const withArrow = moved && (on || following);
-                    return (
-                      <g key={point.index}>
-                        <circle
-                          className="story__dot"
-                          cx={xOf(point.index)}
-                          cy={yOf(point.rank)}
-                          r={on || following ? 2.4 : 1.3}
-                        >
-                          <title>{point.note}</title>
-                        </circle>
-                        {withArrow ? (
-                          <polygon
-                            className={up ? 'story__arrow story__arrow--up' : 'story__arrow story__arrow--down'}
-                            points={
-                              up
-                                ? `${xOf(point.index)},${yOf(point.rank) - 6} ${xOf(point.index) - 3},${yOf(point.rank) - 2.6} ${xOf(point.index) + 3},${yOf(point.rank) - 2.6}`
-                                : `${xOf(point.index)},${yOf(point.rank) + 6} ${xOf(point.index) - 3},${yOf(point.rank) + 2.6} ${xOf(point.index) + 3},${yOf(point.rank) + 2.6}`
-                            }
-                          />
-                        ) : null}
-                      </g>
-                    );
-                  })}
-                  {(labelled.has(team.teamNumber) || following) && team.points.length > 0 ? (
-                    <text
-                      className="story__label"
-                      x={xOf(team.points[team.points.length - 1]!.index) + 6}
-                      y={yOf(team.points[team.points.length - 1]!.rank) + 3}
-                    >
-                      {team.teamNumber}
-                    </text>
-                  ) : null}
-                </g>
+                  <button
+                    type="button"
+                    className="story__rail-open"
+                    onClick={() => onOpenTeam?.(team.teamNumber)}
+                    title={`Open team ${team.teamNumber}`}
+                  >
+                    <TeamLogo teamNumber={team.teamNumber} assets={assets} />
+                    <span className="story__rail-number">{team.teamNumber}</span>
+                    <span className="story__rail-name">{team.name}</span>
+                  </button>
+                </li>
               );
             })}
-
-            {/* Match numbers along the bottom, thinned out so 40 of them do not turn into a smear. */}
-            {story.matches.map((match, index) =>
-              index === 0 || (index + 1) % 5 === 0 || index === story.matches.length - 1 ? (
-                <text
-                  key={`axis-${match.id}`}
-                  className="story__axis"
-                  x={xOf(index)}
-                  y={STORY.top * 2 + rows * STORY.row + 10}
-                  textAnchor="middle"
-                >
-                  {match.label}
-                </text>
-              ) : null,
-            )}
-          </svg>
+            <li className="story__rail-foot" aria-hidden="true" />
+          </ul>
         </div>
       )}
     </>
@@ -430,6 +464,7 @@ export function TeamRankChart({
         <TeamRankStory
           views={views ?? []}
           teams={allTeams && allTeams.length > 0 ? allTeams : teams}
+          assets={assets}
           highlightTeams={highlightTeams}
           draftedTeams={draftedTeams}
           drafting={drafting}

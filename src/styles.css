@@ -4027,10 +4027,19 @@ select {
   color: var(--text-faint);
 }
 
-/* The chart is drawn at a fixed pixel size and scrolls, so the dots stay round and the text stays
-   legible however many qualification matches the event ran. */
+/* The chart scrolls sideways on its own; the rail of names beside it stays put, so a line can be
+   traced back to a team however far the event has been scrolled. */
+.story__wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
 .story__scroll {
   overflow-x: auto;
+  flex: 1 1 0px;
+  min-width: 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 4px 0;
@@ -4038,6 +4047,85 @@ select {
 
 .story__chart {
   display: block;
+}
+
+.story__rail {
+  flex: 0 0 172px;
+  width: 172px;
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* One row per rank, the same 15px the chart gives a rank, so a row sits on the line it names. */
+.story__rail-row {
+  height: 15px;
+}
+
+.story__rail-open {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 15px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.story__rail-row--on .story__rail-open {
+  color: var(--accent-strong);
+}
+
+.story__rail-row--quiet .story__rail-open {
+  opacity: 0.35;
+}
+
+.story__rail-row--drafted .story__rail-name {
+  text-decoration: line-through;
+}
+
+.story__rail-row--drafted .story__rail-open {
+  opacity: 0.55;
+}
+
+.story__rail-row--following .story__rail-open {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent-strong);
+}
+
+.story__rail .charts__logo {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  flex: 0 0 11px;
+}
+
+.story__rail-number {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.story__rail-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 9px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.story__rail-foot {
+  height: 24px;
 }
 
 .story__grid {
