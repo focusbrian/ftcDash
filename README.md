@@ -230,11 +230,13 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
     Every row is still a button into that team's page.
   - The same panel's **Story** mode plots the ranking through the event: one line per team, the
     qualification matches left to right, and the rank that match left it in top to bottom — so a
-    climb is a line going up. A dot marks every match a team played (surrogates and playoffs stake
-    nothing) and a `▲`/`▼` marks the matches where the position actually moved, coloured for the
-    highlighted teams only; their team numbers sit at the end of their lines and clicking a line opens
-    that team. **All teams** draws the whole field faint behind them, **Highlighted** shows just the
-    ones being followed, and hovering a dot names the match, the points banked and the move
+    climb is a line going up. Every team is on the chart from the first match to the last, whether it
+    played or not, so nothing appears or vanishes part-way across; a dot marks the matches a team
+    actually took the field in (surrogates and playoffs stake nothing) and a `▲`/`▼` marks the matches
+    where the position moved, coloured for the highlighted teams only. Their team numbers sit at the
+    end of their lines and clicking a line opens that team. **All teams** draws the whole field faint
+    behind them, **Highlighted** shows just the ones being followed, hovering anywhere near a line
+    picks out the nearest team and names it, and hovering a dot says what happened in that match
     (`Q14 · 5 RP · 2 for the win + 3 bonus (swarm, pollinator 1, pollinator 2) · #4 → #1`). The rank is
     computed from the published scores — ranking points per match, then average non-penalty points,
     then team number — so where a source leaves out bonus points a team can sit a place off the

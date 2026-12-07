@@ -69,10 +69,28 @@ type Metric = 'rank' | 'opr' | 'story';
 /** Where the story's rows and columns sit, in pixels, so the arrows land on the dots. */
 const STORY = { row: 15, col: 15, top: 10, left: 26, right: 52, axis: 14 } as const;
 
+/** Distance from a point to a line segment, the hover test for picking the nearest team's line. */
+function distanceToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const length = dx * dx + dy * dy;
+  const along = length === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length));
+  return Math.hypot(px - (ax + along * dx), py - (ay + along * dy));
+}
+
 /**
  * One line per team, plotted against the qualification matches: y is the rank that match left them in.
- * A dot marks every counted match and a small arrow marks the ones where the position actually moved,
- * so the clutter lands on the evidence and not on the quiet stretches.
+ * Every team is on the chart from the first match to the last, whether or not it played: a dot marks
+ * the matches it actually took the field in, a small arrow marks the ones where the position moved,
+ * and the rest of the line simply carries the place forward. Hovering anywhere near a line picks out
+ * the nearest team, which is how a faint line in a field of 29 can be read.
  */
 function TeamRankStory({
   views,
@@ -90,15 +108,16 @@ function TeamRankStory({
   onOpenTeam?: (teamNumber: number) => void;
 }) {
   const [scope, setScope] = useState<'all' | 'highlighted'>('all');
+  const [hovered, setHovered] = useState<number | null>(null);
   const highlighted = useMemo(() => new Set(highlightTeams), [highlightTeams]);
   const drafted = useMemo(() => (drafting ? new Set(draftedTeams) : null), [draftedTeams, drafting]);
   // The ranking is always computed over the whole field; the scope only decides what is drawn.
   const story = useMemo(() => rankingStory(views, teams), [views, teams]);
 
   const drawn = useMemo(() => {
-    const mentioned = story.teams.filter((team) => team.points.length > 0);
-    if (scope === 'highlighted') return mentioned.filter((team) => highlighted.has(team.teamNumber));
-    return mentioned;
+    const placed = story.teams.filter((team) => team.points.length > 0);
+    if (scope === 'highlighted') return placed.filter((team) => highlighted.has(team.teamNumber));
+    return placed;
   }, [story.teams, scope, highlighted]);
 
   const labelled = useMemo(() => {
@@ -108,12 +127,49 @@ function TeamRankStory({
   }, [drawn, highlighted]);
 
   const width = STORY.left + Math.max(1, story.matches.length - 1) * STORY.col + STORY.right;
-  const rows = Math.max(1, drawn.reduce((deepest, team) => Math.max(deepest, team.finalRank ?? 0), 1));
+  // The field decides the height, not what is drawn, so the rank axis does not rescale with the scope.
+  const rows = Math.max(
+    1,
+    story.teams.reduce((deepest, team) => Math.max(deepest, team.finalRank ?? 0), 1),
+  );
   const height = STORY.top * 2 + rows * STORY.row + STORY.axis;
   const xOf = (index: number) => STORY.left + index * STORY.col;
   const yOf = (rank: number) => STORY.top + (rank - 1) * STORY.row;
 
   const gridRank = (rank: number) => rank <= 5 || rank % 5 === 0;
+
+  const follow = (event: React.MouseEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    let nearest: number | null = null;
+    let shortest = 11;
+    for (const team of drawn) {
+      const points = team.points;
+      let distance = Number.POSITIVE_INFINITY;
+      for (let at = 1; at < points.length; at += 1) {
+        const previous = points[at - 1]!;
+        const point = points[at]!;
+        distance = Math.min(
+          distance,
+          distanceToSegment(
+            x,
+            y,
+            xOf(previous.index),
+            yOf(previous.rank),
+            xOf(point.index),
+            yOf(point.rank),
+          ),
+        );
+        if (distance === 0) break;
+      }
+      if (distance < shortest) {
+        shortest = distance;
+        nearest = team.teamNumber;
+      }
+    }
+    if (nearest !== hovered) setHovered(nearest);
+  };
 
   return (
     <>
@@ -145,16 +201,23 @@ function TeamRankStory({
         </span>
       </div>
 
-      {story.teams.length === 0 || story.matches.length === 0 ? (
+      {story.matches.length === 0 ? (
         <p className="empty">No qualification matches have been played yet.</p>
+      ) : scope === 'highlighted' && drawn.length === 0 ? (
+        <p className="empty">
+          No teams are highlighted — search for a team, or pick one from the list, and its line shows
+          here.
+        </p>
       ) : (
         <div className="story__scroll">
           <svg
-            className="story__chart"
+            className={hovered === null ? 'story__chart' : 'story__chart story__chart--following'}
             width={width}
             height={height}
             role="img"
             aria-label={`Ranking after each of ${story.matches.length} qualification matches`}
+            onMouseMove={follow}
+            onMouseLeave={() => setHovered(null)}
           >
             {Array.from({ length: rows }, (_, at) => at + 1).map((rank) => (
               <g key={rank}>
@@ -178,10 +241,12 @@ function TeamRankStory({
             {drawn.map((team) => {
               const on = highlighted.has(team.teamNumber);
               const off = drafted?.has(team.teamNumber) ?? false;
+              const following = hovered === team.teamNumber;
               const className = [
                 'story__line',
                 on ? 'story__line--on' : '',
                 off ? 'story__line--drafted' : '',
+                following ? 'story__line--following' : '',
               ]
                 .filter(Boolean)
                 .join(' ');
@@ -198,18 +263,19 @@ function TeamRankStory({
                     points={team.points.map((point) => `${xOf(point.index)},${yOf(point.rank)}`).join(' ')}
                   />
                   {team.points.map((point) => {
+                    if (!point.played) return null;
                     const moved = point.previousRank !== null && point.previousRank !== point.rank;
                     const up = moved && (point.previousRank ?? 0) > point.rank;
                     // Arrows are the point of the chart, so they belong to the teams being followed:
                     // colouring every faint line's moves would drown the highlighted one.
-                    const withArrow = moved && on;
+                    const withArrow = moved && (on || following);
                     return (
                       <g key={point.index}>
                         <circle
                           className="story__dot"
                           cx={xOf(point.index)}
                           cy={yOf(point.rank)}
-                          r={on ? 2.4 : 1.3}
+                          r={on || following ? 2.4 : 1.3}
                         >
                           <title>{point.note}</title>
                         </circle>
@@ -226,7 +292,7 @@ function TeamRankStory({
                       </g>
                     );
                   })}
-                  {labelled.has(team.teamNumber) && team.points.length > 0 ? (
+                  {(labelled.has(team.teamNumber) || following) && team.points.length > 0 ? (
                     <text
                       className="story__label"
                       x={xOf(team.points[team.points.length - 1]!.index) + 6}

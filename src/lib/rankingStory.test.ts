@@ -123,10 +123,33 @@ describe('rankingStory', () => {
     const byNumber = new Map(story.teams.map((entry) => [entry.teamNumber, entry]));
     // The quals are drawn — including the one team 1 sat out as a surrogate — but the playoff is not.
     expect(story.matches.map((match) => match.label)).toEqual(['Q1', 'Q2']);
-    // A surrogate outing banks nothing, so it gets no point of its own.
-    expect(byNumber.get(1)?.points).toHaveLength(1);
+    // A surrogate outing banks nothing: the line carries through Q2, but no dot and no points.
+    expect(byNumber.get(1)?.points.map((point) => point.played)).toEqual([true, false]);
     expect(byNumber.get(1)?.points[0]?.gained).toBe(2);
-    expect(byNumber.get(2)?.points).toHaveLength(1);
+    expect(byNumber.get(1)?.points[1]?.gained).toBe(0);
+    expect(byNumber.get(1)?.points[1]?.note).toContain('did not play');
+    expect(byNumber.get(2)?.points.map((point) => point.played)).toEqual([true, false]);
+  });
+
+  it('places every team in every column, so no line starts late or stops early', () => {
+    const story = rankingStory(
+      viewsOf(
+        qual(1, { teamNumber: 1, total: 100 }, { teamNumber: 2, total: 40 }),
+        qual(2, { teamNumber: 1, total: 90 }, { teamNumber: 3, total: 60 }),
+        qual(3, { teamNumber: 2, total: 70 }, { teamNumber: 3, total: 50 }),
+      ),
+      STRENGTHS.values(),
+    );
+
+    expect(story.teams).toHaveLength(4);
+    for (const entry of story.teams) {
+      expect(entry.points.map((point) => point.index)).toEqual([0, 1, 2]);
+    }
+    const byNumber = new Map(story.teams.map((entry) => [entry.teamNumber, entry]));
+    // Team 4 never took the field: it sits below every team that has, all the way across.
+    expect(byNumber.get(4)?.points.map((point) => point.rank)).toEqual([4, 4, 4]);
+    expect(byNumber.get(4)?.points.every((point) => !point.played)).toBe(true);
+    expect(byNumber.get(4)?.points[0]?.previousRank).toBeNull();
   });
 
   it('skips matches that have not been played, and reports an empty story before any have', () => {

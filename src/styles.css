@@ -4053,7 +4053,7 @@ select {
 
 .story__path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.22);
+  stroke: rgba(255, 255, 255, 0.15);
   stroke-width: 1;
   stroke-linejoin: round;
 }
@@ -4068,8 +4068,31 @@ select {
   opacity: 0.45;
 }
 
+/* Following a line by hovering it: the rest of the field steps back so one team reads on its own. */
+.story__chart--following .story__line:not(.story__line--following) {
+  opacity: 0.16;
+}
+
+.story__chart--following .story__line:not(.story__line--following) .story__path {
+  stroke-width: 0.8;
+}
+
+.story__line--following .story__path {
+  stroke: var(--accent-strong);
+  stroke-width: 2.4;
+}
+
+.story__line--following .story__dot {
+  fill: var(--accent-strong);
+}
+
+.story__line--following .story__label {
+  fill: var(--accent-strong);
+  font-size: 10px;
+}
+
 .story__dot {
-  fill: rgba(255, 255, 255, 0.4);
+  fill: rgba(255, 255, 255, 0.32);
 }
 
 .story__line--on .story__dot {

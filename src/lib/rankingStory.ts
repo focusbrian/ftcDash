@@ -15,10 +15,12 @@ export interface StoryPoint {
   matchId: number;
   /** Rank after this match, 1-based. */
   rank: number;
-  /** Rank before it, or null when this is the team's first counting match. */
+  /** Rank before it, or null when this is the first column of the story. */
   previousRank: number | null;
   /** Ranking points this team earned in the match. */
   gained: number;
+  /** False on a match the team sat out: the line carries on through it, but nothing is staked. */
+  played: boolean;
   /** What the point says on hover: `Q12 · 4 RP · 2 for the win + 2 bonus (swarm) · #4 → #2`. */
   note: string;
 }
@@ -27,7 +29,7 @@ export interface StoryTeam {
   teamNumber: number;
   name: string;
   points: StoryPoint[];
-  /** Rank after the last counted match, or null for a team that never took the field. */
+  /** Rank after the last counted match, or null before any match has been played. */
   finalRank: number | null;
 }
 
@@ -123,21 +125,26 @@ export function rankingStory(
     matches.push({ id: view.match.id, label: matchShortLabel(view.match) });
 
     const rankOf = new Map(orderOf(ledger).map((teamNumber, at) => [teamNumber, at + 1]));
-    // Only the teams that took the field get a point: the rest hold their place in the table but a
-    // line that starts before a robot has played tells no story.
-    for (const [teamNumber, banked] of gained) {
-      const rank = rankOf.get(teamNumber) ?? ledger.size;
-      const previousRank = (series.get(teamNumber)?.length ?? 0) > 0 ? (before.get(teamNumber) ?? null) : null;
+    // Every team is placed in every column, played or not: a line that stops when its last match is
+    // scored reads like the team left the event, and a line that starts at its first match leaves the
+    // rest of the field missing until it turns up.
+    for (const teamNumber of ledger.keys()) {
+      const banked = gained.get(teamNumber);
       const points = series.get(teamNumber) ?? [];
+      const rank = rankOf.get(teamNumber) ?? ledger.size;
+      const previousRank = points.length > 0 ? (before.get(teamNumber) ?? null) : null;
       points.push({
         index,
         matchId: view.match.id,
         rank,
         previousRank,
-        gained: banked.rp,
-        note: `${matches[index]?.label ?? 'Match'} · ${banked.rp} RP · ${banked.note} · ${
-          previousRank === null ? `#${rank}` : `#${previousRank} → #${rank}`
-        }`,
+        gained: banked?.rp ?? 0,
+        played: banked !== undefined,
+        note: banked
+          ? `${matches[index]?.label ?? 'Match'} · ${banked.rp} RP · ${banked.note} · ${
+              previousRank === null ? `#${rank}` : `#${previousRank} → #${rank}`
+            }`
+          : `${matches[index]?.label ?? 'Match'} · did not play · #${rank}`,
       });
       series.set(teamNumber, points);
     }
