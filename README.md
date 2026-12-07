@@ -228,6 +228,17 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
     official order: **RP** makes each bar the ranking points the team has banked (the biggest haul
     runs the full width), and **OPR** makes it the team's OPR total against the strongest team there.
     Every row is still a button into that team's page.
+  - The same panel's **Story** mode plots the ranking through the event: one line per team, the
+    qualification matches left to right, and the rank that match left it in top to bottom — so a
+    climb is a line going up. A dot marks every match a team played (surrogates and playoffs stake
+    nothing) and a `▲`/`▼` marks the matches where the position actually moved, coloured for the
+    highlighted teams only; their team numbers sit at the end of their lines and clicking a line opens
+    that team. **All teams** draws the whole field faint behind them, **Highlighted** shows just the
+    ones being followed, and hovering a dot names the match, the points banked and the move
+    (`Q14 · 5 RP · 2 for the win + 3 bonus (swarm, pollinator 1, pollinator 2) · #4 → #1`). The rank is
+    computed from the published scores — ranking points per match, then average non-penalty points,
+    then team number — so where a source leaves out bonus points a team can sit a place off the
+    official table; that caveat travels with the chart.
   - From **Predict** it draws the movement instead: today's ranking down the left with a logo, number
     and name on each rung, the predicted finish down the right, and a curved arrow joining the two for
     every team — arrows cross where teams swap places, and the right column labels the move (`▲3`,
@@ -898,7 +909,8 @@ src/
                useSettings.ts, useAutoScroll.ts, useSeasonOprFallback.ts, useTeamOprHistory.ts,
                useTeamAwards.ts
   lib/         projection.ts (OPR math), seasonOpr.ts (season OPR series), oprSeries.ts (sparkline
-               series and OPR colours), predict.ts (predicted ranking and schedule difficulty),
+               series and OPR colours), rankingStory.ts (rank after each qualification match),
+               predict.ts (predicted ranking and schedule difficulty),
                selection.ts (alliance-selection board), awards.ts (team award labels and ordering),
                model.ts (match views), format.ts, events.ts, route.ts, teamSearch.ts (team matching),
                assets.ts (local asset store), image.ts (image handling), settings.ts, backup.ts

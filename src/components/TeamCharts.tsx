@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import { fmtPoints } from '../lib/format';
 import { predictRankings } from '../lib/predict';
+import { rankingStory } from '../lib/rankingStory';
 import type { MatchView } from '../lib/model';
 import type { AssetStore } from '../lib/assets';
 import type { TeamStrength } from '../types';
@@ -63,7 +64,201 @@ function ChartsHead({
   );
 }
 
-type Metric = 'rank' | 'opr';
+type Metric = 'rank' | 'opr' | 'story';
+
+/** Where the story's rows and columns sit, in pixels, so the arrows land on the dots. */
+const STORY = { row: 15, col: 15, top: 10, left: 26, right: 52, axis: 14 } as const;
+
+/**
+ * One line per team, plotted against the qualification matches: y is the rank that match left them in.
+ * A dot marks every counted match and a small arrow marks the ones where the position actually moved,
+ * so the clutter lands on the evidence and not on the quiet stretches.
+ */
+function TeamRankStory({
+  views,
+  teams,
+  highlightTeams,
+  draftedTeams,
+  drafting,
+  onOpenTeam,
+}: {
+  views: readonly MatchView[];
+  teams: readonly TeamStrength[];
+  highlightTeams: readonly number[];
+  draftedTeams: readonly number[];
+  drafting: boolean;
+  onOpenTeam?: (teamNumber: number) => void;
+}) {
+  const [scope, setScope] = useState<'all' | 'highlighted'>('all');
+  const highlighted = useMemo(() => new Set(highlightTeams), [highlightTeams]);
+  const drafted = useMemo(() => (drafting ? new Set(draftedTeams) : null), [draftedTeams, drafting]);
+  // The ranking is always computed over the whole field; the scope only decides what is drawn.
+  const story = useMemo(() => rankingStory(views, teams), [views, teams]);
+
+  const drawn = useMemo(() => {
+    const mentioned = story.teams.filter((team) => team.points.length > 0);
+    if (scope === 'highlighted') return mentioned.filter((team) => highlighted.has(team.teamNumber));
+    return mentioned;
+  }, [story.teams, scope, highlighted]);
+
+  const labelled = useMemo(() => {
+    const picks = drawn.filter((team) => highlighted.has(team.teamNumber)).map((team) => team.teamNumber);
+    if (picks.length > 0) return new Set(picks);
+    return new Set(drawn.slice(0, 5).map((team) => team.teamNumber));
+  }, [drawn, highlighted]);
+
+  const width = STORY.left + Math.max(1, story.matches.length - 1) * STORY.col + STORY.right;
+  const rows = Math.max(1, drawn.reduce((deepest, team) => Math.max(deepest, team.finalRank ?? 0), 1));
+  const height = STORY.top * 2 + rows * STORY.row + STORY.axis;
+  const xOf = (index: number) => STORY.left + index * STORY.col;
+  const yOf = (rank: number) => STORY.top + (rank - 1) * STORY.row;
+
+  const gridRank = (rank: number) => rank <= 5 || rank % 5 === 0;
+
+  return (
+    <>
+      <div className="story__bar">
+        <div className="segmented charts__switch" role="group" aria-label="Which teams to draw">
+          <button
+            type="button"
+            className={scope === 'all' ? 'segmented__option segmented__option--active' : 'segmented__option'}
+            aria-pressed={scope === 'all'}
+            onClick={() => setScope('all')}
+          >
+            All teams
+          </button>
+          <button
+            type="button"
+            className={
+              scope === 'highlighted' ? 'segmented__option segmented__option--active' : 'segmented__option'
+            }
+            aria-pressed={scope === 'highlighted'}
+            onClick={() => setScope('highlighted')}
+          >
+            Highlighted
+          </button>
+        </div>
+        <span className="story__legend">
+          <span className="charts__legend-up">▲ up</span>
+          <span className="charts__legend-down">▼ down</span>
+          arrows mark rank changes
+        </span>
+      </div>
+
+      {story.teams.length === 0 || story.matches.length === 0 ? (
+        <p className="empty">No qualification matches have been played yet.</p>
+      ) : (
+        <div className="story__scroll">
+          <svg
+            className="story__chart"
+            width={width}
+            height={height}
+            role="img"
+            aria-label={`Ranking after each of ${story.matches.length} qualification matches`}
+          >
+            {Array.from({ length: rows }, (_, at) => at + 1).map((rank) => (
+              <g key={rank}>
+                {gridRank(rank) ? (
+                  <>
+                    <line
+                      className="story__grid"
+                      x1={STORY.left - 6}
+                      y1={yOf(rank)}
+                      x2={width - STORY.right + 6}
+                      y2={yOf(rank)}
+                    />
+                    <text className="story__rank" x={STORY.left - 10} y={yOf(rank) + 3} textAnchor="end">
+                      {rank}
+                    </text>
+                  </>
+                ) : null}
+              </g>
+            ))}
+
+            {drawn.map((team) => {
+              const on = highlighted.has(team.teamNumber);
+              const off = drafted?.has(team.teamNumber) ?? false;
+              const className = [
+                'story__line',
+                on ? 'story__line--on' : '',
+                off ? 'story__line--drafted' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+
+              return (
+                <g
+                  key={team.teamNumber}
+                  className={className}
+                  onClick={() => onOpenTeam?.(team.teamNumber)}
+                  style={{ cursor: onOpenTeam ? 'pointer' : undefined }}
+                >
+                  <polyline
+                    className="story__path"
+                    points={team.points.map((point) => `${xOf(point.index)},${yOf(point.rank)}`).join(' ')}
+                  />
+                  {team.points.map((point) => {
+                    const moved = point.previousRank !== null && point.previousRank !== point.rank;
+                    const up = moved && (point.previousRank ?? 0) > point.rank;
+                    // Arrows are the point of the chart, so they belong to the teams being followed:
+                    // colouring every faint line's moves would drown the highlighted one.
+                    const withArrow = moved && on;
+                    return (
+                      <g key={point.index}>
+                        <circle
+                          className="story__dot"
+                          cx={xOf(point.index)}
+                          cy={yOf(point.rank)}
+                          r={on ? 2.4 : 1.3}
+                        >
+                          <title>{point.note}</title>
+                        </circle>
+                        {withArrow ? (
+                          <polygon
+                            className={up ? 'story__arrow story__arrow--up' : 'story__arrow story__arrow--down'}
+                            points={
+                              up
+                                ? `${xOf(point.index)},${yOf(point.rank) - 6} ${xOf(point.index) - 3},${yOf(point.rank) - 2.6} ${xOf(point.index) + 3},${yOf(point.rank) - 2.6}`
+                                : `${xOf(point.index)},${yOf(point.rank) + 6} ${xOf(point.index) - 3},${yOf(point.rank) + 2.6} ${xOf(point.index) + 3},${yOf(point.rank) + 2.6}`
+                            }
+                          />
+                        ) : null}
+                      </g>
+                    );
+                  })}
+                  {labelled.has(team.teamNumber) && team.points.length > 0 ? (
+                    <text
+                      className="story__label"
+                      x={xOf(team.points[team.points.length - 1]!.index) + 6}
+                      y={yOf(team.points[team.points.length - 1]!.rank) + 3}
+                    >
+                      {team.teamNumber}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
+
+            {/* Match numbers along the bottom, thinned out so 40 of them do not turn into a smear. */}
+            {story.matches.map((match, index) =>
+              index === 0 || (index + 1) % 5 === 0 || index === story.matches.length - 1 ? (
+                <text
+                  key={`axis-${match.id}`}
+                  className="story__axis"
+                  x={xOf(index)}
+                  y={STORY.top * 2 + rows * STORY.row + 10}
+                  textAnchor="middle"
+                >
+                  {match.label}
+                </text>
+              ) : null,
+            )}
+          </svg>
+        </div>
+      )}
+    </>
+  );
+}
 
 /**
  * One bar per team: the ranking read as a race to the top, or OPR read as size. Logos and numbers
@@ -71,13 +266,20 @@ type Metric = 'rank' | 'opr';
  */
 export function TeamRankChart({
   teams,
+  allTeams,
+  views,
   assets,
   highlightTeams,
   draftedTeams = [],
   drafting = false,
   onOpenTeam,
   onClose,
-}: CommonProps & { teams: readonly TeamStrength[] }) {
+}: CommonProps & {
+  teams: readonly TeamStrength[];
+  /** The whole field, so the story can rank every team even when the list is filtered. */
+  allTeams?: readonly TeamStrength[];
+  views?: readonly MatchView[];
+}) {
   const [metric, setMetric] = useState<Metric>('rank');
   const highlighted = new Set(highlightTeams);
   const drafted = drafting ? new Set(draftedTeams) : null;
@@ -114,11 +316,19 @@ export function TeamRankChart({
   return (
     <div className="detail detail--enter charts">
       <ChartsHead
-        title={metric === 'rank' ? 'Ranking points, in ranking order' : 'OPR, largest first'}
+        title={
+          metric === 'rank'
+            ? 'Ranking points, in ranking order'
+            : metric === 'opr'
+              ? 'OPR, largest first'
+              : 'Rank, match by match'
+        }
         hint={
           metric === 'rank'
             ? 'Bars are the ranking points each team has banked, drawn in the official order — the biggest haul reaches the end. Tap a team for its page.'
-            : 'Bars are OPR total (auto + teleop) against the strongest team here. Tap a team for its page.'
+            : metric === 'opr'
+              ? 'Bars are OPR total (auto + teleop) against the strongest team here. Tap a team for its page.'
+              : 'Each line is a team’s rank after each qualification match, computed from the published scores — ranking points, then non-penalty points, then team number. Bonus points the source leaves out can put a team a place off the official table; playoffs and surrogate outings do not count.'
         }
         onClose={onClose}
       >
@@ -139,10 +349,28 @@ export function TeamRankChart({
           >
             OPR
           </button>
+          <button
+            type="button"
+            className={metric === 'story' ? 'segmented__option segmented__option--active' : 'segmented__option'}
+            aria-pressed={metric === 'story'}
+            onClick={() => setMetric('story')}
+          >
+            Story
+          </button>
         </div>
       </ChartsHead>
 
-      <ul className="charts__rows">
+      {metric === 'story' ? (
+        <TeamRankStory
+          views={views ?? []}
+          teams={allTeams && allTeams.length > 0 ? allTeams : teams}
+          highlightTeams={highlightTeams}
+          draftedTeams={draftedTeams}
+          drafting={drafting}
+          onOpenTeam={onOpenTeam}
+        />
+      ) : (
+        <ul className="charts__rows">
         {rows.map((team) => {
           const opr = oprOf(team);
           const share =
@@ -189,7 +417,8 @@ export function TeamRankChart({
             </li>
           );
         })}
-      </ul>
+        </ul>
+      )}
     </div>
   );
 }

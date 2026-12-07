@@ -4009,6 +4009,98 @@ select {
   color: var(--chart-down);
 }
 
+/* ---------- Ranking story, match by match ---------- */
+
+.story__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.story__legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* The chart is drawn at a fixed pixel size and scrolls, so the dots stay round and the text stays
+   legible however many qualification matches the event ran. */
+.story__scroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+
+.story__chart {
+  display: block;
+}
+
+.story__grid {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.story__rank {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.story__path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.story__line--on .story__path {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.story__line--drafted .story__path {
+  stroke-dasharray: 2 2;
+  opacity: 0.45;
+}
+
+.story__dot {
+  fill: rgba(255, 255, 255, 0.4);
+}
+
+.story__line--on .story__dot {
+  fill: var(--accent);
+}
+
+.story__arrow {
+  stroke: none;
+}
+
+.story__arrow--up {
+  fill: var(--chart-up);
+}
+
+.story__arrow--down {
+  fill: var(--chart-down);
+}
+
+.story__label {
+  fill: var(--accent-strong);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.story__axis {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
 .charts__rows {
   margin: 0;
   padding: 0;

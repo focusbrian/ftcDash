@@ -873,6 +873,8 @@ export default function App() {
             ) : chartsOpen && event && leftView === 'ranking' ? (
               <TeamRankChart
                 teams={visibleTeams}
+                allTeams={rankedTeams}
+                views={views}
                 assets={effectiveAssets}
                 highlightTeams={accentTeams}
                 draftedTeams={draftedTeams}
