@@ -120,13 +120,27 @@ function TeamRankStory({
   // The rail is the finish order, so a row only meets its line where the chart ends: scrolling back
   // into the story cuts the lines at the edge and a row would then point at the wrong team.
   const [atEnd, setAtEnd] = useState(true);
+  // How much room the chart has. Columns widen to use it, so on a full screen the lines reach the
+  // names instead of stopping at the 15px they need on a narrow panel.
+  const [room, setRoom] = useState(0);
+
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const measure = () => setRoom(node.clientWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const node = scroller.current;
     if (!node) return;
     node.scrollLeft = node.scrollWidth;
     setAtEnd(node.scrollLeft >= node.scrollWidth - node.clientWidth - 2);
-  }, [story, scope]);
+  }, [story, scope, room]);
 
   const drawn = useMemo(() => {
     const placed = story.teams.filter((team) => team.points.length > 0);
@@ -136,14 +150,21 @@ function TeamRankStory({
 
   const drawnHere = useMemo(() => new Set(drawn.map((team) => team.teamNumber)), [drawn]);
 
-  const width = STORY.left + Math.max(1, story.matches.length - 1) * STORY.col + STORY.right;
+  const columns = Math.max(1, story.matches.length - 1);
+  // Below 64px a column starts to look stretched; past that the chart is narrower than its panel and
+  // sits against the rail instead of drifting away from it.
+  const col =
+    room > 0
+      ? Math.max(STORY.col, Math.min(64, (room - STORY.left - STORY.right - 1) / columns))
+      : STORY.col;
+  const width = STORY.left + columns * col + STORY.right;
   // The field decides the height, not what is drawn, so the rank axis does not rescale with the scope.
   const rows = Math.max(
     1,
     story.teams.reduce((deepest, team) => Math.max(deepest, team.finalRank ?? 0), 1),
   );
   const height = STORY.top * 2 + rows * STORY.row + STORY.axis;
-  const xOf = (index: number) => STORY.left + index * STORY.col;
+  const xOf = (index: number) => STORY.left + index * col;
   const yOf = (rank: number) => STORY.top + (rank - 1) * STORY.row;
 
   const gridRank = (rank: number) => rank <= 5 || rank % 5 === 0;

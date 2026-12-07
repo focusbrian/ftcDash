@@ -4048,6 +4048,9 @@ select {
 
 .story__chart {
   display: block;
+  /* Columns widen to fill the panel; when there are so few matches that they would stretch too far,
+     the chart keeps its width and sits against the rail rather than drifting away from it. */
+  margin-left: auto;
 }
 
 .story__rail {

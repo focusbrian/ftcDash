@@ -238,7 +238,9 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
     same row its line ends on, joined to the line by a short tick — and a row there opens that team.
     The chart opens scrolled to its end, where every line runs out into its own row; scrolling back
     into the event cuts the lines at the edge, so the ticks step aside rather than point at a team
-    mid-story. **All teams** draws the whole field faint behind the ones being followed,
+    mid-story. The columns widen to fill the panel, so on a full screen the lines spread out to meet
+    the names instead of stopping short of them. **All teams** draws the whole field faint behind the
+    ones being followed,
     **Highlighted** shows just those, and hovering a line picks out the nearest team (the rail row
     lights up with it); hovering the rail lights the line the same way. Hovering a dot says what
     happened in that match
