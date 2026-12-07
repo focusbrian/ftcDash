@@ -135,7 +135,7 @@ export function HomePage({ season, seasons, onSeasonChange, events, loading, err
           matches still to come.
         </p>
         <p className="home__intro">
-          Linking from another site? <a href="#/link-builder">Build an event link</a>.
+          Linking from another site? <a className="home__link" href="#/link-builder">Build an event link</a>.
         </p>
         {featured ? (
           <div className="home__cta">

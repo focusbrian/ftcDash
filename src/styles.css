@@ -3039,6 +3039,21 @@ select {
   color: var(--text-dim);
 }
 
+/* The link out to the link builder stays orange once it has been opened: a link that turns purple
+   after the first visit reads as broken on a page that is otherwise grey and orange. */
+.home__link,
+.home__link:link,
+.home__link:visited {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.home__link:hover,
+.home__link:focus-visible {
+  color: var(--accent-strong);
+}
+
 .home__cta {
   display: flex;
   flex-wrap: wrap;
