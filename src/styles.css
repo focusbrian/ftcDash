@@ -4028,11 +4028,12 @@ select {
 }
 
 /* The chart scrolls sideways on its own; the rail of names beside it stays put, so a line can be
-   traced back to a team however far the event has been scrolled. */
+   traced back to a team however far the event has been scrolled. They sit flush together: the line
+   runs to the edge of the chart and a tick on the row carries it into the logo. */
 .story__wrap {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 0;
   min-width: 0;
 }
 
@@ -4067,10 +4068,10 @@ select {
 .story__rail-open {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   width: 100%;
   height: 15px;
-  padding: 0 4px;
+  padding: 0 4px 0 0;
   border: 0;
   border-radius: 3px;
   background: none;
@@ -4080,8 +4081,26 @@ select {
   cursor: pointer;
 }
 
+/* The tail of the line, picked up where it leaves the chart and carried to the logo. It only shows
+   while the chart is scrolled to its end, where every line really does come out at its own row. */
+.story__rail-open::before {
+  content: '';
+  flex: 0 0 8px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  opacity: 0;
+}
+
+.story__wrap--ended .story__rail-open::before {
+  opacity: 1;
+}
+
 .story__rail-row--on .story__rail-open {
   color: var(--accent-strong);
+}
+
+.story__rail-row--on .story__rail-open::before {
+  background: var(--accent);
 }
 
 .story__rail-row--quiet .story__rail-open {
@@ -4099,6 +4118,10 @@ select {
 .story__rail-row--following .story__rail-open {
   background: rgba(255, 255, 255, 0.08);
   color: var(--accent-strong);
+}
+
+.story__rail-row--following .story__rail-open::before {
+  background: var(--accent-strong);
 }
 
 .story__rail .charts__logo {

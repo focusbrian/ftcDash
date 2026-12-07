@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import { fmtPoints } from '../lib/format';
 import { predictRankings } from '../lib/predict';
@@ -67,7 +67,7 @@ function ChartsHead({
 type Metric = 'rank' | 'opr' | 'story';
 
 /** Where the story's rows and columns sit, in pixels, so the arrows land on the dots. */
-const STORY = { row: 15, col: 15, top: 10, left: 26, right: 14, axis: 14 } as const;
+const STORY = { row: 15, col: 15, top: 10, left: 26, right: 10, axis: 14 } as const;
 
 /** Distance from a point to a line segment, the hover test for picking the nearest team's line. */
 function distanceToSegment(
@@ -115,6 +115,18 @@ function TeamRankStory({
   const drafted = useMemo(() => (drafting ? new Set(draftedTeams) : null), [draftedTeams, drafting]);
   // The ranking is always computed over the whole field; the scope only decides what is drawn.
   const story = useMemo(() => rankingStory(views, teams), [views, teams]);
+
+  const scroller = useRef<HTMLDivElement | null>(null);
+  // The rail is the finish order, so a row only meets its line where the chart ends: scrolling back
+  // into the story cuts the lines at the edge and a row would then point at the wrong team.
+  const [atEnd, setAtEnd] = useState(true);
+
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    node.scrollLeft = node.scrollWidth;
+    setAtEnd(node.scrollLeft >= node.scrollWidth - node.clientWidth - 2);
+  }, [story, scope]);
 
   const drawn = useMemo(() => {
     const placed = story.teams.filter((team) => team.points.length > 0);
@@ -207,8 +219,16 @@ function TeamRankStory({
           here.
         </p>
       ) : (
-        <div className="story__wrap">
-          <div className="story__scroll">
+        <div className={atEnd ? 'story__wrap story__wrap--ended' : 'story__wrap'}>
+          <div
+            className="story__scroll"
+            ref={scroller}
+            onScroll={(event) => {
+              const node = event.currentTarget;
+              const ended = node.scrollLeft >= node.scrollWidth - node.clientWidth - 2;
+              if (ended !== atEnd) setAtEnd(ended);
+            }}
+          >
             <svg
               className={hovered === null ? 'story__chart' : 'story__chart story__chart--following'}
               width={width}
@@ -257,11 +277,13 @@ function TeamRankStory({
                     onClick={() => onOpenTeam?.(team.teamNumber)}
                     style={{ cursor: onOpenTeam ? 'pointer' : undefined }}
                   >
+                    {/* The run to the right edge is what meets the row in the rail, so a finished
+                        line does not stop short of the name it belongs to. */}
                     <polyline
                       className="story__path"
-                      points={team.points
+                      points={`${team.points
                         .map((point) => `${xOf(point.index)},${yOf(point.rank)}`)
-                        .join(' ')}
+                        .join(' ')} ${width - 0.5},${yOf(team.points[team.points.length - 1]!.rank)}`}
                     />
                     {team.points.map((point) => {
                       if (!point.played) return null;

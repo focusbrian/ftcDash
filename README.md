@@ -235,10 +235,13 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
     actually took the field in (surrogates and playoffs stake nothing) and a `▲`/`▼` marks the matches
     where the position moved, coloured for the highlighted teams only. Beside the chart, holding still
     while it scrolls, is a rail of every team in the order it finished — logo, number and name on the
-    same row its line ends on — and a row there opens that team. **All teams** draws the whole field
-    faint behind the ones being followed, **Highlighted** shows just those, and hovering a line picks
-    out the nearest team (the rail row lights up with it); hovering the rail lights the line the same
-    way. Hovering a dot says what happened in that match
+    same row its line ends on, joined to the line by a short tick — and a row there opens that team.
+    The chart opens scrolled to its end, where every line runs out into its own row; scrolling back
+    into the event cuts the lines at the edge, so the ticks step aside rather than point at a team
+    mid-story. **All teams** draws the whole field faint behind the ones being followed,
+    **Highlighted** shows just those, and hovering a line picks out the nearest team (the rail row
+    lights up with it); hovering the rail lights the line the same way. Hovering a dot says what
+    happened in that match
     (`Q14 · 5 RP · 2 for the win + 3 bonus (swarm, pollinator 1, pollinator 2) · #4 → #1`). The rank is
     computed from the published scores — ranking points per match, then average non-penalty points,
     then team number — so where a source leaves out bonus points a team can sit a place off the
