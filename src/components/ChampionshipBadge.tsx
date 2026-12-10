@@ -1,8 +1,8 @@
 import { championshipTitle } from '../lib/championship';
 import { useChampionship } from './ChampionshipContext';
 
-/** Gold trophy glyph; drawn to match the stroked tab icons. */
-function TrophyIcon({ size }: { size: number }) {
+/** The stroked trophy glyph, drawn to match the tab icons; the caller colours it. */
+export function Trophy({ size = 13 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
       <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -28,7 +28,7 @@ export function ChampionshipBadge({ teamNumber, compact = false }: { teamNumber:
   const title = championshipTitle(championship.championships);
   return (
     <span className="champ" role="img" aria-label={title} title={title}>
-      <TrophyIcon size={compact ? 11 : 13} />
+      <Trophy size={compact ? 11 : 13} />
     </span>
   );
 }

@@ -2,14 +2,15 @@ import { useRef, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
-import { ChampionshipBadge } from './ChampionshipBadge';
+import { ChampionshipBadge, Trophy } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
+import { OprDistribution } from './OprDistribution';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { useTeamRank } from '../hooks/useTeamRank';
 import type { RankSlot } from '../hooks/useTeamRank';
-import { awardLabel, placementLabel } from '../lib/awards';
+import { awardLabel, awardMedal, awardStanding, standingLabel } from '../lib/awards';
 import { fmtDate, fmtPoints, matchShortLabel, singleAllianceLabel } from '../lib/format';
 import { OPR_COLORS, eventSparkSeries, seasonSparkSeries } from '../lib/oprSeries';
 import { rollingOprForTeam } from '../lib/opr';
@@ -446,6 +447,7 @@ export function TeamPage({
             if (point?.matchId !== undefined) onSelectMatch(point.matchId);
           }}
         />
+        <OprDistribution event={event} team={team} />
       </div>
 
       <div className="team-page__lists">
@@ -459,16 +461,27 @@ export function TeamPage({
           {awards.awards.length > 0 ? (
             <ul className="team-page__awards">
               {awards.awards.map((award, at) => {
-                const place = placementLabel(award);
+                // Anything that is not the win reads as secondary: a crossed list of "2nd" and
+                // "Finalist" should not look like the same wall of honours as the wins do.
+                const standing = awardStanding(award);
+                const badge = standingLabel(award);
+                const medal = awardMedal(award);
                 return (
                   <li
                     key={`${award.eventCode}-${award.type ?? award.label}-${award.placement}-${at}`}
-                    className="team-page__award"
+                    className={`team-page__award team-page__award--${standing}`}
                   >
                     <span className="team-page__award-name">
                       {awardLabel(award)}
-                      {place ? <em>{place}</em> : null}
-                      {award.divisionName ? <em>{award.divisionName}</em> : null}
+                      {badge ? (
+                        <em className={`team-page__award-place team-page__award-place--${medal ?? 'plain'}`}>
+                          {medal ? <Trophy size={13} /> : null}
+                          {badge}
+                        </em>
+                      ) : null}
+                      {award.divisionName ? (
+                        <em className="team-page__award-division">{award.divisionName}</em>
+                      ) : null}
                     </span>
                     <span className="team-page__award-event">
                       {award.eventName}

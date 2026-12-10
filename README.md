@@ -215,12 +215,43 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   single-alliance seasons are left out, since neither decided a qualification rank on head-to-head
   results.
 - **Alliance selection (Ranking tab):** the **Draft** button beside Rank / OPR turns the ranking into
-  a selection board. Clicking a team crosses it off — struck through and dimmed — and sinks it to the
-  bottom, so the top of the list is always the strongest team still available in whichever order you
-  picked. A line above the list counts what is left (`18 of 23 left`), **Reset** clears the board and
-  clicking a crossed-off team puts it back. Crossings are remembered per event in this browser, so a
-  reload mid-selection keeps them; the board itself only shows while Draft is on, and with Draft off
-  clicking a row opens that team's page.
+  a selection board. Each row gains a box on its left: press it to cross the team off — struck through
+  and darkened in place, without moving in the order, so the ranking still reads as a ranking. A line
+  above the list counts what is left (`18 of 23 left`), **Reset** clears the board and the box puts a
+  crossed-off team back. The row itself still opens that team's page, so the board never costs you the
+  way to look at a robot. Crossings are remembered per event in this browser, so a reload mid-selection
+  keeps them, and the board itself only shows while Draft is on.
+- **Charts (right, from the chart button in Ranking or Predict):** the chart glyph at the end of the
+  list's toolbar swaps the detail panel for a chart of the whole event, and pressing it again (or
+  **Close**) brings the match detail back.
+  - From **Ranking** the panel draws one bar per team with its logo, number and name, in the
+    official order: **RP** makes each bar the ranking points the team has banked (the biggest haul
+    runs the full width), and **OPR** makes it the team's OPR total against the strongest team there.
+    Every row is still a button into that team's page.
+  - The same panel's **Story** mode plots the ranking through the event: one line per team, the
+    qualification matches left to right, and the rank that match left it in top to bottom — so a
+    climb is a line going up. Every team is on the chart from the first match to the last, whether it
+    played or not, so nothing appears or vanishes part-way across; a dot marks the matches a team
+    actually took the field in (surrogates and playoffs stake nothing) and a `▲`/`▼` marks the matches
+    where the position moved, coloured for the highlighted teams only. Beside the chart, holding still
+    while it scrolls, is a rail of every team in the order it finished — logo, number and name on the
+    same row its line ends on, joined to the line by a short tick — and a row there opens that team.
+    The chart opens scrolled to its end, where every line runs out into its own row; scrolling back
+    into the event cuts the lines at the edge, so the ticks step aside rather than point at a team
+    mid-story. The columns widen to fill the panel, so on a full screen the lines spread out to meet
+    the names instead of stopping short of them. **All teams** draws the whole field faint behind the
+    ones being followed,
+    **Highlighted** shows just those, and hovering a line picks out the nearest team (the rail row
+    lights up with it); hovering the rail lights the line the same way. Hovering a dot says what
+    happened in that match
+    (`Q14 · 5 RP · 2 for the win + 3 bonus (swarm, pollinator 1, pollinator 2) · #4 → #1`). The rank is
+    computed from the published scores — ranking points per match, then average non-penalty points,
+    then team number — so where a source leaves out bonus points a team can sit a place off the
+    official table; that caveat travels with the chart.
+  - From **Predict** it draws the movement instead: today's ranking down the left with a logo, number
+    and name on each rung, the predicted finish down the right, and a curved arrow joining the two for
+    every team — arrows cross where teams swap places, and the right column labels the move (`▲3`,
+    `▼1`, `holds`). It runs on the same `predictRankings` numbers as the list beside it.
 - **Team page (right):** clicking any team in the ranking or the prediction swaps the detail panel for
   a synopsis of that team: logo, number and name, school, then its event rank, win–loss record,
   ranking points and OPR split, beside the robot photo (or the kitbot placeholder), then its season
@@ -231,7 +262,14 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   running estimate through this event — and both are readable: hover across either chart (or tab to it
   and use the arrow keys) to see the event name and date, or the match with its partners and
   opposition, plus that point's auto, teleop and total; click or tap to pin the bubble, which carries
-  an **Open event** / **Open match** button for the thing you are pointing at. Then every award the team won this season with its placement
+  an **Open event** / **Open match** button for the thing you are pointing at. A third card puts the
+  team in the field: **OPR at this event** bins every team's OPR total there into twelve bands (the
+  tallest is five teams, in the example of a 29-team qualifier), fills the team's own band in orange,
+  and drops a dashed marker with the team's value at its exact spot — so a long tail and a tight pack
+  look different at a glance. The legend carries the team's total and the field's range, and the line
+  underneath reads the standing out loud (**10th of 29 by OPR total — ahead of 19 teams**, or
+  **Highest OPR at this event** at the top). Hovering a band names its range and how many teams land in
+  it. Then every award the team won this season with its placement
   and event, and finally each of its matches here with a W/L mark, partner and opposition, the ranking
   points it earned and the score, and a click through to the match itself. Ranking points are two for a
   win and one for a tie; the season's bonus points are added per alliance when the source publishes
@@ -266,6 +304,21 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   the ranking and the prediction to just those teams — the tab counts follow the filter, those lists
   drop the orange accent since everything left is highlighted (the match view keeps it), and with
   nothing highlighted it leaves every list complete.
+- **Compare the highlighted teams:** the **Compare** button beside the chips swaps the detail panel for
+  one column per highlighted team — logo, number, name and rank across the top, then a row each for
+  event rank, ranking points, record, OPR total/auton/teleop, predicted rank (when matches are still
+  to be played), matches played, average and high score, and the average auton and teleop split. The
+  best number in each row turns orange, ties included, so two alliance candidates can be read against
+  each other without arithmetic — and the record row is judged by win percentage rather than by wins,
+  with a tie worth half a win, so 6–0 outranks 7–2. The pictures come first, in the same table and directly under each
+  column's header: a **Robot** row (the season's photo, or the kitbot placeholder), then **OPR by
+  event**, **OPR this event** and **OPR at this event** — the team page's three charts, each dropping
+  its own title because the row names it, with the caption, legend and hover tooltips intact — and the
+  numbers follow below a firmer rule. Columns are a fixed 208px, so two teams fit a narrow panel and more scroll sideways with
+  the label column pinned. Averages and the record come from matches that have actually been played
+  here; a projected match contributes nothing. Column headers open that team's page, and coming back
+  from it returns to the comparison. Teams crossed off on the alliance board are struck through here
+  too.
 - **Click a team to open it:** in the alliance cards on the right, clicking a team row opens that
   team's page in the detail panel (the same page the ranking and prediction open), where **+ Highlight**
   adds it to the list and **✓ Highlighted** takes it back out — so a team is inspected first and
@@ -335,9 +388,10 @@ Above 720px wide the chrome runs a notch tighter than the phone layout — short
 alliance cards, a 150px robot line-up — so the schedule list shows four matches instead of three.
 
 Both detail views fill whatever width the panel has rather than sitting in a 1080px column: the
-verdict and the two alliance cards spread across it, and on the team page the two OPR charts sit side
-by side with awards on the left and its matches on the right once the viewport passes 1100px (the
-six stat numbers become one row above 1440px).
+verdict and the two alliance cards spread across it, and on the team page the three OPR cards — the
+season, this event, and the field's OPR distribution — share a row, with awards on the left and its
+matches on the right once the viewport passes 1100px (the six stat numbers become one row above
+1440px).
 
 ### On a phone
 
@@ -704,7 +758,16 @@ How it behaves:
   was built with, so `scripts/package.mjs` ships the current code under the names in `LEGACY_BUNDLES`
   (and `LEGACY_STYLES` for the stylesheet). **That list has to grow with each deploy that changes the
   hash** — `index-FsUMZYnF.js` was the entry name from before the scouting tool, and until it joined
-  the list a stale page kept loading a build where `#/scouting` did not exist at all.
+  the list a stale page kept loading a build where `#/scouting` did not exist at all. The archive also
+  appends a `.htaccess` block that marks those alias names `no-cache`: they are rewritten under the
+  same name on every deploy, so a browser that cached one as `immutable` would otherwise keep running
+  that deploy's code for a year — which looks exactly like "the logos and robot photos stopped loading"
+  when the cached build predates the shared library.
+- **The data panel reports the image library.** The ⓘ beside the event name lists where the event and
+  the team images came from: `78 teams · 105 images` when the shared library arrived, `Empty` when the
+  site publishes none, or `Could not be loaded` when the request failed. The manifest is fetched up to
+  three times (on fresh stamped URLs, 0.4s then 0.8s apart) before it is given up on, and a failed
+  fetch is retried on the next page load rather than cached for the session.
 - **Redeploys are safe.** `package-site.cmd` leaves `shared-assets.json` out of the zip (the PHP page
   owns it on the server), and extracting a new build never deletes `media/`, `admin/data/` or
   `scouting/data/`. Pass `--with-assets` if you do want the committed copy shipped.
@@ -803,10 +866,12 @@ scout. Typing either form works; `#/scouting` on its own still opens the board o
   newest-first. On a phone the expanded row stays pinned to the left while the table scrolls.
   **Full team page →** jumps to the dashboard's real team page for the season OPR chart, world/regional
   rank and awards.
-- **Draft** turns the rows into an alliance-selection board: click a robot to cross it off (struck
-  through, greyed), click again to put it back, and **Clear** resets the board. The crossings are stored
-  per event in the same place as the dashboard's own selection board (`ftcdash.selection.v1.<season>.<code>`),
-  so the two stay in step. The button carries the count while anything is crossed off.
+- **Draft** turns the rows into an alliance-selection board: each row gains a box that crosses the
+  robot off (struck through, darkened, staying where it is in the sort), and pressing it again puts the
+  robot back. **Clear** resets the board. The row itself still opens the robot, so a crossing never costs
+  you the detail. The crossings are stored per event in the same place as the dashboard's own selection
+  board (`ftcdash.selection.v1.<season>.<code>`), so the two stay in step. The button carries the count
+  while anything is crossed off.
 
 The page uses the full window width rather than the config column, because it is one wide table.
 
@@ -939,12 +1004,14 @@ src/
                useSettings.ts, useAutoScroll.ts, useSeasonOprFallback.ts, useTeamOprHistory.ts,
                useTeamAwards.ts
   lib/         projection.ts (OPR math), seasonOpr.ts (season OPR series), oprSeries.ts (sparkline
-               series and OPR colours), predict.ts (predicted ranking and schedule difficulty),
+               series and OPR colours), rankingStory.ts (rank after each qualification match),
+               predict.ts (predicted ranking and schedule difficulty),
                selection.ts (alliance-selection board), awards.ts (team award labels and ordering),
                model.ts (match views), format.ts, events.ts, route.ts, teamSearch.ts (team matching),
                assets.ts (local asset store), image.ts (image handling), settings.ts, backup.ts
   components/  EventPicker, TeamSearch, MatchList, MatchDetail, AllianceCard, TeamList,
-               PredictRanking, TeamPage, HomePage, ConfigView, AdminView, SettingsMenu, Confetti
+               PredictRanking, TeamPage, TeamCharts, TeamCompare, OprDistribution, HomePage, ConfigView,
+               AdminView, SettingsMenu, Confetti
   types.ts     shared domain types
 public/        favicon.png, apple-touch-icon.png (served from the site root), shared-assets.json (the
                committed logo and robot library, used by static hosts), .htaccess (Apache caching and

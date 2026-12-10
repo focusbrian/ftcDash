@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,11 +38,51 @@ const LEGACY_BUNDLES = [
   'index-WEGDlOnr.js',
   'index-B8nyX3NE.js',
   'index-Dv8EGi-S.js',
+  'index-DCCUtOtG.js',
   'index-Cdtl0yWR.js',
+  'index-YIBJI0oN.js',
+  'index-gkfnEnM0.js',
+  'index-D8-OtSL3.js',
+  'index-DfQiB_tN.js',
+  'index-CnycU6Qb.js',
+  'index-D-2-berR.js',
+  'index-BkBO3ZUq.js',
+  'index-CUTizgFL.js',
+  'index-B4XMFx3n.js',
+  'index-D6unHC2o.js',
+  'index-k2zLuy53.js',
+  'index-DuQQdUBA.js',
+  'index-PLDyVrg1.js',
+  'index-s-bsUjGv.js',
+  'index-Dpdomg5u.js',
+  'index-CanecCch.js',
+  'index-BXYajeyW.js',
+  'index-DfTdUekK.js',
+  'index-DQcb07Zz.js',
 ];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
-const LEGACY_STYLES = ['index-DFPNDh6-.css', 'index-BkuaOjVe.css', 'index-CdmDJrsK.css', 'index-TTW_1riz.css'];
+const LEGACY_STYLES = [
+  'index-DFPNDh6-.css',
+  'index-BkuaOjVe.css',
+  'index-CdmDJrsK.css',
+  'index-BdP4e5Gh.css',
+  'index-BvdindNF.css',
+  'index-TTW_1riz.css',
+  'index-BwiReHQ-.css',
+  'index-CftyRxSN.css',
+  'index-CXgd5Jv1.css',
+  'index-Cbnxks_V.css',
+  'index-BJaABMAE.css',
+  'index-DMBDA8HH.css',
+  'index-lZT2gbVp.css',
+  'index-CHQOezQS.css',
+  'index-CJlZHOS9.css',
+  'index-ioi45Vzg.css',
+  'index-Dktx-Jsn.css',
+  'index-Dv9WV2jN.css',
+  'index-CTeVxshg.css',
+];
 
 function arg(name) {
   const hit = process.argv.find((value) => value.startsWith(`--${name}=`));
@@ -106,6 +154,34 @@ if (entryStyle && LEGACY_STYLES.length > 0) {
     copyFileSync(join(dist, 'assets', entryStyle), join(dist, 'assets', legacy));
     console.log(`Also shipped ${entryStyle} as ${legacy}, for the same stale pages.`);
   }
+}
+
+/**
+ * An alias is rewritten under the same name on every deploy, so it can never be cached: a browser
+ * (or proxy) holding the copy from an earlier deploy runs that deploy's code for a year, which is
+ * how a page ends up without the shared logo and robot library even though the files are there.
+ * `.htaccess` caches everything in assets/ as immutable; this block overrides that for the aliases.
+ */
+const aliasNames = [...LEGACY_BUNDLES, ...LEGACY_STYLES];
+const htaccess = join(dist, '.htaccess');
+if (aliasNames.length > 0 && existsSync(htaccess)) {
+  const pattern = aliasNames.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  appendFileSync(
+    htaccess,
+    [
+      '',
+      '# Written by scripts/package.mjs: the bundles above are also shipped under older names, and',
+      '# those names are reused by every deploy, so they must never be served from a cache.',
+      '<IfModule mod_headers.c>',
+      `  <FilesMatch "^(${pattern})$">`,
+      '    Header set Cache-Control "no-cache"',
+      '    Header set X-Accel-Expires "0"',
+      '  </FilesMatch>',
+      '</IfModule>',
+      '',
+    ].join('\n'),
+  );
+  console.log(`Marked ${aliasNames.length} legacy asset names as no-cache in .htaccess.`);
 }
 
 rmSync(out, { force: true });

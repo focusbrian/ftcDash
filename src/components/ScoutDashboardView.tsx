@@ -242,7 +242,7 @@ export function ScoutDashboardView({
               type="button"
               className={draft ? 'scout__mode scout__mode--on' : 'scout__mode'}
               aria-pressed={draft}
-              title="Click rows to cross teams off while picking alliances"
+              title="Alliance selection: the box on each row crosses a team off as it is taken"
               onClick={() => setDraft((on) => !on)}
             >
               Draft{drafted.length > 0 ? ` · ${drafted.length}` : ''}
@@ -256,7 +256,7 @@ export function ScoutDashboardView({
           <p className="config__hint scout__count">
             {loading
               ? 'Loading…'
-              : `${sorted.length} teams · ${reports.length} report${reports.length === 1 ? '' : 's'} · ${summaries.size} team${summaries.size === 1 ? '' : 's'} scouted${draft ? ' · click a row to draft it' : ''}`}
+              : `${sorted.length} teams · ${reports.length} report${reports.length === 1 ? '' : 's'} · ${summaries.size} team${summaries.size === 1 ? '' : 's'} scouted${draft ? ' · tick the box to cross a team off' : ''}`}
           </p>
         </section>
 
@@ -312,27 +312,45 @@ export function ScoutDashboardView({
                   const logo = assets[String(team.teamNumber)]?.logo;
                   const open = selected === team.teamNumber;
                   const picked = drafted.includes(team.teamNumber);
-                  // In draft mode the row is a checkbox; otherwise it opens the robot.
-                  const activate = () => (draft ? toggleDrafted(team.teamNumber) : setSelected(open ? null : team.teamNumber));
+                  // The row opens the robot either way; the box beside it is the draft toggle.
+                  const activate = () => setSelected(open ? null : team.teamNumber);
                   return (
                     <Fragment key={team.teamNumber}>
                       <tr
                         className={[
                           'scout__row',
-                          open && !draft ? 'scout__row--open' : '',
-                          picked ? 'scout__row--drafted' : '',
+                          open ? 'scout__row--open' : '',
+                          picked && draft ? 'scout__row--drafted' : '',
                         ]
                           .filter(Boolean)
                           .join(' ')}
                         onClick={activate}
                       >
-                        <th scope="row" className="scout__team">
+                        <th scope="row" className={draft ? 'scout__team scout__team--draft' : 'scout__team'}>
+                          {draft ? (
+                            <button
+                              type="button"
+                              className={picked ? 'scout__pick scout__pick--on' : 'scout__pick'}
+                              aria-pressed={picked}
+                              aria-label={
+                                picked
+                                  ? `Put ${team.teamNumber} back in the pool`
+                                  : `Cross ${team.teamNumber} off as taken`
+                              }
+                              title={picked ? 'Put back in the pool' : 'Cross off as taken'}
+                              onClick={(clickEvent) => {
+                                clickEvent.stopPropagation();
+                                toggleDrafted(team.teamNumber);
+                              }}
+                            >
+                              {picked ? '\u2715' : null}
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             className="scout__open"
-                            aria-pressed={draft ? picked : undefined}
-                            aria-expanded={draft ? undefined : open}
-                            aria-label={draft ? `${picked ? 'Un-draft' : 'Draft'} ${team.teamNumber}` : `Open ${team.teamNumber}`}
+                            aria-expanded={open}
+                            aria-label={`Open ${team.teamNumber}`}
                             onClick={(clickEvent) => {
                               clickEvent.stopPropagation();
                               activate();
@@ -374,7 +392,7 @@ export function ScoutDashboardView({
                           {hasNotes ? <span className="scout__note-dot" title="has notes" /> : null}
                         </td>
                       </tr>
-                      {open && !draft && event ? (
+                      {open && event ? (
                         <tr className="scout__detail">
                           <td colSpan={6 + columns.length}>
                             <TeamDetail

@@ -26,6 +26,9 @@
   --blue: #5d93d4;
   --blue-soft: rgba(93, 147, 212, 0.14);
   --warn: #ffc861;
+  /* The movement chart's climbs and falls, the same red the rest of the app uses for a loss. */
+  --chart-up: #4ec97e;
+  --chart-down: #df5f6b;
   --radius: 12px;
   --radius-sm: 5px;
   --font: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -953,6 +956,37 @@ select {
   color: var(--text);
 }
 
+/* The chart button sits beside Draft: a glyph, so it takes no room from the switch. */
+.teams__chart {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.teams__chart:hover {
+  background: var(--bg-raised-2);
+  color: var(--text);
+}
+
+.teams__chart--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.teams__chart svg {
+  display: block;
+}
+
 .teams__pool {
   display: flex;
   align-items: baseline;
@@ -977,17 +1011,61 @@ select {
   text-decoration: underline;
 }
 
-.teams__row--drafted {
-  opacity: 0.55;
-}
-
+/* Crossing a team off during alliance selection: it stays where it is in the ranking, darkened and
+   struck through, with the box beside it as the way back. */
 .teams__row--drafted .teamrow__num,
 .teams__row--drafted .teamrow__name {
   text-decoration: line-through;
+  color: var(--text-dim);
+}
+
+.teams__row--drafted .teamrow,
+.teams__row--drafted .teamrow__opr,
+.teams__row--drafted .teamrow__detail {
+  opacity: 0.45;
 }
 
 .teams__row--drafted .teamrow__rank {
   color: var(--text-faint);
+}
+
+/* A row is a link to the team and this box is its draft toggle, so a tap can do either. */
+.teams__row--selecting {
+  display: flex;
+  align-items: center;
+}
+
+.teamrow__pick {
+  flex: none;
+  margin-left: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.teamrow__pick:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.teamrow__pick--on {
+  border-color: var(--line-strong);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-faint);
+}
+
+.teams__row--selecting .teamrow {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .teams__list {
@@ -1015,6 +1093,17 @@ select {
 .teams__row--on {
   border-color: var(--accent-line);
   background: linear-gradient(92deg, rgba(255, 98, 0, 0.13), var(--bg-raised) 62%);
+}
+
+/* Its own band, so a crossed-off team sits back in place rather than moving out of the ranking. */
+.teams__row--drafted {
+  background: rgba(0, 0, 0, 0.34);
+  border-color: var(--line);
+}
+
+.teams__row--drafted:hover {
+  border-color: var(--line-strong);
+  background: rgba(0, 0, 0, 0.24);
 }
 
 .teamrow {
@@ -1565,6 +1654,32 @@ select {
   color: var(--accent-strong);
 }
 
+/* Opens the compare view; sits with the chips because that is where the highlighted teams are. */
+.teamsearch__compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.teamsearch__compare:hover {
+  background: var(--bg-raised-2);
+  color: var(--text);
+}
+
+.teamsearch__compare--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 /* ---------- switch, as used in the settings panel ---------- */
 
 .switch {
@@ -1761,6 +1876,11 @@ select {
   margin-top: 10px;
   padding-top: 9px;
   border-top: 1px solid var(--line);
+}
+
+/* Compact charts inside a comparison row: the caption stays, the title is the row's. */
+.spark__head.spark__head--compact {
+  justify-content: flex-end;
 }
 
 .spark__head {
@@ -2919,6 +3039,21 @@ select {
   color: var(--text-dim);
 }
 
+/* The link out to the link builder stays orange once it has been opened: a link that turns purple
+   after the first visit reads as broken on a page that is otherwise grey and orange. */
+.home__link,
+.home__link:link,
+.home__link:visited {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.home__link:hover,
+.home__link:focus-visible {
+  color: var(--accent-strong);
+}
+
 .home__cta {
   display: flex;
   flex-wrap: wrap;
@@ -3393,6 +3528,45 @@ select {
   padding: 0 !important;
 }
 
+/* In draft mode the team cell holds the cross-off box beside the row's own button. */
+.scout__team--draft {
+  display: flex;
+  align-items: center;
+}
+
+.scout__team--draft .scout__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.scout__pick {
+  flex: none;
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised-2);
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.scout__pick:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.scout__pick--on {
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-faint);
+}
+
 /* The team cell is the row's real button: logo, number and name, no chrome of its own. */
 .scout__open {
   display: flex;
@@ -3785,7 +3959,829 @@ select {
   }
 }
 
+/* ---------- charts panel (right pane) ---------- */
+
+.charts {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.charts__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.charts__head > div:first-child {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.charts__head h2 {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow-wrap: break-word;
+}
+
+.charts__hint {
+  margin: 5px 0 0;
+  max-width: 56ch;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.charts__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.charts__switch {
+  width: 132px;
+}
+
+.charts__legend {
+  display: flex;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.charts__legend-up {
+  color: var(--chart-up);
+}
+
+.charts__legend-down {
+  color: var(--chart-down);
+}
+
+/* ---------- Ranking story, match by match ---------- */
+
+.story__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.story__legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* The chart scrolls sideways on its own; the rail of names beside it stays put, so a line can be
+   traced back to a team however far the event has been scrolled. They sit flush together: the line
+   runs to the edge of the chart and a tick on the row carries it into the logo. */
+.story__wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
+
+.story__scroll {
+  overflow-x: auto;
+  flex: 1 1 0px;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+
+.story__chart {
+  display: block;
+  /* Columns widen to fill the panel; when there are so few matches that they would stretch too far,
+     the chart keeps its width and sits against the rail rather than drifting away from it. */
+  margin-left: auto;
+}
+
+.story__rail {
+  flex: 0 0 172px;
+  width: 172px;
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* One row per rank, the same 15px the chart gives a rank, so a row sits on the line it names. */
+.story__rail-row {
+  height: 15px;
+}
+
+.story__rail-open {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 15px;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The tail of the line, picked up where it leaves the chart and carried to the logo. It only shows
+   while the chart is scrolled to its end, where every line really does come out at its own row. */
+.story__rail-open::before {
+  content: '';
+  flex: 0 0 8px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  opacity: 0;
+}
+
+.story__wrap--ended .story__rail-open::before {
+  opacity: 1;
+}
+
+.story__rail-row--on .story__rail-open {
+  color: var(--accent-strong);
+}
+
+.story__rail-row--on .story__rail-open::before {
+  background: var(--accent);
+}
+
+.story__rail-row--quiet .story__rail-open {
+  opacity: 0.35;
+}
+
+.story__rail-row--drafted .story__rail-name {
+  text-decoration: line-through;
+}
+
+.story__rail-row--drafted .story__rail-open {
+  opacity: 0.55;
+}
+
+.story__rail-row--following .story__rail-open {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent-strong);
+}
+
+.story__rail-row--following .story__rail-open::before {
+  background: var(--accent-strong);
+}
+
+.story__rail .charts__logo {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  flex: 0 0 11px;
+}
+
+.story__rail-number {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.story__rail-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 9px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.story__rail-foot {
+  height: 24px;
+}
+
+.story__grid {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.story__rank {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.story__path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.15);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.story__line--on .story__path {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.story__line--drafted .story__path {
+  stroke-dasharray: 2 2;
+  opacity: 0.45;
+}
+
+/* Following a line by hovering it: the rest of the field steps back so one team reads on its own. */
+.story__chart--following .story__line:not(.story__line--following) {
+  opacity: 0.16;
+}
+
+.story__chart--following .story__line:not(.story__line--following) .story__path {
+  stroke-width: 0.8;
+}
+
+.story__line--following .story__path {
+  stroke: var(--accent-strong);
+  stroke-width: 2.4;
+}
+
+.story__line--following .story__dot {
+  fill: var(--accent-strong);
+}
+
+.story__line--following .story__label {
+  fill: var(--accent-strong);
+  font-size: 10px;
+}
+
+.story__dot {
+  fill: rgba(255, 255, 255, 0.32);
+}
+
+.story__line--on .story__dot {
+  fill: var(--accent);
+}
+
+.story__arrow {
+  stroke: none;
+}
+
+.story__arrow--up {
+  fill: var(--chart-up);
+}
+
+.story__arrow--down {
+  fill: var(--chart-down);
+}
+
+.story__label {
+  fill: var(--accent-strong);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.story__axis {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+.charts__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.charts__row {
+  display: grid;
+  grid-template-columns: 2.6rem 22px minmax(0, 15rem) minmax(60px, 1fr) 4.2rem;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.charts__row:hover {
+  background: var(--bg-raised-2);
+}
+
+.charts__row--on {
+  border-color: var(--accent-line);
+  background: rgba(255, 98, 0, 0.08);
+}
+
+.charts__pos {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-strong);
+}
+
+.charts__logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.charts__logo--placeholder {
+  background: #ffffff;
+  padding: 1px;
+  opacity: 0.8;
+}
+
+.charts__id {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.charts__num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.charts__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.charts__bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.charts__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 98, 0, 0.55), var(--accent));
+}
+
+.charts__value {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A team crossed off on the alliance board reads the same here as in the list beside it. */
+.charts__row--drafted .charts__num,
+.charts__row--drafted .charts__name {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+.charts__row--drafted .charts__bar {
+  opacity: 0.35;
+}
+
+.charts__row--drafted .charts__value,
+.charts__row--drafted .charts__pos {
+  color: var(--text-faint);
+}
+
+.charts__row--drafted .charts__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.move__team--drafted .charts__num,
+.move__team--drafted .charts__name {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+.move__team--drafted .charts__pos,
+.move__team--drafted .move__delta {
+  color: var(--text-faint);
+}
+
+.move__team--drafted .charts__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
+/* Current position on the left, predicted on the right, arrows joining badge to badge. */
+.move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  align-items: start;
+  overflow: hidden;
+}
+
+.move__col {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move__row {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The badges hug the arrows, so every line starts and ends on a badge edge. */
+.move__col--left .move__row {
+  justify-content: flex-end;
+}
+
+.move__col--right .move__row {
+  justify-content: flex-start;
+}
+
+.move__arrows {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  overflow: visible;
+}
+
+/* Equal width on both sides: one badge per team, whatever its name is. */
+.move__team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  max-width: 244px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+/* The badge has room for a bigger logo than a table row does. */
+.move__team .charts__logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.move__team:hover {
+  border-color: var(--accent-line);
+  background: var(--bg-raised-2);
+}
+
+.move__team--on {
+  border-color: var(--accent);
+  background: rgba(255, 98, 0, 0.12);
+}
+
+.move__delta {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.move__delta--up {
+  color: var(--chart-up);
+}
+
+.move__delta--down {
+  color: var(--chart-down);
+}
+
+/* ---------- OPR distribution on the team page ---------- */
+
+.oprdist {
+  min-width: 0;
+}
+
+.oprdist__plot {
+  position: relative;
+  height: 96px;
+  margin: 10px 0 8px;
+  padding-top: 18px;
+}
+
+/* One bar per OPR band, so the shape of the field reads before any number does. */
+.oprdist__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.oprdist__bar {
+  flex: 1 1 0;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.oprdist__bar--empty {
+  min-height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* The band this team falls in, in the same gold the OPR total uses. */
+.oprdist__bar--on {
+  background: var(--accent);
+}
+
+/* Brighter than the accent rule: the marker usually crosses the highlighted bar, where orange on
+   orange would disappear. */
+.oprdist__marker {
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed rgba(255, 255, 255, 0.7);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.oprdist__swatch--team {
+  background: var(--accent);
+}
+
+.oprdist__swatch--field {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.oprdist__flag {
+  position: absolute;
+  top: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #12140f;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- Compare view ---------- */
+
+.compare {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+/* The robot, its OPR trend and its place in the field come first, in the same grid as the numbers,
+   so a robot sits above its own column. Wider cells give the charts room; the table scrolls. */
+.compare__row--visual th,
+.compare__row--visual td {
+  vertical-align: top;
+}
+
+.compare__row--visual:not(.compare__row--first) th,
+.compare__row--visual:not(.compare__row--first) td {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* A firmer rule where the numbers begin. */
+.compare__row--last th,
+.compare__row--last td {
+  border-bottom: 1px solid var(--line);
+}
+
+.compare__cell--chart {
+  font-family: inherit;
+  white-space: normal;
+  min-width: 200px;
+}
+
+/* The charts drop their own card chrome inside the table: the row label names them. */
+.compare__cell--chart .spark {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Cells are narrower than a card, so the legend and the aside have to wrap instead of running out. */
+.compare__cell--chart .spark__legend {
+  flex-wrap: wrap;
+}
+
+.compare__cell--chart .spark__note {
+  white-space: normal;
+}
+
+.compare__robot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.compare__robot-img {
+  height: 104px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.compare__robot-img--placeholder {
+  opacity: 0.3;
+}
+
+.compare__robot figcaption {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+}
+
+/* Many highlighted teams are wider than the panel; the label column stays put while the rest scrolls. */
+.compare__scroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.compare__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  /* Fixed so a chart cell keeps a readable width instead of stretching the whole table. */
+  table-layout: fixed;
+}
+
+.compare__col-label {
+  width: 104px;
+}
+
+.compare__col-team {
+  width: 208px;
+}
+
+.compare__table th,
+.compare__table td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.compare__table tbody tr:last-child th,
+.compare__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.compare__table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.compare__corner,
+.compare__label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-panel);
+  white-space: nowrap;
+}
+
+.compare__corner {
+  vertical-align: bottom;
+}
+
+.compare__corner-label,
+.compare__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.compare__label {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 11px;
+}
+
+.compare__head {
+  vertical-align: bottom;
+  min-width: 200px;
+}
+
+.compare__team {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compare__logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.compare__logo--placeholder {
+  background: #ffffff;
+  padding: 2px;
+  opacity: 0.8;
+}
+
+.compare__num {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare__name {
+  max-width: 132px;
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare__team:hover .compare__name {
+  color: var(--text);
+}
+
+.compare__rank {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* A team crossed off the alliance board reads as done here too. */
+.compare__team--drafted {
+  opacity: 0.42;
+}
+
+.compare__team--drafted .compare__name {
+  text-decoration: line-through;
+}
+
+.compare__team--drafted .compare__logo {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.compare__cell {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.compare__cell--best {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.compare__note {
+  margin: 0;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
 /* ---------- responsive ---------- */
+
+
 
 @media (max-width: 900px) {
   .workspace {
@@ -4391,12 +5387,69 @@ select {
   font-weight: 600;
 }
 
+/* A win gets the accent edge; a placing that is not the win is dimmed and loses it. */
+.team-page__award--first {
+  border-color: var(--accent-line);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.team-page__award--runnerUp {
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.team-page__award--runnerUp .team-page__award-name {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
 .team-page__award-name em {
   font-style: normal;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--accent);
+}
+
+/* The placing is a badge, with the trophy the championship marker uses, coloured by the place. */
+.team-page__award-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  text-transform: uppercase;
+}
+
+.team-page__award-place svg {
+  display: block;
+}
+
+.team-page__award-place--gold {
+  color: var(--warn);
+  background: rgba(255, 200, 97, 0.14);
+  border-color: rgba(255, 200, 97, 0.45);
+}
+
+.team-page__award-place--silver {
+  color: #cfd8e0;
+  background: rgba(207, 216, 224, 0.12);
+  border-color: rgba(207, 216, 224, 0.4);
+}
+
+.team-page__award-place--bronze {
+  color: #d79a5b;
+  background: rgba(215, 154, 91, 0.14);
+  border-color: rgba(215, 154, 91, 0.42);
+}
+
+.team-page__award-place--plain {
+  color: var(--text-faint);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line-strong);
+}
+
+.team-page__award-division {
+  color: var(--text-faint);
 }
 
 .team-page__award-event {

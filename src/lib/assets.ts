@@ -160,6 +160,20 @@ export function teamsWithAssets(store: AssetStore): number[] {
     .sort((a, b) => a - b);
 }
 
+/** How many teams and images a library holds, for the panel that reports where images come from. */
+export function countAssets(store: AssetStore): { teams: number; images: number } {
+  let teams = 0;
+  let images = 0;
+  for (const asset of Object.values(store)) {
+    const robots = Object.keys(asset.robots ?? {}).length;
+    const total = robots + (asset.robot ? 1 : 0) + (asset.logo ? 1 : 0);
+    if (total === 0) continue;
+    teams += 1;
+    images += total;
+  }
+  return { teams, images };
+}
+
 /**
  * Layers one store over another, asset by asset: anything the visitor saved in this browser wins,
  * and the shipped library fills in the rest. A team can take its logo from one and its robot from

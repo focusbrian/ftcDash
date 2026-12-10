@@ -15,7 +15,9 @@ import { PredictRanking } from './components/PredictRanking';
 import { ScoutDashboardView } from './components/ScoutDashboardView';
 import { ScoringView } from './components/ScoringView';
 import { SettingsMenu } from './components/SettingsMenu';
-import { FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
+import { CompareIcon, FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
+import { TeamMovementChart, TeamRankChart } from './components/TeamCharts';
+import { TeamCompare } from './components/TeamCompare';
 import { TeamList } from './components/TeamList';
 import { TeamPage } from './components/TeamPage';
 import { TeamSearch } from './components/TeamSearch';
@@ -26,7 +28,7 @@ import { useAutoScroll } from './hooks/useAutoScroll';
 import { useSettings } from './hooks/useSettings';
 import { useSharedAssets } from './hooks/useSharedAssets';
 import { useTeamAssets } from './hooks/useTeamAssets';
-import { overlayAssets } from './lib/assets';
+import { countAssets, overlayAssets } from './lib/assets';
 import { pickDefaultEvent, scheduleTiming } from './lib/events';
 import { backLinkFrom } from './lib/backLink';
 import { latestPlayedMatchId } from './api/normalize';
@@ -65,6 +67,19 @@ export default function App() {
   const [scoreStats, setScoreStats] = useState(initialRoute.stats ?? false);
   const [pane, setPane] = useState<Pane>(initialRoute.matchId !== null ? 'match' : 'schedule');
   const [leftView, setLeftView] = useState<LeftView>('matches');
+  /** The right pane shows the charts instead of the match detail while this is on. */
+  const [chartsOpen, setChartsOpen] = useState(false);
+  /** The right pane shows every highlighted team side by side while this is on. */
+  const [compareOpen, setCompareOpen] = useState(false);
+  /** The charts and the compare view share the right pane, so opening either closes the other. */
+  const toggleCharts = useCallback(() => {
+    setChartsOpen((on) => !on);
+    setCompareOpen(false);
+  }, []);
+  const toggleCompare = useCallback(() => {
+    setCompareOpen((open) => !open);
+    setChartsOpen(false);
+  }, []);
   const [highlightTeams, setHighlightTeams] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [draftedTeams, setDraftedTeams] = useState<number[]>([]);
@@ -101,6 +116,16 @@ export default function App() {
     () => overlayAssets(sharedAssets.assets, assets),
     [sharedAssets.assets, assets],
   );
+  // Said in the data panel so a library that never arrived is not mistaken for teams without logos.
+  const imageLibrarySummary = useMemo(() => {
+    if (sharedAssets.status === 'loading') return 'Loading…';
+    if (sharedAssets.status === 'failed') {
+      return 'Could not be loaded — logos and robot photos fall back to the FIRST logo and kitbot';
+    }
+    const { teams, images } = countAssets(sharedAssets.assets);
+    if (teams === 0) return 'Empty — no logos or robot photos published for this site';
+    return `${teams} team${teams === 1 ? '' : 's'} · ${images} image${images === 1 ? '' : 's'}`;
+  }, [sharedAssets]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const scheduleListRef = useRef<HTMLDivElement | null>(null);
 
@@ -207,6 +232,21 @@ export default function App() {
   }, [views, highlightSet, hasHighlightedTeam]);
 
   const rankedTeams = useMemo(() => rankTeams(strengths.values()), [strengths]);
+
+  /**
+   * The highlighted teams, in the order they were highlighted, limited to those the event knows.
+   * `missing` counts the rest so the compare view can say why they are not in it.
+   */
+  const compareTeams = useMemo(() => {
+    const found: TeamStrength[] = [];
+    let missing = 0;
+    for (const teamNumber of highlightTeams) {
+      const team = strengths.get(teamNumber);
+      if (team) found.push(team);
+      else missing += 1;
+    }
+    return { teams: found, missing };
+  }, [highlightTeams, strengths]);
 
   // Event-wide records, so a filtered list still stars the true high scores.
   const records = useMemo(() => eventRecords(views), [views]);
@@ -336,6 +376,11 @@ export default function App() {
     },
     [handleSelectEvent],
   );
+
+  // Crossing out every highlighted team leaves nothing to compare, so the view steps aside.
+  useEffect(() => {
+    if (compareOpen && highlightTeams.length === 0) setCompareOpen(false);
+  }, [compareOpen, highlightTeams.length]);
 
   const handleAddTeam = useCallback((teamNumber: number) => {
     setHighlightTeams((current) =>
@@ -618,6 +663,8 @@ export default function App() {
                   eventSource={eventSource}
                   eventListSource={eventsSource}
                   oprFailures={seasonOpr.failed}
+                  imageLibrary={imageLibrarySummary}
+                  imageLibraryFailed={sharedAssets.status === 'failed'}
                   mode={settings.apiSource}
                   eventDetail={
                     event
@@ -648,6 +695,20 @@ export default function App() {
                   onClear={handleClearTeams}
                   statusExtra={
                     <>
+                      <button
+                        type="button"
+                        className={
+                          compareOpen
+                            ? 'teamsearch__compare teamsearch__compare--on'
+                            : 'teamsearch__compare'
+                        }
+                        aria-pressed={compareOpen}
+                        title="Compare the highlighted teams side by side"
+                        onClick={toggleCompare}
+                      >
+                        <CompareIcon />
+                        Compare
+                      </button>
                       <button
                         type="button"
                         className={
@@ -741,6 +802,8 @@ export default function App() {
                     draftedTeams={draftedTeams}
                     onToggleDrafted={toggleDrafted}
                     onClearDrafted={clearDrafted}
+                    chartsOpen={chartsOpen}
+                    onToggleCharts={toggleCharts}
                   />
                 )
               ) : null}
@@ -759,6 +822,8 @@ export default function App() {
                     highlightTeams={accentTeams}
                     assets={effectiveAssets}
                     onOpenTeam={openTeam}
+                    chartsOpen={chartsOpen}
+                    onToggleCharts={toggleCharts}
                   />
                 )
               ) : null}
@@ -813,6 +878,42 @@ export default function App() {
                   <p className="empty">This team is not in the selected event.</p>
                 </header>
               </div>
+            ) : compareOpen && event ? (
+              <TeamCompare
+                teams={compareTeams.teams}
+                event={event}
+                views={views}
+                assets={effectiveAssets}
+                missing={compareTeams.missing}
+                draftedTeams={draftedTeams}
+                drafting={selectionMode}
+                onOpenTeam={openTeam}
+                onClose={() => setCompareOpen(false)}
+              />
+            ) : chartsOpen && event && leftView === 'predict' ? (
+              <TeamMovementChart
+                teams={rankedTeams}
+                views={views}
+                assets={effectiveAssets}
+                highlightTeams={accentTeams}
+                filterTo={hidingOthers ? highlightSet : null}
+                draftedTeams={draftedTeams}
+                drafting={selectionMode}
+                onOpenTeam={openTeam}
+                onClose={() => setChartsOpen(false)}
+              />
+            ) : chartsOpen && event && leftView === 'ranking' ? (
+              <TeamRankChart
+                teams={visibleTeams}
+                allTeams={rankedTeams}
+                views={views}
+                assets={effectiveAssets}
+                highlightTeams={accentTeams}
+                draftedTeams={draftedTeams}
+                drafting={selectionMode}
+                onOpenTeam={openTeam}
+                onClose={() => setChartsOpen(false)}
+              />
             ) : (
               <MatchDetail
                 view={selectedView}

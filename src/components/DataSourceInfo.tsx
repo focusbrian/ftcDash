@@ -9,6 +9,10 @@ interface Props {
   eventListSource: string | null;
   /** Teams whose prior-event OPR could not be loaded. */
   oprFailures: number;
+  /** How the shared logo and robot library resolved, or null before the first answer. */
+  imageLibrary: string | null;
+  /** True when the shared library never arrived, which leaves every logo on its placeholder. */
+  imageLibraryFailed: boolean;
   mode: ApiSource;
   /** The event's code, dates and place, shown as the panel's footer. */
   eventDetail: string | null;
@@ -18,7 +22,15 @@ interface Props {
  * The provenance that used to sit as text under the event name: which provider answered, how fresh
  * the cache is, and whether anything failed. Kept behind an icon so the schedule column stays clean.
  */
-export function DataSourceInfo({ eventSource, eventListSource, oprFailures, mode, eventDetail }: Props) {
+export function DataSourceInfo({
+  eventSource,
+  eventListSource,
+  oprFailures,
+  imageLibrary,
+  imageLibraryFailed,
+  mode,
+  eventDetail,
+}: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -42,7 +54,10 @@ export function DataSourceInfo({ eventSource, eventListSource, oprFailures, mode
   }, [open]);
 
   // A stale cache or a failed lookup is worth noticing without opening the panel.
-  const attention = oprFailures > 0 || [eventSource, eventListSource].some((source) => source?.includes('stale'));
+  const attention =
+    oprFailures > 0 ||
+    imageLibraryFailed ||
+    [eventSource, eventListSource].some((source) => source?.includes('stale'));
 
   return (
     <div className="settings-wrap" ref={wrapRef}>
@@ -79,6 +94,10 @@ export function DataSourceInfo({ eventSource, eventListSource, oprFailures, mode
                   ? `Could not be loaded for ${oprFailures} team${oprFailures === 1 ? '' : 's'}`
                   : 'Complete'}
               </dd>
+            </div>
+            <div>
+              <dt>Team images</dt>
+              <dd>{imageLibrary ?? 'Not loaded yet'}</dd>
             </div>
           </dl>
           {eventDetail ? <p className="schedule__info-event">{eventDetail}</p> : null}

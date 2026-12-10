@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countAssets,
   overlayAssets,
   parseAssetStore,
   robotForSeason,
@@ -159,6 +160,26 @@ describe('overlayAssets', () => {
   it('adds teams that only one side knows about', () => {
     const merged = overlayAssets({ 1: { logo: LOGO } }, { 2: { logo: LOGO } });
     expect(teamsWithAssets(merged)).toEqual([1, 2]);
+  });
+});
+
+describe('countAssets', () => {
+  it('counts teams with an image and every logo and robot photo in the library', () => {
+    expect(
+      countAssets({
+        10136: { logo: 'media/a.png', robots: { 2026: 'media/b.png', 2025: 'media/c.png' } },
+        5237: { logo: 'media/d.png' },
+        9999: {},
+      }),
+    ).toEqual({ teams: 2, images: 4 });
+  });
+
+  it('is all zeroes for an empty library', () => {
+    expect(countAssets({})).toEqual({ teams: 0, images: 0 });
+  });
+
+  it('counts a legacy season-less robot photo once', () => {
+    expect(countAssets({ 4: { robot: 'media/robot.png' } })).toEqual({ teams: 1, images: 1 });
   });
 });
 
