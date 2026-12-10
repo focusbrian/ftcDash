@@ -825,6 +825,92 @@ Anyone with the URL can add a report — the tool is unlinked, not authenticated
 event, put `/scouting/` behind cPanel's directory privacy (or an `.htaccess`) and leave `reports.php`
 readable.
 
+The scorer's origin knob is the same one, and `VITE_PHP_ORIGIN` is the name to use now;
+`VITE_SCOUTING_ORIGIN` is still read so an older build keeps working.
+
+## Live scorer (`#/score`)
+
+A quick field scoreboard for the 2026 game, built for two phones and a projector. Type `#/score` (it is
+unlinked, like the scouting board) and **Start a match** to get a room code; the board then carries the
+two links to hand out, **red** and **blue**:
+
+| Route | What it is |
+| --- | --- |
+| `#/score` | Start a room, or open one by its code. |
+| `#/score/<room>` | The board: both totals with their breakdowns, the match label, the two scorer links, **New match**, and **Past matches** (tap one for its breakdown). |
+| `#/score/<room>/stats` | The room's sharable numbers: every match, the highest scores, the most tips, and each team's line. |
+| `#/score/<room>/red`, `…/blue` | One alliance's scorer: a tap per scoring action, with **−**, **Undo** and **Clear**. |
+
+Both pages scroll, so a scorer's whole button list is reachable on a phone held sideways or a short
+projector window.
+
+The buttons are the game's own scoring, at the values FIRST publishes: **LEAVE 3**, **PARK 5**, a
+**HIVE TIP 20**, pollen/nectar **2 in the HIVE**, **1 in a GARDEN**, **2 in an owned FLOWER**, FLOWER
+**ownership 5**, and fouls — **major 20**, **minor 5** — which are credited to the *other* alliance. The
+board's total is therefore each alliance's own scoring plus the fouls the other side committed, and a
+dense breakdown under each total says what the counts were, one line per period with the short names
+(`Driver  Tip 9 · Hive 2 · Garden 4 · Flower 3 · Own 1`), so a disputed score is settled without asking
+the scorer. The values live in
+`src/lib/scoring.ts`, which the scorers and the board both score with.
+
+Each scorer page also takes that alliance's **two team numbers**: type them and press **Set teams** (or
+Enter), so a half-typed number never reaches the board. They travel with the half, the logo from the
+shared asset library shows beside each one on the scorer and under the total on the board
+(`7045 · 10136`), and nothing else has to be typed on the board. **New match** asks first, then files the
+match on the board into **Past matches** — label, both pairs of teams with their logos in their
+alliance's colour, both totals with a caret on the one that won, and the time it ended — and starts an
+empty one; a room remembers the last
+40, newest first. A match nobody scored is not filed. Matches are named after their number, counting up
+**Match 1**, **Match 2**, … (the board's label box renames one if the event uses Q-numbers), and the count
+survives a refresh because it lives in the room. Each past match has a **×** that asks before removing
+just that row; the live score is never touched by either dialog. A past match is also a button: tapping it
+opens a dialog with that match's breakdown for both alliances, side by side — the same count rows as the
+live totals, plus each side's total and teams.
+
+**Show QR codes** in the board's footer puts a QR code for each scorer beside its link, so a phone is
+pointed at the board rather than typed into; **Hide QR codes** folds them away again for the projector.
+The board's **← Back** returns to the room list (`#/score`), where another code is started or opened, and
+`#/score` is reached from **Live scorer** on the splash page.
+
+**Room stats →**, under the past matches, opens `#/score/<room>/stats`: one page to send to anyone
+following the room. It lists every match with both alliances, their scores and hive tips — the winning
+score carries a caret and the losing one fades back, and tapping a match opens the same breakdown dialog
+the board shows, where a finished match rains confetti over the winning alliance; the highest
+single-alliance scores; the most tips
+in a match; and a line per team — matches, win % with its record, OPR, average points, best, tips and
+tips per match, sortable by any column (the match still on the board is listed too, marked **live**, but
+it cannot decide a win or move an OPR until it is filed). OPR is a least-squares fit of the room's
+finished alliance scores, the same answer FTC Scout publishes, so a young room splits a score evenly
+between its robots until the schedule separates them. **Copy link** puts the address on the clipboard.
+
+A scorer owns its own half: each change replaces that alliance's counts and never touches the other
+side's, so the two phones cannot overwrite each other. Taps are pushed to the room ~350 ms after they
+stop, retried every 2.5 s while the network is down, and kept in this browser's `localStorage` as well,
+so a refresh or a dead connection does not lose the match; the last unsent tap is sent with `keepalive`
+when the page closes. The board polls the room about once a second while the tab is in front and stops
+while it is hidden. Each write says which match it belongs to (`since`, the room's `resetAt` when the
+page read it): if the board has started the next match in the meantime the server answers **409** with
+the room, and the scorer adopts the fresh half with "the board started a new match" rather than writing
+the finished match back onto it.
+
+The room lives on the PHP host, `scoring/state.php`, which is CORS-open (a preflight is answered) because
+the scorer pages are often served from GitHub Pages while the scores are kept on ftcdash.com:
+
+```
+GET  /scoring/state.php?room=AB12CD
+POST /scoring/state.php  { "room": "AB12CD", "side": "red", "since": null,
+                           "tally": { "teams": [7045, 10136], "auto": { … }, … } }
+POST /scoring/state.php  { "room": "AB12CD", "action": "reset", "label": "Q13" }
+POST /scoring/state.php  { "room": "AB12CD", "action": "label", "label": "Q13" }
+```
+
+One JSON file per room (`scoring/data/<room>.json`, denied to the web by its own `.htaccess`), written
+by rename so a reader never sees half a file. Counts are 0–99, team numbers 1–999999, and a tally is
+rebuilt from the field list on every write, so a hand-written POST cannot put anything else in a room.
+Anyone with a room code can score it — the same trade as the scouting tool — so share a room only with
+the people scoring that match, and use **New match** between matches (it zeroes both halves, files the
+one just played, and takes the new label).
+
 ## Theme
 
 The UI follows the FROST 10136 workspace: a near-black background with a green cast (`#101212`),
@@ -868,6 +954,8 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
   scouting/    index.php + lib.php + view.php - the phone-sized scouting form, and reports.php, the
                read-only JSON the #/scouting dashboard reads; data/ holds reports.json (git-ignored)
                and its own deny-all .htaccess
+  scoring/     state.php + lib.php - the live scorer's room store (GET/POST JSON, CORS-open); data/
+               holds one file per room (git-ignored) and its own deny-all .htaccess
   models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
                browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner.
                The optional 90 MB isnet-general-use model is not shipped; drop it here (or in

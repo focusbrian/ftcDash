@@ -130,8 +130,53 @@ export function eventOpr(matches: readonly Match[]): Map<number, { auto: number;
   }]));
 }
 
-function downsample<T>(items: T[], limit: number): T[] {
-  if (items.length <= limit) return items;
+export interface OprSample {
+  /** The team numbers on one half, in the order they were typed on the scorer. */
+  teams: readonly number[];
+  /** The score that alliance posted, the other side's fouls included. */
+  score: number;
+}
+
+export interface RoomOpr {
+  /** OPR per team that appears in the samples. */
+  values: Map<number, number>;
+  /** How many alliance scores went into the fit. */
+  samples: number;
+}
+
+/**
+ * OPR for a live-scorer room, from the finished matches it kept: each alliance's posted score is one
+ * row, so a team's rating is what it added to the scores it was part of. The same ridge as the event
+ * fit keeps a young room solvable — one match of 100 between two robots splits evenly instead of
+ * failing — and washes out once there is a real schedule behind it. A half with no team numbers on it
+ * is left out, so a room that has named nobody gives an empty map rather than zeros.
+ */
+export function roomOpr(samples: readonly OprSample[]): RoomOpr {
+  const used = samples
+    .map((sample) => ({
+      teams: [...new Set(sample.teams.filter((team) => Number.isFinite(team) && team > 0))],
+      score: sample.score,
+    }))
+    .filter((sample) => sample.teams.length > 0);
+
+  const index = new Map<number, number>();
+  for (const sample of used) {
+    for (const team of sample.teams) if (!index.has(team)) index.set(team, index.size);
+  }
+  if (index.size === 0) return { values: new Map(), samples: 0 };
+
+  const design = used.map((sample) => sample.teams.map((team) => index.get(team)!));
+  const solution = solve(
+    design,
+    used.map((sample) => sample.score),
+    index.size,
+  );
+  const values = new Map<number, number>();
+  for (const [team, column] of index) values.set(team, Math.max(0, solution[column] ?? 0));
+  return { values, samples: used.length };
+}
+
+function downsample<T>(items: T[], limit: number): T[] {  if (items.length <= limit) return items;
   const step = (items.length - 1) / (limit - 1);
   const picked: T[] = [];
   for (let i = 0; i < limit; i += 1) picked.push(items[Math.round(i * step)]!);

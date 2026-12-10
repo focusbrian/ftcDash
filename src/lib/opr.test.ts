@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rollingOprForTeam } from './opr';
+import { rollingOprForTeam, roomOpr } from './opr';
 import type { MatchView, SideView } from './model';
 import type { Match, Station } from '../types';
 
@@ -121,5 +121,59 @@ describe('rollingOprForTeam', () => {
     };
 
     expect(rollingOprForTeam([surrogate], 1)).toEqual([]);
+  });
+});
+
+describe('roomOpr', () => {
+  it('splits a lone score between the two robots that posted it', () => {
+    const { values, samples } = roomOpr([{ teams: [10136, 7045], score: 100 }]);
+    expect(samples).toBe(1);
+    expect(values.get(10136)).toBeCloseTo(50, 3);
+    expect(values.get(7045)).toBeCloseTo(50, 3);
+  });
+
+  it('solves a schedule that pins each team down', () => {
+    const { values } = roomOpr([
+      { teams: [1, 2], score: 100 },
+      { teams: [1, 3], score: 80 },
+      { teams: [2, 3], score: 60 },
+    ]);
+    expect(values.get(1)).toBeCloseTo(60, 3);
+    expect(values.get(2)).toBeCloseTo(40, 3);
+    expect(values.get(3)).toBeCloseTo(20, 3);
+  });
+
+  it('gives the stronger robot the larger share over a repeated pairing', () => {
+    // Team 1 twice with a partner, and team 2 alone with that same partner.
+    const { values } = roomOpr([
+      { teams: [1, 9], score: 120 },
+      { teams: [1, 9], score: 120 },
+      { teams: [2, 9], score: 60 },
+    ]);
+    expect(values.get(1)!).toBeGreaterThan(values.get(2)!);
+  });
+
+  it('leaves a half without team numbers out of the fit', () => {
+    const { values, samples } = roomOpr([
+      { teams: [], score: 150 },
+      { teams: [1, 2], score: 40 },
+    ]);
+    expect(samples).toBe(1);
+    expect(values.size).toBe(2);
+    expect(values.get(1)).toBeCloseTo(20, 3);
+  });
+
+  it('counts one robot on a half as that robot’s score', () => {
+    const { values } = roomOpr([
+      { teams: [7], score: 55 },
+      { teams: [7, 8], score: 90 },
+    ]);
+    expect(values.get(8)!).toBeCloseTo(90 - values.get(7)!, 3);
+    expect(values.get(7)!).toBeGreaterThan(0);
+  });
+
+  it('says nothing at all for a room that has named nobody', () => {
+    expect(roomOpr([])).toEqual({ values: new Map(), samples: 0 });
+    expect(roomOpr([{ teams: [0, Number.NaN], score: 12 }]).values.size).toBe(0);
   });
 });

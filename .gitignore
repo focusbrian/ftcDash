@@ -24,3 +24,7 @@ public/media/*.gif
 # Written on the server by /scouting/: the reports are the scouts' own notes, not source.
 public/scouting/data/reports.json
 public/scouting/data/*.tmp
+
+# Written on the server by /scoring/: one file per live room.
+public/scoring/data/*.json
+public/scoring/data/*.tmp

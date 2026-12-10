@@ -13,6 +13,7 @@ import { MatchDetail } from './components/MatchDetail';
 import { MatchList } from './components/MatchList';
 import { PredictRanking } from './components/PredictRanking';
 import { ScoutDashboardView } from './components/ScoutDashboardView';
+import { ScoringView } from './components/ScoringView';
 import { SettingsMenu } from './components/SettingsMenu';
 import { FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
 import { TeamList } from './components/TeamList';
@@ -37,6 +38,7 @@ import { nextAutoScrollView, dwellMsFor } from './lib/settings';
 import { loadDrafted, saveDrafted } from './lib/selection';
 import { eventRecords } from './lib/records';
 import { buildHash, defaultSeason, EARLIEST_SEASON, parseRoute, type RouteView } from './lib/route';
+import type { Side } from './lib/scoring';
 import type { TeamStrength } from './types';
 
 /** Which of the two stacked panes a narrow screen shows; ignored on wide layouts. */
@@ -57,6 +59,10 @@ export default function App() {
   const [code, setCode] = useState<string | null>(initialRoute.code);
   const [matchId, setMatchId] = useState<number | null>(initialRoute.matchId);
   const [teamNumber, setTeamNumber] = useState<number | null>(initialRoute.teamNumber);
+  // The live scorer keeps its room and alliance in the URL, so a phone can be handed a link.
+  const [room, setRoom] = useState<string | null>(initialRoute.room ?? null);
+  const [scoreSide, setScoreSide] = useState<Side | null>(initialRoute.side ?? null);
+  const [scoreStats, setScoreStats] = useState(initialRoute.stats ?? false);
   const [pane, setPane] = useState<Pane>(initialRoute.matchId !== null ? 'match' : 'schedule');
   const [leftView, setLeftView] = useState<LeftView>('matches');
   const [highlightTeams, setHighlightTeams] = useState<number[]>([]);
@@ -81,7 +87,7 @@ export default function App() {
     source: eventSource,
     reload,
     refresh,
-  } = useEventData(season, view === 'scouting' ? null : code, settings.apiSource);
+  } = useEventData(season, view === 'scouting' || view === 'score' ? null : code, settings.apiSource);
   const {
     assets,
     error: assetError,
@@ -133,11 +139,14 @@ export default function App() {
       code,
       matchId: teamNumber === null ? matchId : null,
       teamNumber,
+      room,
+      side: scoreSide,
+      stats: scoreStats,
     });
     if (window.location.hash !== hash) {
       window.history.replaceState(null, '', hash);
     }
-  }, [view, season, code, matchId, teamNumber]);
+  }, [view, season, code, matchId, teamNumber, room, scoreSide, scoreStats]);
 
   // Auto-refresh the event (and therefore the match list) on the configured interval.
   // Uses the silent refresh so scores update in place without clearing the page.
@@ -168,6 +177,9 @@ export default function App() {
       setCode(route.code);
       setMatchId(route.matchId);
       setTeamNumber(route.teamNumber);
+      setRoom(route.room ?? null);
+      setScoreSide(route.side ?? null);
+      setScoreStats(route.stats ?? false);
       if (route.matchId !== null || route.teamNumber !== null) setPane('match');
     };
     window.addEventListener('hashchange', onHashChange);
@@ -522,6 +534,26 @@ export default function App() {
           loading={eventsLoading}
           error={eventsError}
           source={eventsSource}
+        />
+      ) : view === 'score' ? (
+        <ScoringView
+          room={room}
+          side={scoreSide}
+          stats={scoreStats}
+          assets={effectiveAssets}
+          onOpen={(nextRoom, nextSide) => {
+            setRoom(nextRoom);
+            setScoreSide(nextSide);
+            setScoreStats(false);
+            setView('score');
+          }}
+          onStats={setScoreStats}
+          onBack={() => {
+            setRoom(null);
+            setScoreSide(null);
+            setScoreStats(false);
+            setView('home');
+          }}
         />
       ) : view === 'scouting' ? (
         <ScoutDashboardView

@@ -4,6 +4,8 @@
  * there is no PHP at all.
  */
 
+import { phpOrigin } from './phpOrigin';
+
 /** One robot, one match, one scout. Both phases travel together; `phases` says which were filled. */
 export interface ScoutReport {
   id: string;
@@ -69,17 +71,8 @@ export interface ScoutSummary {
  * Where the reports live. On the PHP host the app is a neighbour of `/scouting/`; on Pages (and in
  * dev) the canonical site is the one place that has PHP.
  */
-const FALLBACK_ORIGIN = 'https://ftcdash.com';
-
-function baseOrigin(): string {
-  const configured = import.meta.env?.VITE_SCOUTING_ORIGIN as string | undefined;
-  if (configured) return configured.replace(/\/+$/, '');
-  if (typeof window === 'undefined') return FALLBACK_ORIGIN;
-  return /(^|\.)ftcdash\.com$/i.test(window.location.hostname) ? '' : FALLBACK_ORIGIN;
-}
-
 export function reportsUrl(event: string): string {
-  return `${baseOrigin()}/scouting/reports.php?event=${encodeURIComponent(event)}`;
+  return `${phpOrigin()}/scouting/reports.php?event=${encodeURIComponent(event)}`;
 }
 
 /** Reports for one event, oldest first. Throws on a network or format problem so the view can say so. */

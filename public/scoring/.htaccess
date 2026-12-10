@@ -1,0 +1,11 @@
+# Live scores are the tool, never content: a cached copy means the board shows a score the field has
+# already moved past. InMotion puts an nginx proxy in front of Apache which answers from its own cache
+# — Cache-Control alone does not stop it, X-Accel-Expires is the header nginx itself honours when
+# deciding what it may store. state.php sends both headers as well, so this file only has to cover
+# hosts where mod_headers is missing.
+<IfModule mod_headers.c>
+  <FilesMatch "\.php$">
+    Header set Cache-Control "no-store, max-age=0"
+    Header set X-Accel-Expires "0"
+  </FilesMatch>
+</IfModule>

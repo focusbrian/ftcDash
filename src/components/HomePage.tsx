@@ -148,6 +148,9 @@ export function HomePage({ season, seasons, onSeasonChange, events, loading, err
             >
               Autonomous planner
             </a>
+            <a className="button button--ghost home__cta-button" href="#/score">
+              Live scorer
+            </a>
           </div>
         ) : (
           <div className="home__cta">
@@ -156,6 +159,9 @@ export function HomePage({ season, seasons, onSeasonChange, events, loading, err
               href={buildHash({ view: 'auto', season, code: null, matchId: null, teamNumber: null })}
             >
               Autonomous planner
+            </a>
+            <a className="button button--ghost home__cta-button" href="#/score">
+              Live scorer
             </a>
           </div>
         )}

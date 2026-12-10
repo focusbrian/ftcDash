@@ -6440,3 +6440,1392 @@ select {
     margin-left: -2rem;
   }
 }
+
+/* ---------- live scorer (`#/score/…`) ---------- */
+
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 22px 48px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.score__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.score__title {
+  margin: 10px 0 4px;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.score__room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.score__room strong {
+  font-family: var(--mono);
+  letter-spacing: 0.16em;
+  color: var(--text);
+}
+
+.score__hint {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.score__live,
+.score__saved {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__live--live {
+  border-color: rgba(127, 209, 138, 0.5);
+  background: rgba(127, 209, 138, 0.12);
+  color: #8fd99a;
+}
+
+.score__live--retrying {
+  border-color: rgba(255, 200, 97, 0.5);
+  background: rgba(255, 200, 97, 0.12);
+  color: var(--warn);
+}
+
+.score__label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score input {
+  width: 170px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  font-family: var(--mono);
+  letter-spacing: 0.06em;
+}
+
+.score input:focus {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 1px;
+}
+
+/* --- the board --- */
+
+.score__sides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.score__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--wash);
+  text-align: center;
+}
+
+.score__side--red {
+  border-color: rgba(255, 98, 98, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 98, 98, 0.12);
+}
+
+.score__side--blue {
+  border-color: rgba(98, 160, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(98, 160, 255, 0.12);
+}
+
+.score__kicker {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__total {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(56px, 11vw, 108px);
+  font-weight: 600;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.score__side--red .score__total {
+  color: #ff8080;
+}
+
+.score__side--blue .score__total {
+  color: #7fb2ff;
+}
+
+.score__breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin: 4px 0 0;
+}
+
+.score__breakdown div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.score__breakdown dt {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__breakdown dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score__meta {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.score__vs {
+  align-self: center;
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__error {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 200, 97, 0.4);
+  border-radius: 8px;
+  background: rgba(255, 200, 97, 0.1);
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.score__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.score__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.score__footer .score__hint {
+  margin: 0 0 0 auto;
+}
+
+/* --- starting a match --- */
+
+.score__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--wash);
+}
+
+.score__join {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* --- the scorer --- */
+
+.score--console .score__top {
+  align-items: center;
+}
+
+.score__alliance {
+  text-transform: uppercase;
+}
+
+.score__alliance--red {
+  color: #ff8080;
+}
+
+.score__alliance--blue {
+  color: #7fb2ff;
+}
+
+.score__running {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 54px;
+  font-weight: 600;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.score__running span {
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.console__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.console__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.console__heading span {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-faint);
+}
+
+.console__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.action {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+.action--on {
+  border-color: var(--accent-line);
+  background: linear-gradient(180deg, rgba(255, 98, 0, 0.09), rgba(255, 98, 0, 0.03));
+}
+
+.action__tap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.action__tap:active {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.action__label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.action__points {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.action__note {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.action__count {
+  min-width: 2ch;
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+}
+
+.action__minus {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.action__minus:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.console__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.console__note {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+  color: var(--warn);
+}
+
+@media (max-width: 720px) {
+  .score {
+    padding: 14px 12px 40px;
+  }
+
+  .score__sides {
+    grid-template-columns: 1fr;
+  }
+
+  .score__vs {
+    justify-self: center;
+  }
+
+  .score__running {
+    font-size: 40px;
+  }
+
+  .console__actions {
+    grid-template-columns: 1fr;
+  }
+}
+/* Team numbers under an alliance's total, typed on that alliance's scorer. */
+.score__teams {
+  margin: -2px 0 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.console__teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.console__team {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.console__team input {
+  width: 120px;
+  font-size: 16px;
+  text-align: center;
+}
+
+/* Finished matches, newest first, under the board. */
+.score__history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.score__history-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.score__history-head span {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.score__past-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score__past {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  font-size: 12px;
+}
+
+/* The row is the button that opens the breakdown; the Ã— beside it deletes. */
+.score__past-open {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'label redteam redscore vs bluescore blueteam at';
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.score__past-open:hover,
+.score__past-open:focus-visible {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.score__past-label {
+  grid-area: label;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+/* Teams sit on the outside of the row, the scores in the middle, each in its alliance's colour. */
+.score__past-teams {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.score__past-teams--red {
+  grid-area: redteam;
+  justify-content: flex-end;
+  color: #ff8080;
+}
+
+.score__past-teams--blue {
+  grid-area: blueteam;
+  justify-content: flex-start;
+  color: #7fb2ff;
+}
+
+.score__past-teams .score__teams {
+  justify-content: inherit;
+  font-size: 13px;
+  color: inherit;
+}
+
+.score__past-teams .score__team-logo {
+  width: 18px;
+  height: 18px;
+}
+
+.score__past-score {
+  min-width: 2.2ch;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.score__past-score--red {
+  grid-area: redscore;
+  text-align: right;
+  color: #ff8080;
+}
+
+.score__past-score--blue {
+  grid-area: bluescore;
+  text-align: left;
+  color: #7fb2ff;
+}
+
+/* The alliance that finished ahead keeps its colour and takes a caret; the other fades back. */
+.score__past-score--lost {
+  opacity: 0.5;
+}
+
+.score__past-win {
+  margin-right: 3px;
+  font-size: 0.42em;
+  vertical-align: 0.9em;
+}
+
+.score__past-vs {
+  grid-area: vs;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__past-at {
+  grid-area: at;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+@media (max-width: 720px) {
+  .score__past-open {
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'label label at at'
+      'redteam redscore bluescore blueteam';
+    gap: 8px 10px;
+  }
+
+  .score__past-score {
+    font-size: 22px;
+  }
+
+  .score__past-vs {
+    display: none;
+  }
+}
+
+.score__saved--warn {
+  border-color: rgba(255, 200, 97, 0.5);
+  background: rgba(255, 200, 97, 0.12);
+  color: var(--warn);
+}
+/* The two scorer links, each with its QR code so a phone can be pointed at the board. */
+.score__links {
+  align-items: stretch;
+}
+
+.score__link-group {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-panel);
+}
+
+.score__link-group .button {
+  width: 100%;
+}
+
+.score__qr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+}
+
+.score__qr img {
+  display: block;
+  width: 132px;
+  height: 132px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.score__qr figcaption {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* Team numbers beside their logos from the shared library. */
+.score__teams {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: -2px 0 0;
+}
+
+.score__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: inherit;
+}
+
+/* Each alliance's numbers take its colour, on the board and in the past matches. */
+.score__side--red .score__teams {
+  color: #ff8080;
+}
+
+.score__side--blue .score__teams {
+  color: #7fb2ff;
+}
+
+.score__teams--none {
+  color: var(--text-faint);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.score__team-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: var(--bg-raised);
+}
+
+.console__teams {
+  align-items: flex-end;
+}
+
+.console__team-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.console__team-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  object-fit: contain;
+  background: var(--bg-raised);
+}
+/* The × on a past match, and the modal that asks before the row goes. */
+.score__past-delete {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.score__past-delete:hover,
+.score__past-delete:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--bg-raised-2);
+  color: #ff8080;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 7, 5, 0.72);
+}
+
+.modal__card {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* A match breakdown puts both alliances side by side, so it gets the width for two columns. */
+.modal__card--wide {
+  width: min(780px, 100%);
+}
+
+.modal__card--wide .breakdown {
+  gap: 12px;
+}
+
+.modal__title {
+  margin: 0;  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.modal__body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.modal__body p {
+  margin: 0;
+}
+
+.modal__error {
+  margin: 8px 0 0;
+  color: var(--warn);
+}
+
+.modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal__danger {
+  border-color: rgba(255, 128, 128, 0.55);
+  background: rgba(255, 128, 128, 0.16);
+  color: #ffb3b3;
+}
+
+.modal__danger:hover:not(:disabled) {
+  background: rgba(255, 128, 128, 0.26);
+}
+/* ---------- score breakdown ---------- */
+
+/* The counts that made a total, small enough to sit under it on the board. */
+.score__detail {
+  display: grid;
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  margin-top: 2px;
+  text-align: left;
+}
+
+.score__detail-group {
+  display: grid;
+  gap: 1px;
+  align-content: start;
+}
+
+.score__detail-title {
+  margin: 0 0 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__detail-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin: 0;
+  /* A label that wraps keeps its count on the same line as its first words. */
+  align-items: baseline;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+.score__detail-count {
+  min-width: 2ch;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+}
+
+/* On the board each period is one line of short counts, so the whole breakdown is three lines. */
+.score__detail--inline {
+  gap: 1px;
+}
+
+.score__detail-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+.score__detail-kicker {
+  flex: 0 0 44px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__detail-counts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+.score__detail-item {
+  white-space: nowrap;
+}
+
+.score__detail-item .score__detail-count {
+  margin-left: 4px;
+}
+
+.score__detail-item + .score__detail-item::before {
+  content: 'Â·';
+  margin-right: 4px;
+  color: var(--text-faint);
+}
+
+.score__detail-empty {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* The same rows, two columns wide, in a past match's dialog. */
+.breakdown__head {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.breakdown__side {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+/* The winner's confetti falls behind the panel's own numbers. */
+.breakdown__side > *:not(.alliance__confetti) {
+  position: relative;
+  z-index: 1;
+}
+
+.breakdown__side--red {
+  border-color: rgba(255, 128, 128, 0.4);
+}
+
+.breakdown__side--blue {
+  border-color: rgba(127, 178, 255, 0.4);
+}
+
+.breakdown__title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.breakdown__total {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown__side--red .breakdown__total {
+  color: #ff8080;
+}
+
+.breakdown__side--blue .breakdown__total {
+  color: #7fb2ff;
+}
+
+/* The board's link to the room's sharable numbers, under the past matches. */
+.score__history-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.score__history-foot .score__hint {
+  flex: 1 1 260px;
+  max-width: 70ch;
+  margin: 0;
+}
+
+/* ---------- room stats ---------- */
+
+.stats__share {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.stats__share-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.stats__share .score__hint {
+  max-width: 34ch;
+  margin: 0;
+  text-align: right;
+}
+
+.stats__card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-panel);
+}
+
+.stats__scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.stats__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.stats__table th,
+.stats__table td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.stats__table thead th {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.stats__table tbody tr:last-child th,
+.stats__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.stats__col-score {
+  text-align: right;
+}
+
+/* Sortable team columns: the header is a button, with the active one marked by an arrow. */
+.stats__col-sort {
+  padding: 0;
+}
+
+.stats__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stats__sort:hover {
+  color: var(--text-dim);
+}
+
+.stats__sort--active {
+  color: var(--accent);
+}
+
+.stats__sort-mark {
+  display: inline-block;
+  min-width: 1ch;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.stats__col-num {
+  text-align: right;
+}
+
+.stats__col-num .stats__sort {
+  justify-content: flex-end;
+}
+
+/* A match row opens its breakdown, so the whole row is a target. */
+.stats__row {
+  cursor: pointer;
+}
+
+.stats__row:hover {
+  background: var(--bg-raised);
+}
+
+.stats__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stats__open:hover {
+  text-decoration: underline;
+}
+
+.stats__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+
+.stats__label .score__teams {
+  justify-content: flex-start;
+  font-size: 12px;
+  gap: 8px;
+}
+
+.stats__label .score__team-logo {
+  width: 16px;
+  height: 16px;
+}
+
+.stats__live {
+  padding: 1px 7px;
+  border: 1px solid rgba(127, 209, 138, 0.5);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: #8fd99a;
+}
+
+/* Team chips keep the table cell's own alignment, so the rows stay on one line each. */
+.stats__teams--red {
+  color: #ff8080;
+}
+
+.stats__teams--blue {
+  color: #7fb2ff;
+}
+
+.stats__table .score__teams {
+  justify-content: flex-start;
+  font-size: 12px;
+  gap: 8px;
+  color: inherit;
+}
+
+.stats__table .score__team-logo {
+  width: 16px;
+  height: 16px;
+}
+
+.stats__score {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stats__score--red {
+  color: #ff8080;
+}
+
+.stats__score--blue {
+  color: #7fb2ff;
+}
+
+/* The winner is marked with a caret over its score; the losing score fades back. */
+.stats__win {
+  margin-right: 2px;
+  font-size: 0.42em;
+  vertical-align: 0.9em;
+}
+
+.stats__score-lost {
+  opacity: 0.5;
+}
+
+.stats__tips {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stats__tip--red {
+  color: #ff8080;
+}
+
+.stats__tip--blue {
+  color: #7fb2ff;
+}
+
+.stats__tip-sep {
+  margin: 0 4px;
+  color: var(--text-faint);
+}
+
+.stats__at {
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text-faint);
+}
+
+.stats__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.stats__leaders {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats__leader {
+  display: grid;
+  /* A shared, fixed value column keeps the team chips in line down the list and across both cards. */
+  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-areas:
+    'value teams'
+    'value where';
+  align-items: center;
+  gap: 0 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stats__leader:last-child {
+  border-bottom: 0;
+}
+
+.stats__leader-value {
+  grid-area: value;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats__leader-value--red {
+  color: #ff8080;
+}
+
+.stats__leader-value--blue {
+  color: #7fb2ff;
+}
+
+.stats__leader .stats__teams {
+  grid-area: teams;
+  display: flex;
+  align-items: center;
+}
+
+.stats__leader .score__teams {
+  justify-content: flex-start;
+  font-size: 12px;
+  gap: 8px;
+}
+
+.stats__leader .score__team-logo {
+  width: 16px;
+  height: 16px;
+}
+
+.stats__leader-where {
+  grid-area: where;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.stats__num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Outranks the table's own left-aligned cells, so every number sits under its own header. */
+.stats__table .stats__num,
+.stats__table .stats__col-num,
+.stats__table .stats__col-score {
+  text-align: right;
+}
+
+.stats__num--best {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* The record that sits under a win percentage: 3-1, or 3-1-1 with a tie. */
+.stats__record {
+  margin-left: 6px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* A team's OPR is a rating rather than a count, so it reads a touch stronger than the raw totals. */
+.stats__num--opr {
+  color: var(--text);
+}
+
+.stats__note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+@media (max-width: 720px) {
+  .breakdown {
+    grid-template-columns: 1fr;
+  }
+}

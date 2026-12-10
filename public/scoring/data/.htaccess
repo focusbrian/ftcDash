@@ -1,0 +1,8 @@
+# Live scores are read back through state.php, so nothing in this folder is served directly.
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

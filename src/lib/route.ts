@@ -1,4 +1,14 @@
-export type RouteView = 'home' | 'dashboard' | 'config' | 'admin' | 'auto' | 'link-builder' | 'scouting';
+import { cleanRoom, type Side } from './scoring';
+
+export type RouteView =
+  | 'home'
+  | 'dashboard'
+  | 'config'
+  | 'admin'
+  | 'auto'
+  | 'link-builder'
+  | 'scouting'
+  | 'score';
 
 export interface Route {
   view: RouteView;
@@ -7,6 +17,12 @@ export interface Route {
   matchId: number | null;
   /** Team whose page is open in the detail panel, when one is. */
   teamNumber: number | null;
+  /** Live-scorer room (`#/score/<room>`), when that is the view. */
+  room?: string | null;
+  /** Which alliance a scorer page is counting (`#/score/<room>/red`), when one is. */
+  side?: Side | null;
+  /** True for the room's sharable stats page (`#/score/<room>/stats`). */
+  stats?: boolean;
 }
 
 /** FTC seasons are named for the calendar year the game launches (Sept–Apr). */
@@ -41,6 +57,24 @@ export function parseRoute(hash: string): Route {
   // Unlinked too: the autonomous planner for the current season's field.
   if (segments[0] === 'auto') {
     return { view: 'auto', season: defaultSeason(), code: null, matchId: null, teamNumber: null };
+  }
+
+  // The live scorer: `#/score`, `#/score/<room>` (the board), `#/score/<room>/red|blue` (a scorer) and
+  // `#/score/<room>/stats` (the room's sharable numbers).
+  if ((segments[0] ?? '').toLowerCase() === 'score') {
+    const room = cleanRoom(segments[1] ?? '') || null;
+    const wanted = (segments[2] ?? '').toLowerCase();
+    const side: Side | null = wanted === 'red' || wanted === 'blue' ? wanted : null;
+    return {
+      view: 'score',
+      season: defaultSeason(),
+      code: null,
+      matchId: null,
+      teamNumber: null,
+      room,
+      side: room ? side : null,
+      stats: room ? wanted === 'stats' : false,
+    };
   }
 
   // And unlinked: the scouting dashboard, which reads the reports the /scouting/ tool writes.
@@ -96,6 +130,12 @@ export function buildHash(route: Route): string {
   if (route.view === 'config') return '#/config';
   if (route.view === 'admin') return '#/admin';
   if (route.view === 'link-builder') return '#/link-builder';
+  // The scorer's room and alliance travel in the URL, so each phone keeps its own link.
+  if (route.view === 'score') {
+    if (!route.room) return '#/score';
+    if (route.stats) return `#/score/${route.room}/stats`;
+    return `#/score/${route.room}${route.side ? `/${route.side}` : ''}`;
+  }
   // The scout board keeps its event, so a refresh or a pasted link reopens the same event.
   if (route.view === 'scouting') {
     return route.code ? `#/${route.season}/${route.code}/scouting` : `#/${route.season}/scouting`;

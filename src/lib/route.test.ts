@@ -30,6 +30,25 @@ describe('parseRoute', () => {
     expect(route.matchId).toBe(12);
     expect(route.teamNumber).toBe(10136);
   });
+
+  it('reads the live scorer room, the board and each side', () => {
+    expect(parseRoute('#/score')).toMatchObject({ view: 'score', room: null, side: null });
+    expect(parseRoute('#/score/ab12cd')).toMatchObject({ view: 'score', room: 'AB12CD', side: null });
+    expect(parseRoute('#/score/AB12CD/red')).toMatchObject({ view: 'score', room: 'AB12CD', side: 'red' });
+    expect(parseRoute('#/score/AB12CD/blue')).toMatchObject({ view: 'score', room: 'AB12CD', side: 'blue' });
+  });
+
+  it('reads the room’s stats page apart from the board', () => {
+    expect(parseRoute('#/score/AB12CD/stats')).toMatchObject({
+      view: 'score',
+      room: 'AB12CD',
+      side: null,
+      stats: true,
+    });
+    expect(parseRoute('#/score/AB12CD')).toMatchObject({ stats: false });
+    // `stats` is only the word in the third place: a room called STATS still opens the board.
+    expect(parseRoute('#/score/stats')).toMatchObject({ room: 'STATS', stats: false });
+  });
 });
 
 describe('buildHash', () => {
@@ -47,5 +66,12 @@ describe('buildHash', () => {
   it('keeps the season when the scouting dashboard has no event', () => {
     const route = parseRoute('#/2025/scouting');
     expect(buildHash(route)).toBe('#/2025/scouting');
+  });
+
+  it('round-trips a scorer link so each phone keeps its own', () => {
+    expect(buildHash(parseRoute('#/score'))).toBe('#/score');
+    expect(buildHash(parseRoute('#/score/AB12CD'))).toBe('#/score/AB12CD');
+    expect(buildHash(parseRoute('#/score/AB12CD/blue'))).toBe('#/score/AB12CD/blue');
+    expect(buildHash(parseRoute('#/score/AB12CD/stats'))).toBe('#/score/AB12CD/stats');
   });
 });
