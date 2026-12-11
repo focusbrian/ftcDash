@@ -87,7 +87,13 @@ async function eventsOf(
     const { teamByNumber } = await gql<{ teamByNumber: RawTeamOprHistory | null }>(
       TEAM_OPR_HISTORY_QUERY, { season, number: teamNumber }, signal,
     );
-    return (teamByNumber?.events ?? []).filter((entry) => !before || endsBefore(entry.event.end, before));
+    const events = (teamByNumber?.events ?? []).filter(
+      (entry) => !before || endsBefore(entry.event.end, before),
+    );
+    // FTC Scout lists a team's season in no particular order, so a walk that wants the latest event
+    // has to sort for itself.
+    if (before) events.sort((a, b) => b.event.start.localeCompare(a.event.start));
+    return events;
   }
 
   const response = await (provider === 'orangeAlliance' ? toaTeamEvents : firstTeamEvents)(season, teamNumber, signal);
@@ -187,6 +193,22 @@ function providerError(provider: Provider, error: unknown): string {
   return message.startsWith(`${label}:`) ? message : `${label}: ${message}`;
 }
 
+/** The most recently started entry carrying an OPR, whatever order the provider listed them in. */
+function latestWithOpr(entries: readonly RawTeamOprEvent[]): RawTeamOprEvent | null {
+  let latest: RawTeamOprEvent | null = null;
+  for (const entry of entries) {
+    if (!entry.stats?.opr) continue;
+    if (
+      latest === null ||
+      entry.event.start > latest.event.start ||
+      (entry.event.start === latest.event.start && entry.event.end > latest.event.end)
+    ) {
+      latest = entry;
+    }
+  }
+  return latest;
+}
+
 /**
  * Each team's latest OPR earned at an event that finished before `before`. A team's own event list
  * is the only reliable way to know which event that was, so this walks the requested teams one at a
@@ -218,7 +240,7 @@ export async function loadPriorEventOpr(
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
         try {
           const entries = await eventsOf(provider, year, teamNumber, signal, before);
-          const latest = entries.find((entry) => entry.stats?.opr);
+          const latest = latestWithOpr(entries);
           const opr = latest?.stats?.opr;
           if (!latest || !opr) continue;
           values.set(teamNumber, {

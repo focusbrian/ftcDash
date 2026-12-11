@@ -135,7 +135,10 @@ query TeamEvents($season: Int!, $number: Int!) {
   }
 }`;
 
-/** OPR at each event of a season, oldest first — the season sparkline in the team hover card. */
+/**
+ * OPR at each event of a season — the season sparkline in the team hover card. FTC Scout does not
+ * order a team's season by date, so callers that need a chronology sort for themselves.
+ */
 export const TEAM_OPR_HISTORY_QUERY = `
 query TeamOprHistory($season: Int!, $number: Int!) {
   teamByNumber(number: $number) {

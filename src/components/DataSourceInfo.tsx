@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { InfoIcon } from './InfoIcon';
+import { PROVIDER_ORDER_TEXT } from '../api/eventSource';
 import { API_SOURCE_LABELS, type ApiSource } from '../lib/settings';
 
 interface Props {
@@ -103,7 +104,7 @@ export function DataSourceInfo({
           {eventDetail ? <p className="schedule__info-event">{eventDetail}</p> : null}
           <p className="settings__hint">
             {mode === 'auto'
-              ? `Automatic: ${API_SOURCE_LABELS.orangeAlliance}, then ${API_SOURCE_LABELS.first}, then ${API_SOURCE_LABELS.ftcScout}.`
+              ? `Automatic: ${PROVIDER_ORDER_TEXT}.`
               : `${API_SOURCE_LABELS[mode]} only — failures are reported instead of falling back.`}
           </p>
         </div>

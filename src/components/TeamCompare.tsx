@@ -4,6 +4,7 @@ import kitbot from '../assets/kitbot.webp';
 import { useEventCharts } from './EventChartsContext';
 import { OprDistribution } from './OprDistribution';
 import { Sparkline } from './Sparkline';
+import { TeamRadar } from './TeamRadar';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
 import { fmtPoints } from '../lib/format';
 import { predictRankings } from '../lib/predict';
@@ -207,6 +208,9 @@ export function TeamCompare({
 
   const showsPrediction = useMemo(() => views.some((view) => view.projected), [views]);
 
+  // The radar is read against the whole field, not just the teams being compared.
+  const field = useMemo(() => [...event.teams.values()], [event.teams]);
+
   const rows = useMemo<Row[]>(() => {
     const opr = (team: TeamStrength) =>
       team.hasOpr ? Math.max(0, team.oprAuto) + Math.max(0, team.oprTeleop) : null;
@@ -402,13 +406,27 @@ export function TeamCompare({
                     </td>
                   ))}
                 </tr>
-                <tr className="compare__row--visual compare__row--last">
+                <tr className="compare__row--visual">
                   <th scope="row" className="compare__label">
                     OPR at this event
                   </th>
                   {teams.map((team) => (
                     <td key={team.teamNumber} className="compare__cell compare__cell--chart">
                       <OprDistribution compact event={event} team={team} />
+                    </td>
+                  ))}
+                </tr>
+                <tr className="compare__row--visual compare__row--last">
+                  <th
+                    scope="row"
+                    className="compare__label"
+                    title="Each axis is the team’s share of the best at this event; clean matches is the share of its matches with no penalties"
+                  >
+                    Team profile
+                  </th>
+                  {teams.map((team) => (
+                    <td key={team.teamNumber} className="compare__cell compare__cell--chart">
+                      <TeamRadar compact team={team} views={views} field={field} />
                     </td>
                   ))}
                 </tr>

@@ -15,10 +15,11 @@ import { PredictRanking } from './components/PredictRanking';
 import { ScoutDashboardView } from './components/ScoutDashboardView';
 import { ScoringView } from './components/ScoringView';
 import { SettingsMenu } from './components/SettingsMenu';
-import { CompareIcon, FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
+import { CompareIcon, ChartIcon, FilterIcon, PredictIcon, RankingIcon, ScheduleIcon } from './components/TabIcons';
 import { TeamMovementChart, TeamRankChart } from './components/TeamCharts';
 import { TeamCompare } from './components/TeamCompare';
 import { TeamList } from './components/TeamList';
+import { TeamModal } from './components/TeamModal';
 import { TeamPage } from './components/TeamPage';
 import { TeamSearch } from './components/TeamSearch';
 import { useEventData } from './hooks/useEventData';
@@ -47,7 +48,7 @@ import type { TeamStrength } from './types';
 type Pane = 'schedule' | 'match';
 
 /** What the left column lists: the match schedule, the team ranking, or the predicted finish. */
-type LeftView = 'matches' | 'ranking' | 'predict';
+type LeftView = 'matches' | 'ranking' | 'charts' | 'predict';
 
 export default function App() {
   const initialRoute = useMemo(() => parseRoute(window.location.hash), []);
@@ -67,7 +68,7 @@ export default function App() {
   const [scoreStats, setScoreStats] = useState(initialRoute.stats ?? false);
   const [pane, setPane] = useState<Pane>(initialRoute.matchId !== null ? 'match' : 'schedule');
   const [leftView, setLeftView] = useState<LeftView>('matches');
-  /** The right pane shows the charts instead of the match detail while this is on. */
+  /** The predict list's movement chart takes the right pane instead of the match detail. */
   const [chartsOpen, setChartsOpen] = useState(false);
   /** The right pane shows every highlighted team side by side while this is on. */
   const [compareOpen, setCompareOpen] = useState(false);
@@ -252,7 +253,11 @@ export default function App() {
   const records = useMemo(() => eventRecords(views), [views]);
 
   const cycleView = useCallback(() => {
-    const next = nextAutoScrollView(settings.autoScrollViews, leftView);
+    // The charts are not one of the scrolling lists, so the cycle simply starts at its first.
+    const next = nextAutoScrollView(
+      settings.autoScrollViews,
+      leftView === 'charts' ? null : leftView,
+    );
     if (next) setLeftView(next);
   }, [settings.autoScrollViews, leftView]);
 
@@ -309,8 +314,8 @@ export default function App() {
   // Both panels should start at the top when they change, not inherit the previous panel's scroll.
   const openTeam = useCallback(
     (number: number) => {
+      // The page opens over the dashboard, so the panes behind it stay where the viewer left them.
       setTeamNumber(number);
-      setPane('match');
       if (settings.followLatest) setFollowLatest(false);
     },
     [settings.followLatest, setFollowLatest],
@@ -734,7 +739,7 @@ export default function App() {
               ) : null}
             </header>
 
-            <div className="schedule__tabs" role="group" aria-label="Matches, ranking or prediction">
+            <div className="schedule__tabs" role="group" aria-label="Matches, ranking, charts or prediction">
               <button
                 type="button"
                 className={
@@ -776,6 +781,28 @@ export default function App() {
                 <PredictIcon />
                 Predict
               </button>
+              <button
+                type="button"
+                className={[
+                  'schedule__tab',
+                  'schedule__tab--icon',
+                  leftView === 'charts' ? 'schedule__tab--active' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-pressed={leftView === 'charts'}
+                aria-label="Charts"
+                title="Charts"
+                onClick={() => {
+                  setLeftView('charts');
+                  // The charts and the compare view share the pane, so opening charts closes it.
+                  setCompareOpen(false);
+                  // On a phone the two panes stack, so the charts have to be brought into view.
+                  setPane('match');
+                }}
+              >
+                <ChartIcon size={15} />
+              </button>
             </div>
 
             <div className="schedule__list" ref={scheduleListRef}>
@@ -784,7 +811,7 @@ export default function App() {
                 <p className="empty">Choose an event above to load its match schedule.</p>
               ) : null}
 
-              {leftView === 'ranking' && event ? (
+              {(leftView === 'ranking' || leftView === 'charts') && event ? (
                 hidingOthers && visibleTeams.length === 0 && rankedTeams.length > 0 ? (
                   <p className="empty">
                     No highlighted team is in this event’s ranking. Clear the filter beside the
@@ -802,8 +829,6 @@ export default function App() {
                     draftedTeams={draftedTeams}
                     onToggleDrafted={toggleDrafted}
                     onClearDrafted={clearDrafted}
-                    chartsOpen={chartsOpen}
-                    onToggleCharts={toggleCharts}
                   />
                 )
               ) : null}
@@ -849,36 +874,7 @@ export default function App() {
           </section>
 
           <section className="detail-panel" ref={detailPanelRef}>
-            {openTeamPage && event ? (
-              <TeamPage
-                team={openTeamPage}
-                event={event}
-                views={views}
-                asset={effectiveAssets[String(openTeamPage.teamNumber)]}
-                highlighted={highlightSet.has(openTeamPage.teamNumber)}
-                onToggleHighlight={() => handleToggleTeam(openTeamPage.teamNumber)}
-                onSetAsset={setAsset}
-                onRemoveAsset={removeAsset}
-                assetError={assetError}
-                onBack={closeTeam}
-                onSelectMatch={selectMatch}
-                onOpenEvent={openEventFromTeamPage}
-              />
-            ) : teamNumber !== null ? (
-              <div className="team-page detail--enter">
-                <header className="team-page__head">
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
-                    onClick={closeTeam}
-                  >
-                    ← Back
-                  </button>
-                  <p className="detail__kicker">Team {teamNumber}</p>
-                  <p className="empty">This team is not in the selected event.</p>
-                </header>
-              </div>
-            ) : compareOpen && event ? (
+            {compareOpen && event ? (
               <TeamCompare
                 teams={compareTeams.teams}
                 event={event}
@@ -902,7 +898,7 @@ export default function App() {
                 onOpenTeam={openTeam}
                 onClose={() => setChartsOpen(false)}
               />
-            ) : chartsOpen && event && leftView === 'ranking' ? (
+            ) : event && leftView === 'charts' ? (
               <TeamRankChart
                 teams={visibleTeams}
                 allTeams={rankedTeams}
@@ -912,7 +908,7 @@ export default function App() {
                 draftedTeams={draftedTeams}
                 drafting={selectionMode}
                 onOpenTeam={openTeam}
-                onClose={() => setChartsOpen(false)}
+                onClose={() => setLeftView('ranking')}
               />
             ) : (
               <MatchDetail
@@ -929,6 +925,44 @@ export default function App() {
           </section>
         </main>
       )}
+      {teamNumber !== null ? (
+        <TeamModal label={`Team ${teamNumber}`} onClose={closeTeam}>
+          {openTeamPage && event ? (
+            <TeamPage
+              team={openTeamPage}
+              event={event}
+              views={views}
+              asset={effectiveAssets[String(openTeamPage.teamNumber)]}
+              highlighted={highlightSet.has(openTeamPage.teamNumber)}
+              onToggleHighlight={() => handleToggleTeam(openTeamPage.teamNumber)}
+              onSetAsset={setAsset}
+              onRemoveAsset={removeAsset}
+              assetError={assetError}
+              onBack={closeTeam}
+              onSelectMatch={selectMatch}
+              onOpenEvent={openEventFromTeamPage}
+            />
+          ) : (
+            <div className="team-page">
+              <header className="team-page__head">
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={closeTeam}
+                >
+                  ← Back
+                </button>
+                <p className="detail__kicker">Team {teamNumber}</p>
+                <p className="empty">
+                  {eventLoading || !event
+                    ? 'Loading team…'
+                    : 'This team is not in the selected event.'}
+                </p>
+              </header>
+            </div>
+          )}
+        </TeamModal>
+      ) : null}
       </div>
     </EventChartsProvider>
     </ChampionshipProvider>

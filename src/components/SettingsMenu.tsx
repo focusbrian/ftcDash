@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { PROVIDER_ORDER_TEXT } from '../api/eventSource';
 import {
   AUTO_SCROLL_LABELS,
   AUTO_SCROLL_VIEWS,
@@ -127,7 +128,7 @@ export function SettingsMenu({
           </div>
           <p className="settings__hint">
             {settings.apiSource === 'auto'
-              ? 'Tries Orange Alliance, then FIRST, then FTC Scout.'
+              ? `Tries ${PROVIDER_ORDER_TEXT}.`
               : 'Tests only this source for events and OPR history; failures do not fall back. Other statistics may still use FTC Scout.'}
           </p>
 

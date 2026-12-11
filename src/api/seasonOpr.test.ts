@@ -26,16 +26,16 @@ beforeEach(() => vi.resetAllMocks());
 
 describe('provider-aware season OPR', () => {
   it('only uses completed earlier events and skips the previous season when unnecessary', async () => {
-    vi.mocked(toaTeamEvents).mockImplementation(async (season) => response(season === 2025
+    vi.mocked(firstTeamEvents).mockImplementation(async (season) => response(season === 2025
       ? [event('OLD', '2025-01-01'), event('OVERLAP', '2025-02-01', '2025-02-03'), event('FUTURE', '2025-03-01')]
       : [event('PREV', '2024-12-01')]));
-    vi.mocked(toaEventData).mockResolvedValue(response(data([team(401)])));
+    vi.mocked(firstEventData).mockResolvedValue(response(data([team(401)])));
     const points = await loadSeasonOpr(2025, 401, undefined, 'auto', '2025-02-02');
     expect(points.map((point) => point.code)).toEqual(['OLD']);
     expect(points.at(-1)).toMatchObject({ kind: 'recorded', auto: 10, teleop: 20 });
-    expect(toaEventData).not.toHaveBeenCalledWith(2025, 'OVERLAP', expect.anything());
-    expect(toaTeamEvents).not.toHaveBeenCalledWith(2024, 401, expect.anything());
-    expect(firstTeamEvents).not.toHaveBeenCalled();
+    expect(firstEventData).not.toHaveBeenCalledWith(2025, 'OVERLAP', expect.anything());
+    expect(firstTeamEvents).not.toHaveBeenCalledWith(2024, 401, expect.anything());
+    expect(toaTeamEvents).not.toHaveBeenCalled();
     expect(gql).not.toHaveBeenCalled();
   });
 
@@ -47,11 +47,11 @@ describe('provider-aware season OPR', () => {
       .toMatchObject([{ kind: 'prior', code: 'ANCHOR', total: 30 }]);
   });
 
-  it('tries FIRST when Orange Alliance has no scored OPR, without inventing a split', async () => {
-    vi.mocked(toaTeamEvents).mockImplementation(async (season) => response(season === 2025 ? [event('NO', '2025-01-01')] : []));
-    vi.mocked(toaEventData).mockResolvedValue(response(data([team(403, false)])));
-    vi.mocked(firstTeamEvents).mockImplementation(async (season) => response(season === 2025 ? [event('YES', '2025-01-01')] : []));
-    vi.mocked(firstEventData).mockResolvedValue(response(data([team(403)])));
+  it('tries Orange Alliance when FIRST has no scored OPR, without inventing a split', async () => {
+    vi.mocked(firstTeamEvents).mockImplementation(async (season) => response(season === 2025 ? [event('NO', '2025-01-01')] : []));
+    vi.mocked(firstEventData).mockResolvedValue(response(data([team(403, false)])));
+    vi.mocked(toaTeamEvents).mockImplementation(async (season) => response(season === 2025 ? [event('YES', '2025-01-01')] : []));
+    vi.mocked(toaEventData).mockResolvedValue(response(data([team(403)])));
     expect(await loadSeasonOpr(2025, 403)).toMatchObject([{ kind: 'recorded', code: 'YES', total: 30 }]);
     expect(gql).not.toHaveBeenCalled();
   });
@@ -72,12 +72,12 @@ describe('provider-aware season OPR', () => {
 
   it('does not continue to another provider after cancellation', async () => {
     const controller = new AbortController();
-    vi.mocked(toaTeamEvents).mockImplementation(async () => {
+    vi.mocked(firstTeamEvents).mockImplementation(async () => {
       controller.abort();
       throw new DOMException('Aborted', 'AbortError');
     });
     await expect(loadSeasonOpr(2025, 408, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
-    expect(firstTeamEvents).not.toHaveBeenCalled();
+    expect(toaTeamEvents).not.toHaveBeenCalled();
     expect(gql).not.toHaveBeenCalled();
   });
 
@@ -162,5 +162,22 @@ describe('prior-event OPR for a whole event', () => {
       .rejects.toThrow('Orange Alliance: HTTP 429');
     expect(firstTeamEvents).not.toHaveBeenCalled();
     expect(gql).not.toHaveBeenCalled();
+  });
+
+  it('takes the latest event from a provider that lists a season out of order', async () => {
+    // FTC Scout's events list is not sorted, which is exactly how a stale OPR used to win.
+    vi.mocked(gql).mockResolvedValue({
+      teamByNumber: {
+        number: 12,
+        events: [
+          { event: event('EARLY', '2026-10-09'), stats: { opr: { autoPoints: 10, dcPoints: 40, totalPoints: 50, totalPointsNp: 50 } } },
+          { event: event('CURRENT', '2026-12-11'), stats: null },
+          { event: event('LATE', '2026-11-20'), stats: { opr: { autoPoints: 12, dcPoints: 60, totalPoints: 72, totalPointsNp: 72 } } },
+        ],
+      },
+    } as never);
+
+    const result = await loadPriorEventOpr(2026, [12], '2026-12-11', signal(), 'ftcScout');
+    expect(result.values.get(12)).toMatchObject({ eventName: 'LATE', total: 72, auto: 12, teleop: 60 });
   });
 });

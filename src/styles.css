@@ -842,6 +842,13 @@ select {
   color: var(--text-faint);
 }
 
+/* An icon-only tab at the end of the row: as tall as the others, but only as wide as its glyph. */
+.schedule__tab--icon {
+  flex: 0 0 auto;
+  width: 34px;
+  padding: 0;
+}
+
 .schedule__tab svg {
   flex: none;
   opacity: 0.72;
@@ -1909,6 +1916,75 @@ select {
   color: var(--text-faint);
 }
 
+/* The team profile radar: one closed shape over seven axes, with the numbers listed under it. */
+.radar__chart {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 4px auto 0;
+}
+
+.radar__ring,
+.radar__spoke {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 1;
+}
+
+.radar__shape {
+  fill: rgba(255, 98, 0, 0.16);
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.radar__dot {
+  fill: var(--accent-strong);
+}
+
+.radar__label {
+  fill: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 8.5px;
+}
+
+.radar__values {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+
+.radar__values li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.radar__values strong {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* In a compare column the radar has no title, note or numbers: the row label names it, and the
+   axis names are drawn larger so they survive the chart being scaled down to the column. */
+.radar--compact .radar__chart {
+  margin-top: 0;
+}
+
+.radar--compact .radar__label {
+  font-size: 12px;
+}
+
 .spark__chart {
   display: block;
   width: 100%;
@@ -2128,6 +2204,39 @@ select {
   width: 6px;
   height: 6px;
   border-radius: 999px;
+}
+
+/* ---------- team page, opened over the dashboard ---------- */
+
+/* Above the page and its hover cards, below the confirm and crop dialogs (95-96) it can open. */
+.team-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  place-items: center;
+  padding: 3vh 2vw;
+  background: rgba(4, 7, 5, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.team-modal__sheet {
+  width: min(1280px, 96vw);
+  height: min(94vh, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--wash), var(--bg-panel);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: detail-in 180ms ease-out backwards;
+}
+
+/* The page brings its own padding, so the sheet only has to round its own corners. */
+.team-modal__sheet .team-page {
+  padding: 20px 26px 34px;
 }
 
 /* ---------- detail column ---------- */
@@ -4005,7 +4114,13 @@ select {
 }
 
 .charts__switch {
-  width: 132px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Six options wrap into two rows of three on a narrow panel instead of squeezing into one. */
+.charts__switch .segmented__option {
+  flex: 1 1 5.5rem;
 }
 
 .charts__legend {
@@ -4370,6 +4485,273 @@ select {
 
 .charts__row--drafted .charts__logo {
   filter: grayscale(1) brightness(0.7);
+}
+
+/* ---------- OPR tiers ---------- */
+
+.tiers {
+  display: grid;
+  gap: 10px;
+}
+
+.tiers__group {
+  --tier: var(--text-faint);
+  --tier-soft: rgba(255, 255, 255, 0.06);
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tiers__group--S {
+  --tier: var(--accent);
+  --tier-soft: var(--accent-soft);
+}
+
+.tiers__group--A {
+  --tier: var(--warn);
+  --tier-soft: rgba(255, 200, 97, 0.14);
+}
+
+.tiers__group--B {
+  --tier: var(--chart-up);
+  --tier-soft: rgba(78, 201, 126, 0.14);
+}
+
+.tiers__group--C {
+  --tier: #6fb3f2;
+  --tier-soft: rgba(111, 179, 242, 0.14);
+}
+
+.tiers__group--D {
+  --tier: var(--text-faint);
+  --tier-soft: rgba(113, 128, 120, 0.16);
+}
+
+/* The band's letter, in its own colour, the way a tier list is read at a glance. */
+.tiers__badge {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 1px solid var(--tier);
+  background: var(--tier-soft);
+  color: var(--tier);
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tiers__body {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tiers__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 2px;
+}
+
+.tiers__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.tiers__range {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.tiers__count {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.tiers__cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A team card: logo, number and OPR, sized so a band of them reads like the tier list it is. */
+.tiers__card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg-raised);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.tiers__card:hover,
+.tiers__card:focus-visible {
+  border-color: var(--tier);
+  background: var(--tier-soft);
+  outline: none;
+}
+
+.tiers__card--on {
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.tiers__card--drafted {
+  opacity: 0.45;
+}
+
+.tiers__card--drafted .tiers__num,
+.tiers__card--drafted .tiers__opr {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+.tiers__card .charts__logo {
+  width: 22px;
+  height: 22px;
+}
+
+.tiers__num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiers__opr {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+/* ---------- OPR against consistency ---------- */
+
+.scatter {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.scatter__plot {
+  position: relative;
+  /* Tall enough that a chip's height is a small share of the plot, so near values stay apart. */
+  height: clamp(320px, 56vh, 620px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.025), transparent 70%);
+}
+
+.scatter__grid {
+  position: absolute;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.scatter__grid--half {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+
+.scatter__grid--half-y {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.scatter__tick {
+  position: absolute;
+  left: 4px;
+  bottom: 1px;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.scatter__tick--top {
+  top: 1px;
+  bottom: auto;
+}
+
+.scatter__tick--mid {
+  top: calc(50% + 2px);
+  bottom: auto;
+}
+
+/* A team's chip on the scatter: its logo and number, small enough to sit beside its neighbours. */
+.scatter__point {
+  position: absolute;
+  transform: translate(-50%, 50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.scatter__point .charts__logo {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+}
+
+.scatter__point:hover,
+.scatter__point:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+  z-index: 2;
+}
+
+.scatter__point--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.scatter__point--drafted {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.scatter__axes {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-faint);
 }
 
 .move__team--drafted .charts__num,

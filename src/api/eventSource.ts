@@ -10,7 +10,10 @@ import type { FallbackData } from './orangeAlliance';
 
 type Provider = Exclude<ApiSource, 'auto'>;
 type SourceResult<T> = { data: T; source: string | null };
-export const PROVIDERS: Provider[] = ['orangeAlliance', 'first', 'ftcScout'];
+export const PROVIDERS: Provider[] = ['first', 'orangeAlliance', 'ftcScout'];
+
+/** The automatic order as prose, so the settings copy cannot drift from the fallback it describes. */
+export const PROVIDER_ORDER_TEXT = PROVIDERS.map((provider) => API_SOURCE_LABELS[provider]).join(', then ');
 
 async function loadFromProviders<T>(
   selection: ApiSource,

@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import firstLogo from '../assets/first-logo.webp';
 import kitbot from '../assets/kitbot.webp';
 import { Sparkline } from './Sparkline';
 import { ChampionshipBadge, Trophy } from './ChampionshipBadge';
 import { OprHighlights } from './OprHighlights';
 import { OprDistribution } from './OprDistribution';
+import { TeamRadar } from './TeamRadar';
 import { useEventCharts } from './EventChartsContext';
 import { useTeamAwards } from '../hooks/useTeamAwards';
 import { useTeamOprHistory } from '../hooks/useTeamOprHistory';
@@ -147,6 +148,7 @@ export function TeamPage({
   const rank = useTeamRank(team.teamNumber, event.season, event.regionCode);
   const regionName = regionLabel(event.regionCode);
   const eventOpr = rollingOprForTeam(views, team.teamNumber);
+  const field = useMemo(() => [...event.teams.values()], [event.teams]);
   const matches = teamMatches(views, team.teamNumber);
   // What the chart tooltip says under each match — partners on the left, opposition on the right.
   const matchDetails = new Map(matches.map((match) => [match.id, match.detail]));
@@ -448,6 +450,7 @@ export function TeamPage({
           }}
         />
         <OprDistribution event={event} team={team} />
+        <TeamRadar team={team} views={views} field={field} />
       </div>
 
       <div className="team-page__lists">

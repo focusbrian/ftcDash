@@ -36,23 +36,23 @@ const frost = { number: 10136, name: 'Frost RoboFalcons', schoolName: 'Frost Mid
 const toaFrost = { teamNumber: 10136, name: 'Frost RoboFalcons', schoolName: null };
 
 describe('team lookup', () => {
-  it('answers from Orange Alliance without asking the other providers', async () => {
-    vi.mocked(toaTeamSeason).mockResolvedValue(toaResponse({ team: toaFrost }));
-    await expect(lookUpTeam(10136, signal())).resolves.toEqual({
-      name: 'Frost RoboFalcons',
-      schoolName: null,
-    });
-    expect(vi.mocked(toaTeamSeason).mock.calls[0]![1]).toBe(10136);
-    expect(firstTeamSeason).not.toHaveBeenCalled();
-    expect(gql).not.toHaveBeenCalled();
-  });
-
-  it('falls back to FIRST when Orange Alliance is unavailable', async () => {
-    vi.mocked(toaTeamSeason).mockRejectedValue(new Error('Orange Alliance fallback returned HTTP 503.'));
+  it('answers from FIRST without asking the other providers', async () => {
     vi.mocked(firstTeamSeason).mockResolvedValue(firstResponse({ team: frost }));
     await expect(lookUpTeam(10136, signal())).resolves.toEqual({
       name: 'Frost RoboFalcons',
       schoolName: 'Frost Middle School',
+    });
+    expect(vi.mocked(firstTeamSeason).mock.calls[0]![1]).toBe(10136);
+    expect(toaTeamSeason).not.toHaveBeenCalled();
+    expect(gql).not.toHaveBeenCalled();
+  });
+
+  it('falls back to Orange Alliance when FIRST is unavailable', async () => {
+    vi.mocked(firstTeamSeason).mockRejectedValue(new Error('FIRST fallback returned HTTP 503.'));
+    vi.mocked(toaTeamSeason).mockResolvedValue(toaResponse({ team: toaFrost }));
+    await expect(lookUpTeam(10136, signal())).resolves.toEqual({
+      name: 'Frost RoboFalcons',
+      schoolName: null,
     });
     expect(gql).not.toHaveBeenCalled();
   });
@@ -80,31 +80,31 @@ describe('team lookup', () => {
 
   it('stops on an abort instead of falling back', async () => {
     const controller = new AbortController();
-    vi.mocked(toaTeamSeason).mockRejectedValue(new DOMException('aborted', 'AbortError'));
+    vi.mocked(firstTeamSeason).mockRejectedValue(new DOMException('aborted', 'AbortError'));
     controller.abort();
     await expect(lookUpTeam(10136, controller.signal)).rejects.toThrow('aborted');
-    expect(firstTeamSeason).not.toHaveBeenCalled();
+    expect(toaTeamSeason).not.toHaveBeenCalled();
     expect(gql).not.toHaveBeenCalled();
   });
 });
 
 describe('team event lookup', () => {
-  it('answers with the team name and its events from Orange Alliance', async () => {
-    vi.mocked(toaTeamSeason).mockResolvedValue(
-      toaResponse({ team: toaFrost, events: [summary('USMIRHQ'), summary('USMIWAQ')] }),
+  it('answers with the team name and its events from FIRST', async () => {
+    vi.mocked(firstTeamSeason).mockResolvedValue(
+      firstResponse({ team: frost, events: [summary('USMIRHQ'), summary('USMIWAQ')] }),
     );
     await expect(lookUpTeamEvents(2026, 10136, signal())).resolves.toEqual({
       name: 'Frost RoboFalcons',
       codes: ['USMIRHQ', 'USMIWAQ'],
     });
-    expect(vi.mocked(toaTeamSeason).mock.calls[0]![0]).toBe(2026);
-    expect(firstTeamSeason).not.toHaveBeenCalled();
+    expect(vi.mocked(firstTeamSeason).mock.calls[0]![0]).toBe(2026);
+    expect(toaTeamSeason).not.toHaveBeenCalled();
     expect(gql).not.toHaveBeenCalled();
   });
 
-  it('falls back through FIRST to FTC Scout', async () => {
-    vi.mocked(toaTeamSeason).mockResolvedValue(toaResponse());
+  it('falls back through Orange Alliance to FTC Scout', async () => {
     vi.mocked(firstTeamSeason).mockResolvedValue(firstResponse());
+    vi.mocked(toaTeamSeason).mockResolvedValue(toaResponse());
     vi.mocked(gql).mockResolvedValue({
       teamByNumber: { number: 10136, name: 'Frost RoboFalcons', events: [{ event: { code: 'USMISOQ' } }] },
     } as never);
@@ -115,12 +115,13 @@ describe('team event lookup', () => {
   });
 
   it('keeps the events of a team Orange Alliance knows without a record row', async () => {
+    vi.mocked(firstTeamSeason).mockResolvedValue(firstResponse());
     vi.mocked(toaTeamSeason).mockResolvedValue(toaResponse({ events: [summary('USMIFLQ')] }));
     await expect(lookUpTeamEvents(2026, 10136, signal())).resolves.toEqual({
       name: null,
       codes: ['USMIFLQ'],
     });
-    expect(firstTeamSeason).not.toHaveBeenCalled();
+    expect(gql).not.toHaveBeenCalled();
   });
 
   it('reports an unknown team when every source answers but none knows it', async () => {

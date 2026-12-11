@@ -116,12 +116,15 @@ describe('TeamCompare', () => {
 
     // One row per picture, with a cell for each team — no separate card strip.
     expect(markup).not.toContain('compare-card');
-    expect(markup.match(/compare__row--visual/g)).toHaveLength(4);
+    expect(markup.match(/compare__row--visual/g)).toHaveLength(5);
     expect(markup.match(/compare__robot-img--placeholder/g)).toHaveLength(2);
     expect(markup.match(/class="spark__title">OPR by event</g) ?? []).toHaveLength(0);
     expect(markup.match(/OPR by event<\/th>/g)).toHaveLength(1);
     expect(markup.match(/class="spark oprdist"/g)).toHaveLength(2);
     expect(markup.match(/class="spark__head spark__head--compact"/g)).toHaveLength(4);
+    // The radar sits in the same table, without its title, numbers or note: two shapes, no lists.
+    expect(markup.match(/spark radar radar--compact/g)).toHaveLength(2);
+    expect(markup.match(/radar__values/g) ?? []).toHaveLength(0);
   });
 
   it('puts the pictures above the numbers', () => {
@@ -138,7 +141,7 @@ describe('TeamCompare', () => {
   it('names each chart row instead of letting the charts repeat their titles', () => {
     const markup = render();
 
-    for (const label of ['Robot', 'OPR by event', 'OPR this event', 'OPR at this event']) {
+    for (const label of ['Robot', 'OPR by event', 'OPR this event', 'OPR at this event', 'Team profile']) {
       expect(markup).toContain(`>${label}</th>`);
     }
     // The captions stay, so a column still says how much it is plotting.

@@ -157,9 +157,9 @@ export function autoScrollDescription(views: readonly AutoScrollView[], speed: n
 /** The next list in the cycle after `current`, or the first one when `current` is not in it. */
 export function nextAutoScrollView(
   views: readonly AutoScrollView[],
-  current: AutoScrollView,
+  current: AutoScrollView | null,
 ): AutoScrollView | null {
   if (views.length === 0) return null;
-  const at = views.indexOf(current);
+  const at = current === null ? -1 : views.indexOf(current);
   return at === -1 ? views[0]! : views[(at + 1) % views.length]!;
 }
