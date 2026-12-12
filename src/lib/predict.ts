@@ -7,6 +7,9 @@ import type { TeamStrength } from '../types';
 const WIN_RP = 2;
 const TIE_RP = 1;
 
+/** Which matches a schedule-difficulty reading counts: what is left, what is done, or everything. */
+export type DifficultyScope = 'remaining' | 'played' | 'all';
+
 export interface TeamPrediction {
   teamNumber: number;
   name: string;
@@ -25,13 +28,16 @@ export interface TeamPrediction {
   played: number;
   /** Qualification matches still to be scored for this team. */
   remaining: number;
-  /** Mean projected total of the alliances this team still has to face, or null once it is done. */
+  /**
+   * Mean total of the alliances this team faced over the matches the chosen difficulty scope counts,
+   * or null when it has none of them.
+   */
   difficulty: number | null;
-  /** Mean projected total of this team's partners in the matches it has left. */
+  /** Mean OPR of this team's partners over the same matches. */
   partnerOpr: number | null;
   /** This team's own projected OPR minus the opponents' mean — positive means it out-scores them. */
   oprMargin: number | null;
-  /** 1 for the hardest remaining schedule at the event; null when nothing is left to play. */
+  /** 1 for the hardest schedule at the event; null when no match falls in the chosen scope. */
   difficultyRank: number | null;
   oprTotal: number;
 }
@@ -93,12 +99,15 @@ function outcomeOf(record: Record, won: boolean, tied: boolean): void {
 /**
  * Predicts the final qualification ranking: each team keeps the ranking points it has earned and
  * gains the points its remaining matches are expected to produce, with each match won to its OPR
- * projection's win probability. Remote seasons (one alliance per match) are left out — their
- * ranking was not decided by head-to-head results.
+ * projection's win probability. The schedule-difficulty fields follow `difficultyScope`, so the
+ * same numbers can describe what is left to play, what has been played, or the whole season.
+ * Remote seasons (one alliance per match) are left out — their ranking was not decided by
+ * head-to-head results.
  */
 export function predictRankings(
   views: readonly MatchView[],
   strengths: Map<number, TeamStrength>,
+  difficultyScope: DifficultyScope = 'remaining',
 ): TeamPrediction[] {
   const records = new Map<number, Record>();
   const recordFor = (teamNumber: number): Record => {
@@ -115,11 +124,16 @@ export function predictRankings(
     return team?.hasOpr ? Math.max(0, team.oprAuto) + Math.max(0, team.oprTeleop) : 0;
   };
 
-  /** Book a team's view of one unscored match: who it faces, and who it plays alongside. */
-  const bookUpcoming = (teamNumber: number, own: SideView, opponent: SideView, chance: number) => {
+  /** Book a team's view of one unscored match: how much it stands to gain from it. */
+  const bookUpcoming = (teamNumber: number, chance: number) => {
     const record = recordFor(teamNumber);
     record.remaining += 1;
     record.winRp += WIN_RP * chance;
+  };
+
+  /** Book who a team faced in one match: the opposition's total and the partners it drew. */
+  const bookDifficulty = (teamNumber: number, own: SideView, opponent: SideView) => {
+    const record = recordFor(teamNumber);
     record.difficultySum += opponent.total;
     record.difficultyCount += 1;
 
@@ -128,6 +142,9 @@ export function predictRankings(
     record.partnerCount += 1;
   };
 
+  const countsPlayed = difficultyScope !== 'remaining';
+  const countsRemaining = difficultyScope !== 'played';
+
   for (const view of views) {
     if (view.match.level !== 'Quals' || view.sides.length !== 2) continue;
     const [left, right] = view.sides as [SideView, SideView];
@@ -135,18 +152,26 @@ export function predictRankings(
     if (view.projected) {
       const leftChance = winProbability(projectionOf(left), projectionOf(right));
       for (const teamNumber of scoringTeams(left)) {
-        bookUpcoming(teamNumber, left, right, leftChance);
+        bookUpcoming(teamNumber, leftChance);
+        if (countsRemaining) bookDifficulty(teamNumber, left, right);
       }
       for (const teamNumber of scoringTeams(right)) {
-        bookUpcoming(teamNumber, right, left, 1 - leftChance);
+        bookUpcoming(teamNumber, 1 - leftChance);
+        if (countsRemaining) bookDifficulty(teamNumber, right, left);
       }
       continue;
     }
 
     const tied = left.total === right.total;
     const leftWon = left.total > right.total;
-    for (const teamNumber of scoringTeams(left)) outcomeOf(recordFor(teamNumber), leftWon, tied);
-    for (const teamNumber of scoringTeams(right)) outcomeOf(recordFor(teamNumber), !leftWon, tied);
+    for (const teamNumber of scoringTeams(left)) {
+      outcomeOf(recordFor(teamNumber), leftWon, tied);
+      if (countsPlayed) bookDifficulty(teamNumber, left, right);
+    }
+    for (const teamNumber of scoringTeams(right)) {
+      outcomeOf(recordFor(teamNumber), !leftWon, tied);
+      if (countsPlayed) bookDifficulty(teamNumber, right, left);
+    }
   }
 
   const predictions: TeamPrediction[] = [...strengths.values()].map((team) => {
@@ -190,7 +215,7 @@ export function predictRankings(
     entry.predictedRank = at + 1;
   });
 
-  // Hardest remaining schedule first; teams with nothing left to play are not ranked.
+  // Hardest schedule first; teams with no match in the chosen scope are not ranked.
   const byDifficulty = predictions
     .filter((entry) => entry.difficulty !== null)
     .sort((a, b) => (b.difficulty ?? 0) - (a.difficulty ?? 0) || a.teamNumber - b.teamNumber);

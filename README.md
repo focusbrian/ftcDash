@@ -192,29 +192,31 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   left of its `FINAL` chip; the highest autonomous and highest teleop runs get smaller blue and green
   ★s beside it. Ties are all starred, projected matches never are, and seasons that recorded a single
   alliance total without an auto/teleop split don't earn the split stars. Hover a star for the value.
-- **Team ranking (left):** the Matches / Ranking / Charts / Predict switch above the list swaps the
-  schedule for every team at the event — Charts keeps that team list and fills the right-hand panel
-  with the charts — with a **Rank / OPR** control at the top of the list choosing the
+- **Team ranking (left):** the Matches / Ranking / Predict switch above the list swaps the
+  schedule for every team at the event, with a **Rank / OPR** control at the top of the list choosing the
   order: the official table, or strongest OPR first (the left column becomes the OPR position and the
   official rank moves into the detail line). Those OPR positions are numbered across the whole event,
   so filtering teams out never renumbers the ones left. Rows carry rank, number and name, OPR total,
   then the auton/teleop split with ranking points and matches played. Until the event publishes OPR,
   the OPR column carries the team's season OPR at that point in parentheses instead of a dash, and the
   row's detail line labels it `Prior-event OPR`. Teams that are not ranked yet fall in below the ranked
-  ones, best OPR first. Clicking a team opens its page in the detail panel; hovering a row shows the
-  same team summary card. On touch screens, where there is no hover, each row carries an ⓘ button
-  that opens the summary as a centred sheet with a backdrop — tap it, the ×, or anywhere outside to
-  dismiss (Escape works too).
+  ones, best OPR first. Clicking a team opens its page in a modal over the whole schedule; hovering a
+  row shows the same team summary card. On touch screens, where there is no hover, each row carries an
+  ⓘ button that opens the summary as a centred sheet with a backdrop — tap it, the ×, or anywhere
+  outside to dismiss (Escape works too).
 - **Predict (left):** predicts the final qualification ranking. Each team keeps the ranking points it
   has banked and gains the points its remaining matches are expected to produce — two for a win, plus
   its own observed bonus-point rate, weighted by each match's projected win probability — so the list
   shows the projected total, the team's place now, and how far it moves (▲/▼). The switch at the top
-  swaps it for **schedule difficulty**, which ranks teams by the projected OPR of the alliances they
-  still have to face, hardest first. Each difficulty row shows the OPR of the partner it draws and the
-  margin between its own OPR and the opposition's (`+` green, `−` red); teams whose qualification
-  matches are all scored drop to the bottom with dashes. Playoff matches and the 2020/2021
-  single-alliance seasons are left out, since neither decided a qualification rank on head-to-head
-  results.
+  swaps it for **schedule difficulty**, which ranks teams by the OPR of the alliances on their
+  schedule, hardest first. A second switch beside it chooses which matches that difficulty is read
+  from: **Remaining** (the default) looks only at matches still to play, **Played** looks only at
+  matches already scored, and **All** combines both. Each difficulty row shows the OPR of the partner
+  it draws, the margin between its own OPR and the opposition's (`+` green, `−` red), and how many
+  matches that scope counted (`6 to play`, `6 played`, or `6 played · 2 to play`); the list re-ranks
+  when the scope changes, and teams with no matches in that scope drop to the bottom with dashes.
+  Playoff matches and the 2020/2021 single-alliance seasons are left out, since neither decided a
+  qualification rank on head-to-head results.
 - **Alliance selection (Ranking tab):** the **Draft** button beside Rank / OPR turns the ranking into
   a selection board. Each row gains a box on its left: press it to cross the team off — struck through
   and darkened in place, without moving in the order, so the ranking still reads as a ranking. A line
@@ -222,7 +224,7 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   crossed-off team back. The row itself still opens that team's page, so the board never costs you the
   way to look at a robot. Crossings are remembered per event in this browser, so a reload mid-selection
   keeps them, and the board itself only shows while Draft is on.
-- **Charts (right, from the Charts tab between Ranking and Predict):** the Charts tab keeps the
+- **Charts (right, from the chart icon to the right of Predict):** the Charts tab keeps the
   ranking list on the left and puts a chart of the whole event in the detail panel; leaving the tab,
   or **Close**, brings the match detail back. Picking a team from the list, from a chart or from a
   card still opens its page, and Back returns to the charts.

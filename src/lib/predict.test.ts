@@ -206,6 +206,28 @@ describe('predictRankings', () => {
     expect(team11?.oprMargin).toBeCloseTo(20 - 20, 5);
   });
 
+  it('reads difficulty from what is left, what is played, or both', () => {
+    const views = [
+      // Played: 11's alliance scored 100 and faced 20.
+      view(1, side('Red', [11], 100), side('Blue', [21], 20)),
+      // Still to play: 11 is projected 50 and faces 90.
+      view(2, side('Red', [11], 50), side('Blue', [22], 90), { projected: true }),
+    ];
+    const strengths = new Map([
+      [11, team(11, null, 0, 10, 10)],
+      [21, team(21, null, 0, 5, 5)],
+      [22, team(22, null, 0, 40, 40)],
+    ]);
+    const difficulty = (scope: 'remaining' | 'played' | 'all') =>
+      byTeam(predictRankings(views, strengths, scope)).get(11)?.difficulty;
+
+    expect(difficulty('remaining')).toBeCloseTo(90, 5);
+    expect(difficulty('played')).toBeCloseTo(20, 5);
+    expect(difficulty('all')).toBeCloseTo(55, 5);
+    // The projected points do not move with the scope: that is the predicted finish's business.
+    expect(byTeam(predictRankings(views, strengths, 'played')).get(11)?.remaining).toBe(1);
+  });
+
   it('leaves playoffs and remote single-alliance matches out of the prediction', () => {
     const remote: MatchView = {
       match: { id: 3, played: true, level: 'Quals' } as Match,

@@ -7,7 +7,7 @@ import { TeamSummary } from './TeamSummary';
 import { useTeamHover } from '../hooks/useTeamHover';
 import { fmtPoints } from '../lib/format';
 import { predictRankings } from '../lib/predict';
-import type { TeamPrediction } from '../lib/predict';
+import type { DifficultyScope, TeamPrediction } from '../lib/predict';
 import type { MatchView } from '../lib/model';
 import type { AssetStore } from '../lib/assets';
 import type { TeamStrength } from '../types';
@@ -28,11 +28,28 @@ interface Props {
 
 type Mode = 'predicted' | 'difficulty';
 
+/** The scopes the difficulty view offers, in the order the switch shows them. */
+const DIFFICULTY_SCOPES: readonly { scope: DifficultyScope; label: string }[] = [
+  { scope: 'remaining', label: 'Remaining' },
+  { scope: 'played', label: 'Played' },
+  { scope: 'all', label: 'All' },
+];
+
 function deltaLabel(entry: TeamPrediction): string {
   if (entry.currentRank === null || entry.remaining === 0) return '';
   const move = entry.currentRank - entry.predictedRank;
   if (move === 0) return ' · holds';
   return move > 0 ? ` · ▲${move}` : ` · ▼${-move}`;
+}
+
+/** What the difficulty row says about the matches behind its reading. */
+function scopeLabel(entry: TeamPrediction, scope: DifficultyScope): string {
+  if (scope === 'remaining') return entry.remaining > 0 ? `${entry.remaining} to play` : 'done';
+  if (scope === 'played') return `${entry.played} played`;
+  const parts: string[] = [];
+  if (entry.played > 0) parts.push(`${entry.played} played`);
+  if (entry.remaining > 0) parts.push(`${entry.remaining} to play`);
+  return parts.join(' · ') || 'no matches';
 }
 
 /**
@@ -50,12 +67,19 @@ export function PredictRanking({
   onToggleCharts,
 }: Props) {
   const [mode, setMode] = useState<Mode>('predicted');
+  /** What the difficulty view is reading: matches left, matches played, or both. */
+  const [difficultyScope, setDifficultyScope] = useState<DifficultyScope>('remaining');
   const highlighted = new Set(highlightTeams);
   const { hovered, pinned, show, hide, togglePin, unpin } = useTeamHover();
 
   const predictions = useMemo(
-    () => predictRankings(views, new Map(teams.map((team) => [team.teamNumber, team]))),
-    [teams, views],
+    () =>
+      predictRankings(
+        views,
+        new Map(teams.map((team) => [team.teamNumber, team])),
+        difficultyScope,
+      ),
+    [teams, views, difficultyScope],
   );
   const byTeam = useMemo(
     () => new Map(teams.map((team) => [team.teamNumber, team])),
@@ -64,6 +88,11 @@ export function PredictRanking({
 
   const remainingMatches = useMemo(
     () => views.filter((view) => view.projected && view.match.level === 'Quals').length,
+    [views],
+  );
+
+  const playedMatches = useMemo(
+    () => views.filter((view) => !view.projected && view.match.level === 'Quals').length,
     [views],
   );
 
@@ -132,12 +161,40 @@ export function PredictRanking({
         </button>
       </div>
 
+      {mode === 'difficulty' ? (
+        <div className="segmented predict__scope" role="group" aria-label="Which matches count">
+          {DIFFICULTY_SCOPES.map((option) => (
+            <button
+              key={option.scope}
+              type="button"
+              className={
+                difficultyScope === option.scope
+                  ? 'segmented__option segmented__option--active'
+                  : 'segmented__option'
+              }
+              aria-pressed={difficultyScope === option.scope}
+              onClick={() => setDifficultyScope(option.scope)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <p className="predict__hint">
         {mode === 'predicted'
           ? remainingMatches > 0
             ? `Ranks teams by ranking points earned plus the points ${remainingMatches} unscored qualification match${remainingMatches === 1 ? '' : 'es'} are expected to add at each team's projected win odds.`
             : 'Every qualification match has a recorded score, so this is the official ranking.'
-          : 'Ranks teams by the projected OPR of the alliances they still have to face — hardest remaining schedule first. Each row also shows the partner it draws and how its own OPR compares with the opposition.'}
+          : difficultyScope === 'remaining'
+            ? remainingMatches === 0
+              ? 'Every qualification match has been played, so there is no remaining schedule to rank. Switch to Played or All to compare the schedules teams actually faced.'
+              : 'Ranks teams by the projected OPR of the alliances they still have to face — hardest remaining schedule first. Each row also shows the partner it draws and how its own OPR compares with the opposition.'
+            : difficultyScope === 'played'
+              ? playedMatches === 0
+                ? 'No qualification match has been played yet, so there is no played schedule to rank. Switch to Remaining or All to look ahead.'
+                : 'Ranks teams by the score the alliances they have already faced put up — hardest schedule played first. Each row also shows the partner it drew and how its own OPR compares with that opposition.'
+              : 'Ranks teams by the score of every alliance they have faced or still have to face — hardest schedule first. Each row also shows the partner it draws and how its own OPR compares with the opposition.'}
       </p>
 
       <ul className="teams__list">
@@ -218,7 +275,11 @@ export function PredictRanking({
                       {` · You ${fmtPoints(entry.oprTotal)}`}
                     </>
                   )}
-                  {entry.remaining > 0 ? ` · ${entry.remaining} to play` : ' · done'}
+                  {mode === 'predicted'
+                    ? entry.remaining > 0
+                      ? ` · ${entry.remaining} to play`
+                      : ' · done'
+                    : ` · ${scopeLabel(entry, difficultyScope)}`}
                 </span>
               </button>
               <button
