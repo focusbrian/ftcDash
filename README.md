@@ -716,9 +716,12 @@ deploying are unchanged.
    `?team=10136`, so an upload, a delete or a reload comes back to the same team).
 4. The editor shows what is stored for that team — the logo, and the robot photo for the season in the
    picker — with **Replace** / **Upload** and **Remove** under each. Choosing a file sends it straight
-   away; dropping an image on a card does the same. The season picker is labelled with the game
-   (`2026–27`, `2025–26 · Decode`, …) and reloads the page for that season, since each season has its
-   own robot photo.
+   away; dropping an image on a card does the same. The page posts the form in the background and
+   swaps in only the parts the answer changes — the assets, the library list, the counts and the
+   notice — so an upload, a replace or a **Remove** never reloads the page (and never throws away the
+   cut-out model, see below). The season picker is labelled with the game (`2026–27`,
+   `2025–26 · Decode`, …) and reloads the page for that season, since each season has its own robot
+   photo.
 5. **On a phone** each card also shows a **Camera** button, which opens the camera instead of the file
    picker (`capture="environment"`; desktop browsers hide it, since they have nothing to launch).
    Either way the picture is cropped before it uploads: **drag a window over the photo** — the corners
@@ -746,13 +749,16 @@ deploying are unchanged.
    | **Detailed** (default for robots) | `isnet-general-use` fp16 — 90 MB | Apache-2.0 | ~8 s |
 
    The detailed one is looked for at `models/isnet-general-use-fp16.onnx` first and, if it is not
-   there, fetched once from Hugging Face (`chillenow/isnet-general-use-onnx`) and cached by the browser
-   — it is the model IMG.LY's `@imgly/background-removal` wraps, used here directly so the page stays
-   out of that package's AGPL licence. Copy the file into `public_html/models/` (or `public/models/` in
-   the repo) to serve it yourself; the zip leaves it out because 90 MB is a lot to upload. On a real
-   pit photo the gap is stark — `u2netp` erases the metal rail, the motors and the wheels of a busy
-   robot, while `isnet` keeps them — which is why the robot card preselects **Detailed** (a one-off
-   90 MB download the first time, cached afterwards; picking **Fast** sticks for the rest of the visit).
+   there, fetched once from Hugging Face (`chillenow/isnet-general-use-onnx`) and kept in the browser's
+   Cache Storage (`ftcdash-models`) — it is the model IMG.LY's `@imgly/background-removal` wraps, used
+   here directly so the page stays out of that package's AGPL licence. Copy the file into
+   `public_html/models/` (or `public/models/` in the repo) to serve it yourself; the zip leaves it out
+   because 90 MB is a lot to upload. On a real pit photo the gap is stark — `u2netp` erases the metal
+   rail, the motors and the wheels of a busy robot, while `isnet` keeps them — which is why the robot
+   card preselects **Detailed**. That is a one-off 90 MB download: the weights are cached in the
+   browser, not in the tab, so they survive a reload — and since an upload no longer reloads the page,
+   the model is also still resident in memory for the next photo, so only the first cut-out of a visit
+   pays for it at all. Picking **Fast** sticks for the rest of the visit.
    No model gets every edge right, so the result is paintable: **Touch up → Erase** clears background
    it kept (the floor, a stand, the rail under the wheels) and **Restore** paints the original photo
    back where it ate something that should have stayed. Both draw straight into the cut-out, so the
@@ -1061,7 +1067,9 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
   models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
                browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner.
                The optional 90 MB isnet-general-use model is not shipped; drop it here (or in
-               public_html/models/) and the admin page uses that copy instead of the Hugging Face one
+               public_html/models/) and the admin page uses that copy instead of the Hugging Face one.
+               Either way the page keeps the weights it used in Cache Storage (`ftcdash-models`), so
+               the download happens once per browser rather than once per photo
   vendor/ort/  onnxruntime-web's wasm build (ort.wasm.min.js + the simd-threaded wasm), copied from
                node_modules by hand — refresh it from `node_modules/onnxruntime-web/dist` after a
                version bump; nothing in src/ imports it

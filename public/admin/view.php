@@ -305,11 +305,13 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
 <main class="config">
   <div class="config__inner">
-    <?php if ($notice !== null): ?>
-      <p class="<?= $notice['tone'] === 'error' ? 'config__error' : 'config__note' ?>">
-        <?= h($notice['message']) ?>
-      </p>
-    <?php endif; ?>
+    <div data-notice="flash">
+      <?php if ($notice !== null): ?>
+        <p class="<?= $notice['tone'] === 'error' ? 'config__error' : 'config__note' ?>">
+          <?= h($notice['message']) ?>
+        </p>
+      <?php endif; ?>
+    </div>
 
     <?php if ($config === null): ?>
       <section class="config__panel" style="max-width:460px;margin:32px auto 0">
@@ -367,19 +369,21 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
         </div>
       </header>
 
-      <?php if ($restored > 0): ?>
-        <p class="config__note">
-          Restored <?= $restored === 1 ? '1 image' : $restored . ' images' ?> that a deploy had
-          replaced — <code><?= h(FTC_MANIFEST) ?></code> lists them again.
-        </p>
-      <?php endif; ?>
-      <?php if ($restoreProblem !== null): ?>
-        <p class="config__error">
-          Could not republish <?= h(FTC_MANIFEST) ?>: <?= h($restoreProblem) ?>
-        </p>
-      <?php endif; ?>
+      <div data-notice="deploy">
+        <?php if ($restored > 0): ?>
+          <p class="config__note">
+            Restored <?= $restored === 1 ? '1 image' : $restored . ' images' ?> that a deploy had
+            replaced — <code><?= h(FTC_MANIFEST) ?></code> lists them again.
+          </p>
+        <?php endif; ?>
+        <?php if ($restoreProblem !== null): ?>
+          <p class="config__error">
+            Could not republish <?= h(FTC_MANIFEST) ?>: <?= h($restoreProblem) ?>
+          </p>
+        <?php endif; ?>
+      </div>
 
-      <section class="config__panel">
+      <section class="config__panel" data-panel="library">
         <h2>Library</h2>
         <p class="config__hint">
           <strong><?= count($teams) ?></strong> teams · <strong><?= $imageCount ?></strong> images ·
@@ -405,7 +409,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
             deploy that replaced <code><?= h(FTC_MANIFEST) ?></code> leaves behind. Restoring re-adds
             them and leaves every slot that is already filled alone.
           </p>
-          <form method="post">
+          <form method="post" data-inplace>
             <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
             <input type="hidden" name="action" value="rebuild">
             <button class="button button--small" type="submit">
@@ -503,7 +507,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                 <?php if ($logoPath !== null): ?>
                   <a class="button button--small button--ghost" href="<?= h($imageUrl($logoPath)) ?>"
                      download="<?= h($downloadName($logoPath, (string) $editTeam, 'logo', null)) ?>">Download</a>
-                  <form class="asset__form" method="post">
+                  <form class="asset__form" method="post" data-inplace>
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="team" value="<?= h($editTeam) ?>">
@@ -568,7 +572,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
                          'robot',
                          $seasonRobot !== null ? $editSeason : null,
                      )) ?>">Download</a>
-                  <form class="asset__form" method="post">
+                  <form class="asset__form" method="post" data-inplace>
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="team" value="<?= h($editTeam) ?>">
@@ -592,7 +596,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
         <?php endif; ?>
       </section>
 
-      <section class="config__panel">
+      <section class="config__panel" data-panel="library-list">
         <h2>In the library</h2>
         <?php if ($teams === []): ?>
           <p class="empty">Nothing yet — search a team above and upload a logo or robot photo.</p>
@@ -697,7 +701,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       moves it, and dragging anywhere else starts a new one. It keeps whatever shape you draw, and only
       what is inside it gets uploaded. <strong>Cut out</strong> removes the background in the browser
       and keeps the transparency in the PNG — robot photos default to the detailed 90 MB model because
-      it holds on to motors and wheels, and each model downloads once.</p>
+      it holds on to motors and wheels, and the browser keeps each model on disk after the first
+      download, so later photos open it without fetching it again.</p>
     <p class="crop__status" data-crop-status role="status"></p>
     <div class="crop__actions">
       <button type="button" class="button button--small button--ghost" data-crop-cancel>Cancel</button>
@@ -962,19 +967,97 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 // One image per form: a picked or photographed file is framed first, then sent straight away, like
 // the browser-side editor does.
 (() => {
-  const forms = [...document.querySelectorAll('form[data-upload]')];
-  if (forms.length === 0) return;
+  const wired = new WeakMap();
+  /** Adds a listener once per node, so re-wiring the same markup after a swap cannot double it. */
+  const on = (node, type, handler) => {
+    if (!node) return;
+    let types = wired.get(node);
+    if (!types) {
+      types = new Set();
+      wired.set(node, types);
+    }
+    if (types.has(type)) return;
+    types.add(type);
+    node.addEventListener(type, handler);
+  };
 
-  /** Puts a file into a form's input and sends it. */
-  const send = (form, file) => {
+  /** Reports a failure in the notice slot, which the crop status cannot reach once it is closed. */
+  const complain = (text) => {
+    const slot = document.querySelector('[data-notice="flash"]');
+    if (!slot) return;
+    slot.innerHTML = '';
+    const line = document.createElement('p');
+    line.className = 'config__error';
+    line.textContent = text;
+    slot.append(line);
+  };
+
+  /**
+   * Puts the server's answer into the page instead of letting it replace the page. Only the regions
+   * the answer changes are swapped, so the cut-out runtime and the model it has loaded stay alive.
+   */
+  const apply = (html) => {
+    const fresh = new DOMParser().parseFromString(html, 'text/html');
+    const editor = document.querySelector('[data-editor]');
+    const nextEditor = fresh.querySelector('[data-editor]');
+    // Signed out, or an answer that opened or closed the editor: a real load is the honest answer.
+    if (!fresh.querySelector('[data-panel="library"]') || Boolean(editor) !== Boolean(nextEditor)) {
+      window.location.reload();
+      return;
+    }
+    // The container itself is kept — the team search holds on to it to hide the cards when the box
+    // no longer holds the team in the URL — so only its contents are replaced.
+    if (editor && nextEditor) editor.innerHTML = nextEditor.innerHTML;
+    for (const selector of [
+      '[data-notice="flash"]',
+      '[data-notice="deploy"]',
+      '[data-panel="library"]',
+      '[data-panel="library-list"]',
+    ]) {
+      const target = document.querySelector(selector);
+      const replacement = fresh.querySelector(selector);
+      if (target && replacement) target.replaceWith(document.importNode(replacement, true));
+    }
+    wire();
+  };
+
+  /**
+   * Sends a form without navigating, so an upload no longer throws the cut-out model away. `file`
+   * is the framed image; the delete forms send their own fields and no file.
+   */
+  const post = async (form, file) => {
     const input = form.querySelector('input[type=file]');
+    if (file) {
+      if (!input) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+    }
     const label = form.querySelector('label.button');
-    if (!input) return;
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    input.files = transfer.files;
+    const button = form.querySelector('button');
+    const labelText = label ? label.textContent : null;
+    const buttonText = button ? button.textContent : null;
     if (label) label.textContent = 'Uploading…';
-    form.submit();
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Working…';
+    }
+    try {
+      const response = await fetch(window.location.href, {
+        method: 'POST',
+        body: new FormData(form),
+        credentials: 'same-origin',
+      });
+      if (!response.ok) throw new Error(`That did not go through (HTTP ${response.status}).`);
+      apply(await response.text());
+    } catch (error) {
+      if (label && label.isConnected) label.textContent = labelText ?? '';
+      if (button && button.isConnected) {
+        button.disabled = false;
+        button.textContent = buttonText ?? '';
+      }
+      complain(error instanceof Error ? error.message : 'That did not go through.');
+    }
   };
 
   // ---------- the crop step ----------
@@ -1011,6 +1094,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   const MODELS = {
     fast: {
       file: new URL('../models/u2netp.onnx', document.baseURI).href,
+      title: 'cut-out model',
+      note: '4.6 MB',
       size: 320,
       mean: [0.485, 0.456, 0.406],
       spread: [0.229, 0.224, 0.225],
@@ -1019,6 +1104,8 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       file: new URL('../models/isnet-general-use-fp16.onnx', document.baseURI).href,
       fallback:
         'https://huggingface.co/chillenow/isnet-general-use-onnx/resolve/main/isnet-general-use-fp16.onnx',
+      title: 'detailed model',
+      note: '90 MB',
       size: 1024,
       mean: [0.5, 0.5, 0.5],
       spread: [1, 1, 1],
@@ -1028,6 +1115,12 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   let job = null;
   /** One session per model, kept for the life of the page. */
   const sessions = new Map();
+  /**
+   * The weights outlive the page. Every upload submits its form, so the tab navigates and the
+   * sessions above are gone by the next photo; the bytes are kept in Cache Storage instead, so only
+   * the first visit pays for the download.
+   */
+  const MODEL_CACHE = 'ftcdash-models';
 
   const setStatus = (text) => {
     if (status) status.textContent = text;
@@ -1137,6 +1230,49 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       document.head.appendChild(script);
     });
 
+  /** Reads a body while reporting how far along it is, so 90 MB is not a silent wait. */
+  const readBytes = async (response, label) => {
+    const total = Number(response.headers.get('content-length')) || 0;
+    if (!response.body || !total) return new Uint8Array(await response.arrayBuffer());
+    const reader = response.body.getReader();
+    const chunks = [];
+    let read = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      read += value.length;
+      setStatus(`${label} — ${Math.min(100, Math.round((read / total) * 100))}%`);
+    }
+    const bytes = new Uint8Array(read);
+    let at = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, at);
+      at += chunk.length;
+    }
+    return bytes;
+  };
+
+  /**
+   * The weights, from Cache Storage when an earlier visit already fetched them. The session is built
+   * from the bytes rather than the URL, so a cached model costs a disk read and no download.
+   */
+  const modelBytes = async (url, config) => {
+    const store = window.caches ? await window.caches.open(MODEL_CACHE).catch(() => null) : null;
+    const hit = await store?.match(url).catch(() => null);
+    if (hit) {
+      setStatus(`Opening the cached ${config.title}…`);
+      return new Uint8Array(await hit.arrayBuffer());
+    }
+    setStatus(`Downloading the ${config.title} — ${config.note}, once per browser…`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`The model could not be downloaded (${response.status}).`);
+    const bytes = await readBytes(response, `Downloading the ${config.title}`);
+    // A plain Response, so a redirect from the model host still caches.
+    await store?.put(url, new Response(bytes)).catch(() => {});
+    return bytes;
+  };
+
   const loadSession = async (key, config) => {
     const ort = await loadRuntime();
     if (!sessions.has(key)) {
@@ -1155,12 +1291,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
             url = config.fallback;
           }
         }
-        setStatus(
-          url === config.fallback
-            ? 'Downloading the detailed model — 90 MB, once per browser…'
-            : 'Loading the model…',
-        );
-        return ort.InferenceSession.create(url, {
+        return ort.InferenceSession.create(await modelBytes(url, config), {
           executionProviders: ['wasm'],
           graphOptimizationLevel: 'all',
         });
@@ -1282,11 +1413,11 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
 
   const open = (form, file) => {
     if (!hasCrop || overlay === null || stage === null || picture === null || frame === null) {
-      send(form, file);
+      void post(form, file);
       return;
     }
     if (!file.type.startsWith('image/')) {
-      send(form, file);
+      void post(form, file);
       return;
     }
 
@@ -1295,7 +1426,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     probe.onload = () => {
       if (!probe.naturalWidth || !probe.naturalHeight) {
         URL.revokeObjectURL(url);
-        send(form, file);
+        void post(form, file);
         return;
       }
       close();
@@ -1333,7 +1464,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     };
     probe.onerror = () => {
       URL.revokeObjectURL(url);
-      send(form, file);
+      void post(form, file);
     };
     probe.src = url;
   };
@@ -1353,14 +1484,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   /** Runs the model for the window as it stands now and shows the result. */
   const showCut = async (current) => {
     const { key, config } = chosenModel();
-    const fresh = !sessions.has(key);
-    setStatus(
-      fresh
-        ? config.fallback
-          ? 'Preparing the detailed model — 90 MB, once per browser…'
-          : 'Preparing the cut-out model — 4.6 MB, once per browser…'
-        : 'Cutting out the window…',
-    );
+    setStatus('Cutting out the window…');
     current.cut = await cutOut(current, key, config);
     if (job !== current) return;
     current.showCut = true;
@@ -1714,7 +1838,7 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     const context = canvas.getContext('2d');
     if (!context) {
       close();
-      send(form, file);
+      void post(form, file);
       return;
     }
     if (type === 'image/jpeg') {
@@ -1728,10 +1852,10 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
       (blob) => {
         close();
         if (!blob) {
-          send(form, file);
+          void post(form, file);
           return;
         }
-        send(form, new File([blob], type === 'image/png' ? 'crop.png' : 'crop.jpg', { type }));
+        void post(form, new File([blob], type === 'image/png' ? 'crop.png' : 'crop.jpg', { type }));
       },
       type,
       0.9,
@@ -1747,50 +1871,60 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
   });
 
   // ---------- picking, photographing and dropping ----------
-  const boundCards = new WeakSet();
-  forms.forEach((form) => {
-    const input = form.querySelector('input[type=file]');
-    if (!input) return;
+  /** Binds the cards and the in-place forms; called again after every swap. */
+  const wire = () => {
+    document.querySelectorAll('form[data-upload]').forEach((form) => {
+      const input = form.querySelector('input[type=file]');
+      if (!input) return;
 
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      input.value = '';
-      if (!file) return;
-      open(form, file);
-    });
+      on(input, 'change', () => {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        open(form, file);
+      });
 
-    // Dropping onto the card fills the card's first form, then goes through the same crop step.
-    const card = form.closest('[data-drop]');
-    if (!card || boundCards.has(card)) return;
-    boundCards.add(card);
-    ['dragenter', 'dragover'].forEach((type) =>
-      card.addEventListener(type, (event) => {
+      // Dropping onto the card fills the card's first form, then goes through the same crop step.
+      const card = form.closest('[data-drop]');
+      if (!card) return;
+      ['dragenter', 'dragover'].forEach((type) =>
+        on(card, type, (event) => {
+          event.preventDefault();
+          card.classList.add('drop-target');
+        }),
+      );
+      ['dragleave', 'drop'].forEach((type) =>
+        on(card, type, () => card.classList.remove('drop-target')),
+      );
+      on(card, 'drop', (event) => {
         event.preventDefault();
-        card.classList.add('drop-target');
-      }),
-    );
-    ['dragleave', 'drop'].forEach((type) =>
-      card.addEventListener(type, () => card.classList.remove('drop-target')),
-    );
-    card.addEventListener('drop', (event) => {
-      event.preventDefault();
-      const file = event.dataTransfer?.files?.[0];
-      if (!file || !file.type.startsWith('image/')) return;
-      open(card.querySelector('form[data-upload]') ?? form, file);
+        const file = event.dataTransfer?.files?.[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        open(card.querySelector('form[data-upload]') ?? form, file);
+      });
     });
-  });
+
+    // Remove and restore change the library without needing a new page either.
+    document.querySelectorAll('form[data-inplace]').forEach((form) => {
+      on(form, 'submit', (event) => {
+        event.preventDefault();
+        void post(form, null);
+      });
+    });
+  };
+
+  wire();
 })();
 
 // The robot season is a view choice, not an upload: changing it reloads this team for that season.
-(() => {
-  const select = document.querySelector('[data-season]');
+// Delegated, because the picker is replaced in place when an upload swaps the editor's contents.
+document.addEventListener('change', (event) => {
+  const select = event.target?.closest?.('[data-season]');
   if (!select) return;
-  select.addEventListener('change', () => {
-    const team = document.querySelector('.chip--team')?.textContent.trim();
-    if (!team) return;
-    window.location.search = `?team=${encodeURIComponent(team)}&season=${encodeURIComponent(select.value)}`;
-  });
-})();
+  const team = document.querySelector('.chip--team')?.textContent.trim();
+  if (!team) return;
+  window.location.search = `?team=${encodeURIComponent(team)}&season=${encodeURIComponent(select.value)}`;
+});
 </script>
 <?php endif; ?>
 </body>
