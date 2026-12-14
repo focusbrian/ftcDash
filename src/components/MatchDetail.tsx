@@ -1,5 +1,6 @@
 import kitbot from '../assets/kitbot.webp';
 import { AllianceCard } from './AllianceCard';
+import { MatchStream } from './MatchStream';
 import { fmtPercent, fmtPoints, fmtTime, matchLongLabel, singleAllianceLabel } from '../lib/format';
 import { robotForSeason, type AssetStore } from '../lib/assets';
 import { matchRankingPoints } from '../lib/rp';
@@ -213,6 +214,8 @@ export function MatchDetail({
       </header>
 
       <Verdict view={view} />
+
+      <MatchStream event={event} match={view.match} />
 
       <div className="alliances">
         {lineups.map(({ side, photos }) => {

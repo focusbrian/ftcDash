@@ -145,6 +145,14 @@ The `/admin/` page names teams from Orange Alliance instead — `/toa/?season=&s
 ranked team search in one request, cached for an hour — and falls back to FIRST's `search`, then to
 FTC Scout's `teamsSearch`, where Orange Alliance is not configured.
 
+An event's livestream is published for the event and never per match: `liveStreamURL` on the event,
+either a YouTube link or a page that indexes the event's days (FIRST in Michigan sends a `fimav.us`
+page listing a practice stream and each day). A browser can read neither that page nor YouTube's, so
+`/stream/?url=…` does the reading on the server — the PHP endpoint on ftcdash.com (CORS-open, cached
+for 15 minutes), or a Vite plugin under `npm run dev` — and answers the broadcasts the URL is made of
+with when each went on air. `src/lib/stream.ts` needs nothing more to place a match: the match's own
+start time against the broadcast's.
+
 FTC Scout models scores and stats with **one type per season** (`MatchScores2025`,
 `TeamEventStats2026`, …). All of them expose the same fields used here — `autoPoints`, `dcPoints`,
 `totalPoints`, `totalPointsNp` — so the query is assembled from a single field list instead of
@@ -371,6 +379,20 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   team's OPR contribution, event rank, and surrogate/DQ/no-show flags. Picking another match fades
   the panel into the new one — a background refresh of the same match does not, and visitors who
   prefer reduced motion skip the fade.
+- **The event livestream under the scores:** when the event publishes a stream (FTC Scout's
+  `liveStreamURL`), a card under the verdict offers it, closed until it is asked for so opening a
+  match is not a page of YouTube. **▶ Watch the stream from Q12 · 1:55:15** opens the embedded
+  player at the second that match began — the match's own start time against the broadcast's — and
+  the button then seeks back to it after you have wandered off (**Jump to Q12 · 1:55:15**). **Open on
+  YouTube** takes the same timestamp out to the watch page. Which broadcast a match belongs in is
+  worked out from the same two times: an event's stream URL is often an index of its days (FIRST in
+  Michigan links a `fimav.us` page with a practice stream and a Day 1), so the latest broadcast that
+  had gone on air by the time the match started is the one used. The reading of those pages happens
+  on a server — `/stream/?url=…`, the PHP endpoint on ftcdash.com (CORS-open, like `/scoring/`) or a
+  Vite plugin when running `npm run dev` — because a browser cannot read YouTube itself; a stream
+  that is not YouTube (a Twitch channel, an index page with nothing on it) falls back to a plain
+  link, and a match without a start time is just the player. The API publishes no per-match
+  timestamp, so the second is computed; `src/lib/stream.ts` has the arithmetic and the parsers.
 - **Robots:** team logos appear beside team numbers in both the schedule and the alliance cards
   (teams without a logo show the FIRST logo as a placeholder), and uploaded robot photos stand in a
   line-up above their alliance card — tucked behind the card like fighters entering the arena, with
@@ -1045,12 +1067,13 @@ src/
                useTeamAwards.ts
   lib/         projection.ts (OPR math), seasonOpr.ts (season OPR series), oprSeries.ts (sparkline
                series and OPR colours), rankingStory.ts (rank after each qualification match),
+               stream.ts (livestream pages and match timestamps),
                predict.ts (predicted ranking and schedule difficulty),
                selection.ts (alliance-selection board), awards.ts (team award labels and ordering),
                teamMetrics.ts (consistency, OPR tiers, radar axes),
                model.ts (match views), format.ts, events.ts, route.ts, teamSearch.ts (team matching),
                assets.ts (local asset store), image.ts (image handling), settings.ts, backup.ts
-  components/  EventPicker, TeamSearch, MatchList, MatchDetail, AllianceCard, TeamList,
+  components/  EventPicker, TeamSearch, MatchList, MatchDetail, MatchStream, AllianceCard, TeamList,
                PredictRanking, TeamPage, TeamModal, TeamCharts, TeamRadar, TeamCompare,
                OprDistribution, HomePage, ConfigView, AdminView, SettingsMenu, Confetti
   types.ts     shared domain types
@@ -1064,6 +1087,9 @@ public/        favicon.png, apple-touch-icon.png (served from the site root), sh
                and its own deny-all .htaccess
   scoring/     state.php + lib.php - the live scorer's room store (GET/POST JSON, CORS-open); data/
                holds one file per room (git-ignored) and its own deny-all .htaccess
+  stream/      index.php + lib.php - the livestream lookup the match page asks (GET ?url=, CORS-open):
+               which broadcasts an event's stream URL is made of and when each went on air, cached for
+               15 minutes
   models/      u2netp.onnx — the 4.6 MB U²-Net "portable" weights the admin page's Cut out runs in the
                browser (Apache-2.0; `rembg` ships the same file), plus auton-field.glb for the planner.
                The optional 90 MB isnet-general-use model is not shipped; drop it here (or in
@@ -1083,8 +1109,9 @@ scripts/       package.mjs (the packager; run it with `npm run package`)
 
 Tests cover the projection math, raw-data normalization (including remote seasons and matches with no
 OPR), the season OPR series (last season's anchor and carried-forward values), the predicted ranking
-and schedule difficulty, team award labels and ordering, team search ranking, image format handling,
-the local asset store, and picker/route helpers: `npm test`.
+and schedule difficulty, team award labels and ordering, team search ranking, the livestream page
+parsing and match-to-stream offsets, image format handling, the local asset store, and picker/route
+helpers: `npm test`.
 
 ## Deploying
 
