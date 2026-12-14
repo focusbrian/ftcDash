@@ -158,6 +158,18 @@ export function streamClock(seconds: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${minuteText}:${String(rest).padStart(2, '0')}`;
 }
 
+/** The other direction: `1:55:15`, `55:15` or `3375` as seconds, or null when it is not a clock. */
+export function parseStreamClock(text: string): number | null {
+  const parts = text.trim().split(':');
+  if (parts.length === 0 || parts.length > 3) return null;
+  let seconds = 0;
+  for (const part of parts) {
+    if (!/^\d{1,4}$/.test(part)) return null;
+    seconds = seconds * 60 + Number(part);
+  }
+  return seconds;
+}
+
 /**
  * Seconds into the stream a match began, or null when that cannot be worked out — the stream's start
  * is unknown, the match has no start time, or it falls outside the broadcast.

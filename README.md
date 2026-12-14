@@ -393,6 +393,15 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
   that is not YouTube (a Twitch channel, an index page with nothing on it) falls back to a plain
   link, and a match without a start time is just the player. The API publishes no per-match
   timestamp, so the second is computed; `src/lib/stream.ts` has the arithmetic and the parsers.
+  - **A stream of your own:** the link and offset can also be set by hand — **＋ Add a stream link**
+    on the card (the events that publish no stream show only that line), or **✎ Edit stream** to
+    correct one that has. Paste the link and say where the match on screen starts in the video
+    (`1:55:15`, `55:15` or a plain second count); that one offset covers the event, because every
+    other match is placed by its own clock against the anchoring match's. A pinned stream wears a
+    `MANUAL` chip, wins over the published one, is remembered per event in this browser (like the
+    selection board), and **Remove** gives the card back to the published stream — or back to no
+    stream at all. It needs a played match to measure from, so pinning is offered only where there
+    is a start time.
 - **Robots:** team logos appear beside team numbers in both the schedule and the alliance cards
   (teams without a logo show the FIRST logo as a placeholder), and uploaded robot photos stand in a
   line-up above their alliance card — tucked behind the card like fighters entering the arena, with
@@ -1067,7 +1076,8 @@ src/
                useTeamAwards.ts
   lib/         projection.ts (OPR math), seasonOpr.ts (season OPR series), oprSeries.ts (sparkline
                series and OPR colours), rankingStory.ts (rank after each qualification match),
-               stream.ts (livestream pages and match timestamps),
+               stream.ts (livestream pages and match timestamps), streamOverride.ts (a stream pinned
+               to an event by hand),
                predict.ts (predicted ranking and schedule difficulty),
                selection.ts (alliance-selection board), awards.ts (team award labels and ordering),
                teamMetrics.ts (consistency, OPR tiers, radar axes),

@@ -3,6 +3,7 @@ import {
   isStreamPage,
   orderStreams,
   parseStreamPayload,
+  parseStreamClock,
   resolveStreams,
   streamClock,
   streamForMatch,
@@ -122,6 +123,17 @@ describe('streamOffset', () => {
     expect(streamOffset(video(), '2026-11-08T09:00:00Z')).toBeNull();
     expect(streamOffset(video({ startAt: null }), '2026-11-07T16:01:58Z')).toBeNull();
     expect(streamOffset(video(), null)).toBeNull();
+  });
+
+  it('reads a typed offset back into seconds', () => {
+    expect(parseStreamClock('1:55:15')).toBe(6915);
+    expect(parseStreamClock('55:15')).toBe(3315);
+    expect(parseStreamClock('3375')).toBe(3375);
+    expect(parseStreamClock(' 1:55:15 ')).toBe(6915);
+    expect(parseStreamClock('')).toBeNull();
+    expect(parseStreamClock('1:55:15:15')).toBeNull();
+    expect(parseStreamClock('1h55m')).toBeNull();
+    expect(parseStreamClock('-1:00')).toBeNull();
   });
 });
 

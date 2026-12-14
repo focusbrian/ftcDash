@@ -2439,6 +2439,62 @@ select {
   margin-top: 10px;
 }
 
+.matchstream__manual {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The way into the manual link and offset: quiet beside the kicker, never a button hit by accident. */
+.matchstream__edit {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.matchstream__edit:hover,
+.matchstream__edit:focus-visible {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.matchstream__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px 10px;
+  margin-top: 10px;
+}
+
+.matchstream__form .matchstream__actions,
+.matchstream__hint {
+  grid-column: 1 / -1;
+}
+
+.matchstream__form .matchstream__actions {
+  margin-top: 0;
+}
+
+.matchstream__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.matchstream__hint--error {
+  color: var(--red);
+}
+
 .prob {
   margin-top: 14px;
 }
