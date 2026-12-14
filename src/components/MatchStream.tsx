@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { eventStreams } from '../api/stream';
-import { matchShortLabel } from '../lib/format';
+import { eventDay, fmtDate, matchShortLabel } from '../lib/format';
 import {
   parseStreamClock,
   streamClock,
@@ -11,9 +11,12 @@ import {
   type StreamVideo,
 } from '../lib/stream';
 import {
-  loadManualStream,
+  loadManualStreams,
   manualStreamOffset,
-  saveManualStream,
+  pinForDay,
+  saveManualStreams,
+  withPin,
+  withoutPin,
   type ManualStream,
 } from '../lib/streamOverride';
 import type { EventData, Match } from '../types';
@@ -29,12 +32,14 @@ interface Props {
  * nor FTC Scout publishes a timestamp per match.
  *
  * An event can also be given a stream by hand — a link and the offset of one match in the video —
- * for the events that publish none and for the broadcasts whose own start does not line up.
+ * for the events that publish none and for the broadcasts whose own start does not line up. Those
+ * are kept per day, because a two-day event is usually two broadcasts and the event's own stream
+ * URL only ever names one of them.
  */
 export function MatchStream({ event, match }: Props) {
   const liveStreamUrl = event.liveStreamUrl;
-  const [manual, setManual] = useState<ManualStream | null>(() =>
-    loadManualStream(event.season, event.code),
+  const [pins, setPins] = useState<ManualStream[]>(() =>
+    loadManualStreams(event.season, event.code, event.timezone),
   );
   const [streams, setStreams] = useState<StreamVideo[] | null>(null);
   const [editing, setEditing] = useState(false);
@@ -64,6 +69,10 @@ export function MatchStream({ event, match }: Props) {
 
   const direct = useMemo(() => (liveStreamUrl ? youtubeId(liveStreamUrl) : null), [liveStreamUrl]);
 
+  // The day the match was played on where the event is: the unit a stream is pinned by.
+  const day = eventDay(match.actualStartTime ?? match.scheduledStartTime, event.timezone);
+  const manual = pinForDay(pins, day);
+
   const pick = streamForMatch(streams ?? [], match.actualStartTime);
   const autoVideo: StreamVideo | null =
     pick?.video ??
@@ -78,6 +87,14 @@ export function MatchStream({ event, match }: Props) {
           liveNow: false,
         }
       : null);
+  // A published stream that cannot place this match and did not even start on this day is another
+  // day's broadcast — a two-day event is usually two videos, and the event publishes one URL — so it
+  // is not this match's stream: the card offers to take one for the day instead.
+  const autoCovers =
+    pick !== null ||
+    autoVideo?.startAt == null ||
+    day === null ||
+    eventDay(autoVideo.startAt, event.timezone) === day;
   const manualVideo: StreamVideo | null = manual
     ? {
         id: youtubeId(manual.url),
@@ -89,11 +106,13 @@ export function MatchStream({ event, match }: Props) {
       }
     : null;
 
-  const video = manual ? manualVideo : autoVideo;
+  const video = manual ? manualVideo : autoCovers ? autoVideo : null;
   const offset = manual
     ? manualStreamOffset(manual, match.actualStartTime)
-    : (pick?.offsetSeconds ?? null);
-  const watchUrl = manual ? manual.url : liveStreamUrl;
+    : autoCovers
+      ? (pick?.offsetSeconds ?? null)
+      : null;
+  const watchUrl = manual ? manual.url : autoCovers ? liveStreamUrl : null;
   const label = matchShortLabel(match);
 
   const watch = () => {
@@ -132,16 +151,21 @@ export function MatchStream({ event, match }: Props) {
       offsetSeconds: seconds,
       matchId: match.id,
       matchStart: match.actualStartTime,
+      // The match's own day where the event is: a pin is the stream for that day.
+      day: eventDay(match.actualStartTime, event.timezone) ?? '',
     };
-    saveManualStream(event.season, event.code, saved);
-    setManual(saved);
+    const next = withPin(pins, saved);
+    saveManualStreams(event.season, event.code, next);
+    setPins(next);
     setEditing(false);
     setError(null);
   };
 
   const removeManual = () => {
-    saveManualStream(event.season, event.code, null);
-    setManual(null);
+    if (!manual) return;
+    const next = withoutPin(pins, manual.day);
+    saveManualStreams(event.season, event.code, next);
+    setPins(next);
     setEditing(false);
     setError(null);
   };
@@ -152,6 +176,7 @@ export function MatchStream({ event, match }: Props) {
       {manual ? <span className="matchstream__manual">Manual</span> : null}
       {!manual && video?.liveNow ? <span className="matchstream__live">Live now</span> : null}
       {video?.label ? <span className="matchstream__name">{video.label}</span> : null}
+      {manual ? <span className="matchstream__name">{fmtDate(manual.day)}</span> : null}
       {editing ? null : (
         <button type="button" className="matchstream__edit" onClick={startEdit}>
           {video ? '✎ Edit stream' : '＋ Add a stream link'}
@@ -209,8 +234,9 @@ export function MatchStream({ event, match }: Props) {
         </p>
       ) : (
         <p className="matchstream__hint">
-          Where this match is in the video (h:mm:ss). Every other match is worked out from it, so one
-          offset covers the event.
+          Where this match is in the video (h:mm:ss). It is kept for this day of the event — the other
+          matches that day are worked out from it, and another day gets a link of its own.
+          {day !== null ? ` This is ${fmtDate(day)}.` : ''}
         </p>
       )}
     </form>

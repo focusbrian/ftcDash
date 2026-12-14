@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadManualStream, manualStreamOffset, saveManualStream, type ManualStream } from './streamOverride';
+import {
+  loadManualStreams,
+  manualStreamOffset,
+  pinForDay,
+  saveManualStreams,
+  withPin,
+  withoutPin,
+  type ManualStream,
+} from './streamOverride';
 
 /** Minimal stand-in for the browser's localStorage, since the suite runs in Node. */
 function stubStorage() {
@@ -13,14 +21,25 @@ function stubStorage() {
   return map;
 }
 
-const pinned: ManualStream = {
+const KEY = 'ftcdash.stream.v1.2026.USMISOQ';
+
+const dayOne: ManualStream = {
   url: 'https://www.youtube.com/watch?v=s47802Jj5uk',
   offsetSeconds: 6915,
   matchId: 1,
   matchStart: '2026-11-07T16:01:58.914Z',
+  day: '2026-11-07',
 };
 
-describe('manual livestream', () => {
+const dayTwo: ManualStream = {
+  url: 'https://www.youtube.com/watch?v=dmPYTiYy6S0',
+  offsetSeconds: 1800,
+  matchId: 2,
+  matchStart: '2026-11-08T14:05:00.000Z',
+  day: '2026-11-08',
+};
+
+describe('manual livestream pins', () => {
   let map: Map<string, string>;
 
   beforeEach(() => {
@@ -31,31 +50,43 @@ describe('manual livestream', () => {
     delete (globalThis as { window?: unknown }).window;
   });
 
-  it('keeps the link and offset per event, and forgets them when removed', () => {
-    saveManualStream(2026, 'USMISOQ', pinned);
+  it('keeps one link per day of the event, and forgets the event when the last one goes', () => {
+    saveManualStreams(2026, 'USMISOQ', [dayOne]);
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([dayOne]);
 
-    expect(loadManualStream(2026, 'USMISOQ')).toEqual(pinned);
+    saveManualStreams(2026, 'USMISOQ', [dayOne, dayTwo]);
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([dayOne, dayTwo]);
+
     // Another event, or another season, has none of it.
-    expect(loadManualStream(2026, 'USMIAAQ')).toBeNull();
-    expect(loadManualStream(2025, 'USMISOQ')).toBeNull();
+    expect(loadManualStreams(2026, 'USMIAAQ', 'America/New_York')).toEqual([]);
+    expect(loadManualStreams(2025, 'USMISOQ', 'America/New_York')).toEqual([]);
 
-    saveManualStream(2026, 'USMISOQ', null);
-    expect(loadManualStream(2026, 'USMISOQ')).toBeNull();
+    saveManualStreams(2026, 'USMISOQ', []);
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([]);
     expect(map.size).toBe(0);
   });
 
+  it('reads the single pin an earlier version stored, and works out which day it was', () => {
+    // Before pins were per-day the record had no `day`; its match still says which day it was on.
+    const { day: dropped, ...withoutDay } = dayOne;
+    expect(dropped).toBe('2026-11-07');
+    map.set(KEY, JSON.stringify(withoutDay));
+
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([dayOne]);
+  });
+
   it('ignores a stored value it cannot read', () => {
-    map.set('ftcdash.stream.v1.2026.USMISOQ', 'not json');
-    expect(loadManualStream(2026, 'USMISOQ')).toBeNull();
+    map.set(KEY, 'not json');
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([]);
 
-    map.set('ftcdash.stream.v1.2026.USMISOQ', JSON.stringify({ ...pinned, url: 'javascript:alert(1)' }));
-    expect(loadManualStream(2026, 'USMISOQ')).toBeNull();
+    map.set(KEY, JSON.stringify([{ ...dayOne, url: 'javascript:alert(1)' }]));
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([]);
 
-    map.set('ftcdash.stream.v1.2026.USMISOQ', JSON.stringify({ ...pinned, offsetSeconds: -5 }));
-    expect(loadManualStream(2026, 'USMISOQ')).toBeNull();
+    map.set(KEY, JSON.stringify([{ ...dayOne, offsetSeconds: -5 }]));
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([]);
 
-    map.set('ftcdash.stream.v1.2026.USMISOQ', JSON.stringify({ ...pinned, matchStart: 'sometime' }));
-    expect(loadManualStream(2026, 'USMISOQ')).toBeNull();
+    map.set(KEY, JSON.stringify([{ ...dayOne, matchStart: 'sometime' }]));
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([]);
   });
 
   it('survives a browser that refuses to store anything', () => {
@@ -73,18 +104,36 @@ describe('manual livestream', () => {
       },
     };
 
-    expect(() => saveManualStream(2026, 'USMISOQ', pinned)).not.toThrow();
-    expect(() => saveManualStream(2026, 'USMISOQ', null)).not.toThrow();
-    expect(loadManualStream(2026, 'USMISOQ')).toBeNull();
+    expect(() => saveManualStreams(2026, 'USMISOQ', [dayOne])).not.toThrow();
+    expect(() => saveManualStreams(2026, 'USMISOQ', [])).not.toThrow();
+    expect(loadManualStreams(2026, 'USMISOQ', 'America/New_York')).toEqual([]);
   });
 
-  it('carries the one offset across the event by the match clock', () => {
+  it('picks the pin for the day a match was played on, never another day’s', () => {
+    const pins = [dayOne, dayTwo];
+
+    expect(pinForDay(pins, '2026-11-07')?.url).toBe(dayOne.url);
+    expect(pinForDay(pins, '2026-11-08')?.url).toBe(dayTwo.url);
+    expect(pinForDay(pins, '2026-11-09')).toBeNull();
+    expect(pinForDay(pins, null)).toBeNull();
+  });
+
+  it('replaces the pin for a day, and takes one out without touching the others', () => {
+    const replaced = withPin([dayOne], { ...dayTwo, day: '2026-11-07' });
+    expect(replaced).toHaveLength(1);
+    expect(replaced[0]?.url).toBe(dayTwo.url);
+
+    expect(withPin([dayOne], dayTwo)).toEqual([dayOne, dayTwo]);
+    expect(withoutPin([dayOne, dayTwo], '2026-11-07')).toEqual([dayTwo]);
+  });
+
+  it('carries the one offset across a day by the match clock', () => {
     // Q1 is 6915 s into the video; a match twenty minutes later is 6915 + 1200.
-    expect(manualStreamOffset(pinned, '2026-11-07T16:21:58.914Z')).toBe(8115);
+    expect(manualStreamOffset(dayOne, '2026-11-07T16:21:58.914Z')).toBe(8115);
     // The anchor match itself lands on the offset that was typed.
-    expect(manualStreamOffset(pinned, pinned.matchStart)).toBe(6915);
+    expect(manualStreamOffset(dayOne, dayOne.matchStart)).toBe(6915);
     // Before the anchor would be before the video starts, so there is nothing to jump to.
-    expect(manualStreamOffset(pinned, '2026-11-07T14:00:00Z')).toBeNull();
-    expect(manualStreamOffset(pinned, null)).toBeNull();
+    expect(manualStreamOffset(dayOne, '2026-11-07T14:00:00Z')).toBeNull();
+    expect(manualStreamOffset(dayOne, null)).toBeNull();
   });
 });

@@ -35,6 +35,24 @@ export function fmtTime(iso: string | null, timeZone?: string): string {
   }).format(date);
 }
 
+/**
+ * The calendar date an instant falls on where the event is — `2026-11-27`. Matches run late into the
+ * UTC night in the Americas, so a two-day event's second day is the local date, not the UTC one.
+ */
+export function eventDay(iso: string | null, timeZone?: string): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: timeZoneOrUndefined(timeZone),
+  }).formatToParts(date);
+  const part = (type: string): string => parts.find((entry) => entry.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 function parseDateOnly(value: string): Date {
   return new Date(`${value}T12:00:00Z`);
 }

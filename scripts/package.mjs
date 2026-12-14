@@ -61,6 +61,7 @@ const LEGACY_BUNDLES = [
   'index-DQcb07Zz.js',
   'index-B-knb--B.js',
   'index-Cg6PhViJ.js',
+  'index-ClB6bhdC.js',
 ];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
