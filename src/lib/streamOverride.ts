@@ -92,6 +92,41 @@ export function saveManualStreams(
   }
 }
 
+const EVENT_KEY = /^(\d{4})\/([A-Za-z0-9]{1,32})$/;
+
+/**
+ * The site's own pins — `livestreams.json`, written by the admin page — read into the same shape,
+ * keyed `2026/USMISOQ`. Every entry is narrowed like the stored ones: this file is data off the
+ * internet and must never become anything else.
+ */
+export function parseSharedStreams(payload: unknown): Map<string, ManualStream[]> {
+  const events = (payload as { events?: unknown } | null)?.events;
+  const pins = new Map<string, ManualStream[]>();
+  if (!events || typeof events !== 'object') return pins;
+  for (const [key, list] of Object.entries(events as Record<string, unknown>)) {
+    const named = EVENT_KEY.exec(key);
+    if (!named || !Array.isArray(list)) continue;
+    const clean: ManualStream[] = [];
+    for (const item of list) {
+      // The admin writes the day it means; a pin without one is not something to guess at, since the
+      // guess would be in UTC and matches run late into the UTC night.
+      const stored = item as { day?: unknown } | null;
+      if (!stored || typeof stored !== 'object' || typeof stored.day !== 'string' || !DAY.test(stored.day)) {
+        continue;
+      }
+      const pin = parsePin(item, 'UTC');
+      if (!pin) continue;
+      const at = clean.findIndex((known) => known.day === pin.day);
+      if (at >= 0) clean[at] = pin;
+      else clean.push(pin);
+    }
+    if (clean.length > 0) {
+      pins.set(`${Number(named[1])}/${named[2]!.toUpperCase()}`, clean.sort((a, b) => a.day.localeCompare(b.day)));
+    }
+  }
+  return pins;
+}
+
 /** The pin that covers a day — the broadcast that day was played in. */
 export function pinForDay(pins: readonly ManualStream[], day: string | null): ManualStream | null {
   if (day === null) return null;

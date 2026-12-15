@@ -62,6 +62,7 @@ const LEGACY_BUNDLES = [
   'index-B-knb--B.js',
   'index-Cg6PhViJ.js',
   'index-ClB6bhdC.js',
+  'index-JwPTAG-b.js',
 ];
 
 /** The same trap for the stylesheet: an old page asks for the old CSS name, which still exists. */
@@ -143,6 +144,14 @@ if (existsSync(manifest)) {
   }
 }
 
+// The same for the livestreams the admin has pinned: the server's file is the one /admin/ writes,
+// and the repo only holds an empty seed to get a fresh install started.
+const livestreams = join(dist, 'livestreams.json');
+if (existsSync(livestreams)) {
+  rmSync(livestreams);
+  console.log('Leaving livestreams.json out — the PHP admin page writes its own copy on the server.');
+}
+
 const entryScript = readdirSync(join(dist, 'assets')).find((name) => /^index-.+\.js$/.test(name));
 if (entryScript && LEGACY_BUNDLES.length > 0) {
   for (const legacy of LEGACY_BUNDLES) {
@@ -207,6 +216,12 @@ const bytes = statSync(out).size;
 if (!withAssets && entries.some((entry) => entry.replace(/\\/g, '/').endsWith('shared-assets.json'))) {
   rmSync(out, { force: true });
   console.error('\nshared-assets.json ended up in the archive. Uploading it would replace the live library.');
+  process.exit(1);
+}
+
+if (entries.some((entry) => entry.replace(/\\/g, '/').endsWith('livestreams.json'))) {
+  rmSync(out, { force: true });
+  console.error('\nlivestreams.json ended up in the archive. Uploading it would replace the pinned streams.');
   process.exit(1);
 }
 

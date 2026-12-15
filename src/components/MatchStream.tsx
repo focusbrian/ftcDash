@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { eventStreams } from '../api/stream';
+import { sharedPinsFor } from '../api/streams';
 import { eventDay, fmtDate, matchShortLabel } from '../lib/format';
 import {
   parseStreamClock,
@@ -41,6 +42,7 @@ export function MatchStream({ event, match }: Props) {
   const [pins, setPins] = useState<ManualStream[]>(() =>
     loadManualStreams(event.season, event.code, event.timezone),
   );
+  const [sharedPins, setSharedPins] = useState<ManualStream[]>([]);
   const [streams, setStreams] = useState<StreamVideo[] | null>(null);
   const [editing, setEditing] = useState(false);
   const [link, setLink] = useState('');
@@ -67,11 +69,24 @@ export function MatchStream({ event, match }: Props) {
     };
   }, [liveStreamUrl]);
 
+  // The streams the site admin pinned to this event: everyone sees them, and a pin made in this
+  // browser for the same day takes precedence (it is the more specific instruction).
+  useEffect(() => {
+    let alive = true;
+    sharedPinsFor(event.season, event.code).then((found) => {
+      if (alive) setSharedPins(found);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [event.season, event.code]);
+
   const direct = useMemo(() => (liveStreamUrl ? youtubeId(liveStreamUrl) : null), [liveStreamUrl]);
 
   // The day the match was played on where the event is: the unit a stream is pinned by.
   const day = eventDay(match.actualStartTime ?? match.scheduledStartTime, event.timezone);
-  const manual = pinForDay(pins, day);
+  const local = pinForDay(pins, day);
+  const manual = local ?? pinForDay(sharedPins, day);
 
   const pick = streamForMatch(streams ?? [], match.actualStartTime);
   const autoVideo: StreamVideo | null =
@@ -162,8 +177,8 @@ export function MatchStream({ event, match }: Props) {
   };
 
   const removeManual = () => {
-    if (!manual) return;
-    const next = withoutPin(pins, manual.day);
+    if (!local) return;
+    const next = withoutPin(pins, local.day);
     saveManualStreams(event.season, event.code, next);
     setPins(next);
     setEditing(false);
@@ -173,7 +188,9 @@ export function MatchStream({ event, match }: Props) {
   const bar = (
     <div className="matchstream__bar">
       <p className="matchstream__kicker">Event livestream</p>
-      {manual ? <span className="matchstream__manual">Manual</span> : null}
+      {manual ? (
+        <span className="matchstream__manual">{local ? 'Manual' : 'Shared'}</span>
+      ) : null}
       {!manual && video?.liveNow ? <span className="matchstream__live">Live now</span> : null}
       {video?.label ? <span className="matchstream__name">{video.label}</span> : null}
       {manual ? <span className="matchstream__name">{fmtDate(manual.day)}</span> : null}
@@ -222,7 +239,7 @@ export function MatchStream({ event, match }: Props) {
         >
           Cancel
         </button>
-        {manual ? (
+        {local ? (
           <button type="button" className="button button--small button--ghost" onClick={removeManual}>
             Remove
           </button>

@@ -13,10 +13,10 @@
   <FilesMatch "\.(js|mjs|css|webp|png|jpg|jpeg|gif|svg|woff2|ttf|wasm|onnx)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  <FilesMatch "^(index\.html|shared-assets\.json)$">
+  <FilesMatch "^(index\.html|shared-assets\.json|livestreams\.json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "^(index\.html|shared-assets\.json)$">
+  <FilesMatch "^(index\.html|shared-assets\.json|livestreams\.json)$">
     Header set Cache-Control "no-store, max-age=0"
     # Hosts that put nginx in front of Apache answer from their own cache and ignore Cache-Control;
     # this is the header nginx itself honours when deciding whether a response may be stored.

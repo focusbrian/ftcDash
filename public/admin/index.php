@@ -133,6 +133,90 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('Sign in first.');
         }
 
+        if ($action === 'stream-event') {
+            $wantedSeason = trim((string) ($_POST['season'] ?? ''));
+            $wantedCode = strtoupper(trim((string) ($_POST['code'] ?? '')));
+            if (!preg_match('/^\d{4}$/', $wantedSeason)) {
+                throw new RuntimeException('Pick a season from the list.');
+            }
+            if (!preg_match('/^[A-Za-z0-9]{1,32}$/', $wantedCode)) {
+                throw new RuntimeException('Type the event code FTC Scout uses, like USMISOQ.');
+            }
+            $found = ftc_scout_event((int) $wantedSeason, $wantedCode);
+            $_SESSION['stream_event'] = $found;
+            flash('Loaded ' . count($found['matches']) . ' matches for ' . $found['code'] . '.');
+            redirect_self();
+        }
+
+        if ($action === 'stream-save') {
+            $lookup = is_array($_SESSION['stream_event'] ?? null) ? $_SESSION['stream_event'] : null;
+            if ($lookup === null) {
+                throw new RuntimeException('Load the event first, then pick the match the offset is measured from.');
+            }
+            $wantedId = filter_var($_POST['match'] ?? null, FILTER_VALIDATE_INT);
+            $match = null;
+            foreach ($lookup['matches'] as $candidate) {
+                if ($wantedId !== false && $candidate['id'] === $wantedId) {
+                    $match = $candidate;
+                    break;
+                }
+            }
+            if ($match === null) {
+                throw new RuntimeException('Pick the match the offset was measured from.');
+            }
+            $url = trim((string) ($_POST['url'] ?? ''));
+            if (preg_match('~^https?://~i', $url) !== 1 || strlen($url) > 500) {
+                throw new RuntimeException('Paste the stream link, starting with https://');
+            }
+            $offset = ftc_parse_clock((string) ($_POST['offset'] ?? ''));
+            if ($offset === null) {
+                throw new RuntimeException('Give the offset as h:mm:ss - 1:55:15 for an hour and fifty-five minutes in.');
+            }
+
+            $key = $lookup['season'] . '/' . $lookup['code'];
+            $events = ftc_streams();
+            $pins = is_array($events[$key] ?? null) ? $events[$key] : [];
+            $pin = [
+                'day' => $match['day'],
+                'url' => $url,
+                'offsetSeconds' => $offset,
+                'matchId' => $match['id'],
+                'matchStart' => $match['start'],
+            ];
+            // One pin per day: a second save for the same day replaces the first.
+            $pins = array_values(array_filter($pins, static function ($known) use ($pin): bool {
+                return is_array($known) && ($known['day'] ?? null) !== $pin['day'];
+            }));
+            $pins[] = $pin;
+            $events[$key] = $pins;
+            ftc_remember_streams($events);
+            ftc_save_streams($events);
+            flash('Pinned ' . $match['label'] . ' of ' . $lookup['code'] . ' to the ' . $pin['day'] . ' stream.');
+            redirect_self();
+        }
+
+        if ($action === 'stream-delete') {
+            $key = trim((string) ($_POST['event'] ?? ''));
+            $day = trim((string) ($_POST['day'] ?? ''));
+            $events = ftc_streams();
+            $pins = is_array($events[$key] ?? null) ? $events[$key] : [];
+            $left = array_values(array_filter($pins, static function ($pin) use ($day): bool {
+                return is_array($pin) && ($pin['day'] ?? null) !== $day;
+            }));
+            if (count($left) === count($pins)) {
+                throw new RuntimeException('That pinned stream is no longer there.');
+            }
+            if ($left === []) {
+                unset($events[$key]);
+            } else {
+                $events[$key] = $left;
+            }
+            ftc_remember_streams($events);
+            ftc_save_streams($events);
+            flash('Removed the ' . $day . ' stream for ' . $key . '.');
+            redirect_self();
+        }
+
         $team = trim((string) ($_POST['team'] ?? ''));
         $kind = (string) ($_POST['kind'] ?? '');
         $seasonRaw = trim((string) ($_POST['season'] ?? ''));
@@ -311,6 +395,29 @@ if ($loggedIn && $_SERVER['REQUEST_METHOD'] !== 'POST') {
         }
     }
 }
+
+// The pinned livestreams, and the same repair for them: a deploy that replaces livestreams.json with
+// the repo's empty seed gets the pins back from admin/data/streams.json.
+$streams = ftc_streams();
+$streamRestored = 0;
+$streamRestoreProblem = null;
+if ($loggedIn && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $rememberedStreams = ftc_saved_streams();
+    if ($rememberedStreams !== []) {
+        $repairedStreams = ftc_merge_streams($streams, $rememberedStreams);
+        if ($repairedStreams !== $streams) {
+            $streamRestored = array_sum(array_map('count', $repairedStreams))
+                - array_sum(array_map('count', $streams));
+            $streams = $repairedStreams;
+            try {
+                ftc_save_streams($streams);
+            } catch (Throwable $error) {
+                $streamRestoreProblem = $error->getMessage();
+            }
+        }
+    }
+}
+$streamLookup = is_array($_SESSION['stream_event'] ?? null) ? $_SESSION['stream_event'] : null;
 
 [$imageCount, $imageBytes] = ftc_count_images($teams);
 $unlisted = $loggedIn ? ftc_unlisted_images($teams) : [];

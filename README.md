@@ -151,7 +151,9 @@ page listing a practice stream and each day). A browser can read neither that pa
 `/stream/?url=…` does the reading on the server — the PHP endpoint on ftcdash.com (CORS-open, cached
 for 15 minutes), or a Vite plugin under `npm run dev` — and answers the broadcasts the URL is made of
 with when each went on air. `src/lib/stream.ts` needs nothing more to place a match: the match's own
-start time against the broadcast's.
+start time against the broadcast's. Because a two-day event has two broadcasts and the API carries
+only the one URL, `/admin/` can pin a link and an offset per day for everyone —
+`livestreams.json`, which the match page reads before it falls back to the published stream.
 
 FTC Scout models scores and stats with **one type per season** (`MatchScores2025`,
 `TeamEventStats2026`, …). All of them expose the same fields used here — `autoPoints`, `dcPoints`,
@@ -403,7 +405,9 @@ probability is clamped to 0.5–99.5% so a lopsided matchup never reads as a cer
     each day takes its own link: **Add a stream link** on a day-two match pins day two, and the
     card wears a `MANUAL` chip with that date (`Nov 27`) beside it. A pin wins over the published
     stream for its day, is remembered per event in this browser (like the selection board), and
-    **Remove** gives the card back to the published stream — or back to no stream at all. A
+    **Remove** gives the card back to the published stream — or back to no stream at all. Pins the
+    site set for everyone from `/admin/` wear a `SHARED` chip instead (`Event livestreams` there),
+    and one of your own still wins over them. A
     published stream that cannot place a match and did not even start on its day is treated as
     another day's broadcast rather than this match's stream, so the card offers to take a link for
     the day instead of opening the wrong afternoon. Pinning needs a played match to measure from, so
@@ -810,6 +814,14 @@ deploying are unchanged.
    under `unlisted/`.
 8. **In the library** at the bottom lists every team as a card — logo, number and what it has (`logo`,
    `robot 2026`, …); clicking one opens it in the editor.
+9. **Event livestreams** pins each day's broadcast to an event, for everybody: type the event code
+   (and season) and press **Load matches** — FTC Scout is asked for the event's matches and its time
+   zone — then pick the match the offset was measured from, paste the broadcast's link and say where
+   that match begins in the video (`1:55:15`). One offset covers the day: the rest of its matches are
+   placed by their own clock against the anchor's, and a two-day event takes a link and an offset for
+   each day. The pins are written to `livestreams.json` beside `shared-assets.json` and listed in the
+   panel with a **Remove** each. On the dashboard those streams wear a `SHARED` chip and win over the
+   stream the event publishes; a pin made in one visitor's own browser still wins over them.
 
 How it behaves:
 
@@ -826,8 +838,8 @@ How it behaves:
   fresh URL is the only reliable way to see the current library.
 - **If a change does not appear after a deploy,** the host is serving a cached page. `ftcdash.com`
   answers with `X-Proxy-Cache: HIT` on nginx, and that cache ignores `Cache-Control` — it honours
-  `X-Accel-Expires: 0`, which `.htaccess` now sends for `index.html`, `shared-assets.json` and the
-  `scouting/*.php` pages. To check what the host is really serving, add a query string
+  `X-Accel-Expires: 0`, which `.htaccess` now sends for `index.html`, `shared-assets.json`,
+  `livestreams.json` and the `scouting/*.php` pages. To check what the host is really serving, add a query string
   (`https://your-site/?v=2`, `https://your-site/scouting/?v=2`) — a URL the cache has never seen — then
   purge the cache in cPanel or ask InMotion support to purge the nginx cache for the domain. A browser
   can also hold the old `index.html`; a hard reload fixes that.
@@ -848,6 +860,12 @@ How it behaves:
 - **Redeploys are safe.** `package-site.cmd` leaves `shared-assets.json` out of the zip (the PHP page
   owns it on the server), and extracting a new build never deletes `media/`, `admin/data/` or
   `scouting/data/`. Pass `--with-assets` if you do want the committed copy shipped.
+- **The event livestream pins travel the same way.** `livestreams.json` is left out of the zip too —
+  `/admin/` writes it and keeps a copy in `admin/data/streams.json`, which it merges back if the live
+  file disappears — so a redeploy never blanks the pins. The dashboard reads it once per page load
+  (`livestreams.json?v=…`, so the host's cache cannot serve a stale copy) and falls back to the
+  published stream when it is empty or missing. A static deploy that has no PHP can simply commit the
+  file, which is what the repo's copy is: an empty seed.
 - **The library survives a deploy that replaces the manifest.** The page also keeps its own copy in
   `admin/data/library.json` — a file no build ships — and republishes `shared-assets.json` from it
   whenever the manifest has lost images, saying how many it put back. That covers the usual accident:
@@ -1074,7 +1092,8 @@ file and the `--display` stack falls back to Barlow Condensed from Google Fonts.
 ```
 src/
   api/         client.ts (fetch wrapper), queries.ts (GraphQL documents), raw.ts (response types),
-               normalize.ts (raw -> domain model), teamLookup.ts (FIRST team lookups, FTC Scout fallback)
+               normalize.ts (raw -> domain model), teamLookup.ts (FIRST team lookups, FTC Scout fallback),
+               streams.ts (the livestream pins the site publishes)
   assets/      first-logo.webp (placeholder logo), kitbot.webp (placeholder robot), robofalcons-icon.jpg
                (favicon source), fonts/trinos-solid.ttf (display face)
   hooks/       useEventList.ts, useEventData.ts, useTeamAssets.ts, useSharedAssets.ts, useTeamLookup.ts,
@@ -1083,7 +1102,7 @@ src/
   lib/         projection.ts (OPR math), seasonOpr.ts (season OPR series), oprSeries.ts (sparkline
                series and OPR colours), rankingStory.ts (rank after each qualification match),
                stream.ts (livestream pages and match timestamps), streamOverride.ts (a stream pinned
-               to an event by hand, one per day),
+               to an event by hand, one per day, and the site-wide pins in livestreams.json),
                predict.ts (predicted ranking and schedule difficulty),
                selection.ts (alliance-selection board), awards.ts (team award labels and ordering),
                teamMetrics.ts (consistency, OPR tiers, radar axes),
@@ -1094,10 +1113,12 @@ src/
                OprDistribution, HomePage, ConfigView, AdminView, SettingsMenu, Confetti
   types.ts     shared domain types
 public/        favicon.png, apple-touch-icon.png (served from the site root), shared-assets.json (the
-               committed logo and robot library, used by static hosts), .htaccess (Apache caching and
+               committed logo and robot library, used by static hosts), livestreams.json (the event
+               livestream pins /admin/ writes, an empty seed here), .htaccess (Apache caching and
                compression, copied into dist/ for cPanel hosts)
-  admin/       index.php + lib.php — the PHP asset library (uploads, key gate); data/ holds the
-               password hash and the library's own copy of the manifest at runtime, denied to the web
+  admin/       index.php + lib.php + view.php — the PHP asset library and the event livestream pins
+               (uploads, key gate); data/ holds the password hash, the library's own copy of the
+               manifest and a safety copy of the stream pins at runtime, denied to the web
   scouting/    index.php + lib.php + view.php - the phone-sized scouting form, and reports.php, the
                read-only JSON the #/scouting dashboard reads; data/ holds reports.json (git-ignored)
                and its own deny-all .htaccess
@@ -1126,8 +1147,8 @@ scripts/       package.mjs (the packager; run it with `npm run package`)
 Tests cover the projection math, raw-data normalization (including remote seasons and matches with no
 OPR), the season OPR series (last season's anchor and carried-forward values), the predicted ranking
 and schedule difficulty, team award labels and ordering, team search ranking, the livestream page
-parsing and match-to-stream offsets, image format handling, the local asset store, and picker/route
-helpers: `npm test`.
+parsing and match-to-stream offsets, the shared livestream pin manifest, image format handling, the
+local asset store, and picker/route helpers: `npm test`.
 
 ## Deploying
 

@@ -539,3 +539,251 @@ function ftc_send_library_zip(array $teams): void
     @unlink($zipPath);
     exit;
 }
+
+/**
+ * Event livestreams pinned by the admin: which broadcast each day of an event was played in, and the
+ * point in the video at which one of its matches began. The dashboard reads `livestreams.json` from
+ * the site root and places every other match of that day by its own clock against the anchor's, so a
+ * two-day event (two broadcasts, one link each) is covered by one pin per day.
+ */
+const FTC_STREAMS = 'livestreams.json';
+
+function ftc_streams_path(): string
+{
+    return ftc_root() . '/' . FTC_STREAMS;
+}
+
+/** The pins as this page last saved them — deploys never ship admin/data/. */
+function ftc_streams_memory_path(): string
+{
+    return ftc_data_dir() . '/streams.json';
+}
+
+/** @return array<string, list<array{day: string, url: string, offsetSeconds: int, matchId: int, matchStart: string}>> */
+function ftc_streams(): array
+{
+    $path = ftc_streams_path();
+    if (!is_file($path)) {
+        return [];
+    }
+    $decoded = json_decode((string) @file_get_contents($path), true);
+    if (!is_array($decoded)) {
+        return [];
+    }
+    $events = $decoded['events'] ?? $decoded;
+    if (!is_array($events)) {
+        return [];
+    }
+    $kept = [];
+    foreach ($events as $key => $pins) {
+        if (!is_array($pins)) {
+            continue;
+        }
+        $clean = array_values(array_filter($pins, static function ($pin): bool {
+            return is_array($pin)
+                && is_string($pin['day'] ?? null)
+                && preg_match('/^\d{4}-\d{2}-\d{2}$/', $pin['day']) === 1
+                && is_string($pin['url'] ?? null)
+                && preg_match('~^https?://~i', $pin['url']) === 1
+                && is_int($pin['offsetSeconds'] ?? null)
+                && is_string($pin['matchStart'] ?? null);
+        }));
+        if ($clean !== []) {
+            $kept[(string) $key] = $clean;
+        }
+    }
+    return $kept;
+}
+
+/** The file as the dashboard reads it, so the published copy and the private one never drift. */
+function ftc_encode_streams(array $events): string
+{
+    foreach ($events as $key => $pins) {
+        $pins = array_values(array_filter($pins, 'is_array'));
+        usort($pins, static fn (array $a, array $b): int => strcmp((string) ($a['day'] ?? ''), (string) ($b['day'] ?? '')));
+        $events[$key] = $pins;
+    }
+    ksort($events);
+    $payload = [
+        'app' => 'ftcdash',
+        'version' => 1,
+        'exportedAt' => gmdate('c'),
+        'events' => (object) $events,
+    ];
+    $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    if ($json === false) {
+        throw new RuntimeException('Could not encode the livestreams file.');
+    }
+    return $json . "\n";
+}
+
+function ftc_save_streams(array $events): void
+{
+    ftc_put(ftc_streams_path(), ftc_encode_streams($events));
+}
+
+function ftc_remember_streams(array $events): void
+{
+    ftc_put(ftc_streams_memory_path(), ftc_encode_streams($events));
+}
+
+function ftc_saved_streams(): array
+{
+    $path = ftc_streams_memory_path();
+    if (!is_file($path)) {
+        return [];
+    }
+    $decoded = json_decode((string) @file_get_contents($path), true);
+    if (!is_array($decoded)) {
+        return [];
+    }
+    $events = $decoded['events'] ?? $decoded;
+    return is_array($events) ? $events : [];
+}
+
+/** Adds the remembered pins a deploy took out of the published file, leaving the rest alone. */
+function ftc_merge_streams(array $base, array $extra): array
+{
+    foreach ($extra as $key => $pins) {
+        if (!is_array($pins)) {
+            continue;
+        }
+        $current = is_array($base[$key] ?? null) ? $base[$key] : [];
+        $days = [];
+        foreach ($current as $pin) {
+            if (is_array($pin) && is_string($pin['day'] ?? null)) {
+                $days[$pin['day']] = true;
+            }
+        }
+        foreach ($pins as $pin) {
+            if (!is_array($pin) || !is_string($pin['day'] ?? null) || isset($days[$pin['day']])) {
+                continue;
+            }
+            $current[] = $pin;
+            $days[$pin['day']] = true;
+        }
+        if ($current !== []) {
+            $base[$key] = $current;
+        }
+    }
+    return $base;
+}
+
+/** Seconds of a clock as it is typed: `1:55:15`, `55:15` or `3375`, or null when it is not one. */
+function ftc_parse_clock(string $text): ?int
+{
+    $text = trim($text);
+    if ($text === '' || preg_match('/^\d{1,4}(:\d{1,4}){0,2}$/', $text) !== 1) {
+        return null;
+    }
+    $seconds = 0;
+    foreach (explode(':', $text) as $part) {
+        $seconds = $seconds * 60 + (int) $part;
+    }
+    return $seconds;
+}
+
+/** The other direction, for the list of pins: `1:55:15`, or `5:07` under an hour. */
+function ftc_clock_text(int $seconds): string
+{
+    $total = max(0, $seconds);
+    $hours = intdiv($total, 3600);
+    $minutes = intdiv($total % 3600, 60);
+    $rest = $total % 60;
+    $minuteText = $hours > 0 ? str_pad((string) $minutes, 2, '0', STR_PAD_LEFT) : (string) $minutes;
+    return ($hours > 0 ? $hours . ':' : '') . $minuteText . ':' . str_pad((string) $rest, 2, '0', STR_PAD_LEFT);
+}
+
+/** A match as the dashboard names it: `Q12`, `P3·1`, `SF2`, `F1`. */
+function ftc_match_label(array $match): string
+{
+    $level = (string) ($match['tournamentLevel'] ?? '');
+    $number = (int) ($match['matchNum'] ?? 0);
+    $series = (int) ($match['series'] ?? 0);
+    if ($level === 'DoubleElim') {
+        return $series > 0 ? 'P' . $series . '·' . $number : 'P' . $number;
+    }
+    if ($level === 'Semis') {
+        return $series > 0 ? 'SF' . $series . '·' . $number : 'SF' . $number;
+    }
+    if ($level === 'Finals') {
+        return $series > 0 ? 'F' . $series . '·' . $number : 'F' . $number;
+    }
+    return 'Q' . $number;
+}
+
+/**
+ * One event's matches and time zone from FTC Scout, so a pin can be anchored to a real match: its
+ * start time is what the offset is measured from, and the match's date where the event is is the day
+ * the pin covers. The same GraphQL the dashboard itself reads; FTC Scout allows any origin.
+ *
+ * @return array{season: int, code: string, name: string, timezone: string, matches: list<array{id: int, label: string, start: string, day: string, when: string}>}
+ */
+function ftc_scout_event(int $season, string $code): array
+{
+    $query = 'query AdminEvent($season: Int!, $code: String!) { eventByCode(season: $season, code: $code) {'
+        . ' name timezone matches { id tournamentLevel series matchNum actualStartTime scheduledStartTime } } }';
+    $context = stream_context_create(['http' => [
+        'method' => 'POST',
+        'header' => "Content-Type: application/json\r\nAccept: application/json\r\nUser-Agent: FTCDash admin\r\n",
+        'content' => json_encode(['query' => $query, 'variables' => ['season' => $season, 'code' => $code]]),
+        'timeout' => 15,
+        'ignore_errors' => true,
+    ]]);
+    $body = @file_get_contents('https://api.ftcscout.org/graphql', false, $context);
+    $status = $http_response_header[0] ?? '';
+    if ($body === false || preg_match('/^HTTP\/\S+ 200\b/', $status) !== 1) {
+        throw new RuntimeException('FTC Scout could not be reached (' . ($status !== '' ? $status : 'no response') . ').');
+    }
+    $decoded = json_decode($body, true);
+    $event = $decoded['data']['eventByCode'] ?? null;
+    if (!is_array($event)) {
+        throw new RuntimeException('FTC Scout has no event ' . $code . ' in the ' . $season . ' season.');
+    }
+
+    $zoneName = is_string($event['timezone'] ?? null) && $event['timezone'] !== '' ? $event['timezone'] : 'UTC';
+    try {
+        $zone = new DateTimeZone($zoneName);
+    } catch (Throwable $error) {
+        $zone = new DateTimeZone('UTC');
+    }
+
+    $matches = [];
+    foreach ((array) ($event['matches'] ?? []) as $match) {
+        if (!is_array($match) || !is_int($match['id'] ?? null)) {
+            continue;
+        }
+        $start = $match['actualStartTime'] ?? $match['scheduledStartTime'] ?? null;
+        if (!is_string($start) || $start === '') {
+            continue;
+        }
+        try {
+            $at = (new DateTimeImmutable($start))->setTimezone($zone);
+        } catch (Throwable $error) {
+            continue;
+        }
+        $matches[] = [
+            'id' => $match['id'],
+            'label' => ftc_match_label($match),
+            'start' => $start,
+            'day' => $at->format('Y-m-d'),
+            'when' => $at->format('D j M, g:i a'),
+            'sort' => $at->getTimestamp(),
+        ];
+    }
+    if ($matches === []) {
+        throw new RuntimeException('FTC Scout lists no timed matches for ' . $code . ' yet.');
+    }
+    usort($matches, static fn (array $a, array $b): int => $a['sort'] <=> $b['sort']);
+    foreach ($matches as $index => $match) {
+        unset($matches[$index]['sort']);
+    }
+
+    return [
+        'season' => $season,
+        'code' => strtoupper($code),
+        'name' => is_string($event['name'] ?? null) ? $event['name'] : strtoupper($code),
+        'timezone' => $zone->getName(),
+        'matches' => array_values($matches),
+    ];
+}

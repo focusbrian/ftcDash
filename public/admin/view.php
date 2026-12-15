@@ -275,6 +275,18 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
     font-variant-numeric:tabular-nums; }
   .library-card__tags { display:flex; gap:6px; margin-top:4px; font-size:10px; color:var(--text-faint); }
 
+  /* Pinned livestreams: one row per event day, with the link and the offset it was measured at. */
+  .streams { margin:14px 0 0; padding:0; list-style:none; display:grid; gap:8px; }
+  .streams__row { display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius-sm);
+    background:var(--bg-raised); }
+  .streams__event { font-family:var(--mono); font-size:12px; font-weight:700; }
+  .streams__day { font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .streams__link { flex:1 1 200px; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; font-size:12px; color:var(--text-dim); }
+  .streams__offset { font-family:var(--mono); font-size:11px; color:var(--accent-strong); }
+  .streams__row form { margin:0; }
+
   @media (max-width:720px) {
     .config { padding:16px 14px 40px; }
     .topbar { padding:10px 14px; gap:12px; }
@@ -381,6 +393,17 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
             Could not republish <?= h(FTC_MANIFEST) ?>: <?= h($restoreProblem) ?>
           </p>
         <?php endif; ?>
+        <?php if ($streamRestored > 0): ?>
+          <p class="config__note">
+            Restored <?= $streamRestored === 1 ? '1 pinned stream' : $streamRestored . ' pinned streams' ?>
+            that a deploy had replaced — <code><?= h(FTC_STREAMS) ?></code> lists them again.
+          </p>
+        <?php endif; ?>
+        <?php if ($streamRestoreProblem !== null): ?>
+          <p class="config__error">
+            Could not republish <?= h(FTC_STREAMS) ?>: <?= h($streamRestoreProblem) ?>
+          </p>
+        <?php endif; ?>
       </div>
 
       <section class="config__panel" data-panel="library">
@@ -430,6 +453,107 @@ if (!in_array($editSeason, $seasonChoicesForEditor, true)) {
             <a class="button button--small button--ghost" href="?download=all">
               Download all <?= $imageCount ?> image<?= $imageCount === 1 ? '' : 's' ?> (.zip)
             </a>
+          </p>
+        <?php endif; ?>
+      </section>
+
+      <section class="config__panel" data-panel="streams">
+        <h2>Event livestreams</h2>
+        <p class="config__hint">
+          Pin each day's broadcast to an event, and every visitor's match card jumps straight to the
+          match in it. One offset covers a day — a two-day event is two broadcasts, so it takes a
+          link and an offset for each day. The offset is where the match you name begins in the
+          video; the rest of that day is placed from it.
+        </p>
+
+        <form method="post" class="config__assets">
+          <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+          <input type="hidden" name="action" value="stream-event">
+          <div>
+            <label class="field__label" for="stream-season">Season</label>
+            <select class="field__control" id="stream-season" name="season">
+              <?php foreach ($seasonChoices as $choice): ?>
+                <option value="<?= h((string) $choice) ?>"
+                  <?= $streamLookup !== null && (int) $streamLookup['season'] === (int) $choice ? 'selected' : '' ?>>
+                  <?= h(ftc_season_label((int) $choice)) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div>
+            <label class="field__label" for="stream-code">Event code</label>
+            <input class="field__control" id="stream-code" type="text" name="code" autocomplete="off"
+                   spellcheck="false" placeholder="USMISOQ"
+                   value="<?= h($streamLookup['code'] ?? '') ?>">
+          </div>
+          <div class="asset__actions" style="grid-column:1/-1">
+            <button class="button button--small" type="submit">Load matches</button>
+          </div>
+        </form>
+
+        <?php if ($streamLookup !== null): ?>
+          <form method="post" class="config__assets" style="margin-top:14px">
+            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+            <input type="hidden" name="action" value="stream-save">
+            <div style="grid-column:1/-1">
+              <label class="field__label" for="stream-match">
+                Match the offset is measured from — <?= h($streamLookup['name']) ?>
+              </label>
+              <select class="field__control" id="stream-match" name="match">
+                <?php foreach ($streamLookup['matches'] as $match): ?>
+                  <option value="<?= h((string) $match['id']) ?>">
+                    <?= h($match['label'] . ' · ' . $match['when'] . ' · ' . $match['day']) ?>
+                  </option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div>
+              <label class="field__label" for="stream-url">Stream link</label>
+              <input class="field__control" id="stream-url" type="url" name="url" autocomplete="off"
+                     spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" required>
+            </div>
+            <div>
+              <label class="field__label" for="stream-offset">That match starts at</label>
+              <input class="field__control" id="stream-offset" type="text" name="offset"
+                     autocomplete="off" placeholder="1:55:15" required>
+            </div>
+            <div class="asset__actions" style="grid-column:1/-1">
+              <button class="button button--small" type="submit">Pin stream</button>
+            </div>
+          </form>
+        <?php endif; ?>
+
+        <?php if ($streams === []): ?>
+          <p class="empty" style="margin-top:14px">
+            No livestreams pinned yet. Load an event above, pick the match the offset was measured
+            from, and paste the broadcast's link.
+          </p>
+        <?php else: ?>
+          <ul class="streams">
+            <?php foreach ($streams as $key => $pins): ?>
+              <?php foreach ($pins as $pin): ?>
+                <li class="streams__row">
+                  <span class="streams__event"><?= h((string) $key) ?></span>
+                  <span class="streams__day"><?= h((string) $pin['day']) ?></span>
+                  <a class="streams__link" href="<?= h((string) $pin['url']) ?>" target="_blank"
+                     rel="noreferrer noopener"><?= h((string) $pin['url']) ?></a>
+                  <span class="streams__offset">
+                    <?= h(ftc_clock_text((int) $pin['offsetSeconds'])) ?>
+                  </span>
+                  <form method="post">
+                    <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                    <input type="hidden" name="action" value="stream-delete">
+                    <input type="hidden" name="event" value="<?= h((string) $key) ?>">
+                    <input type="hidden" name="day" value="<?= h((string) $pin['day']) ?>">
+                    <button class="button button--small button--danger" type="submit">Remove</button>
+                  </form>
+                </li>
+              <?php endforeach; ?>
+            <?php endforeach; ?>
+          </ul>
+          <p class="config__hint" style="margin-top:12px">
+            Published as <a href="../<?= h(FTC_STREAMS) ?>"><code><?= h(FTC_STREAMS) ?></code></a> —
+            the file the dashboard reads.
           </p>
         <?php endif; ?>
       </section>
